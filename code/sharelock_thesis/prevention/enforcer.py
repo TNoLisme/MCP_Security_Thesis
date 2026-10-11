@@ -111,10 +111,10 @@ class PreventionEnforcer:
     ledger: ExposureLedger
     epochs: EpochRegistry
     representation: Representation = Representation.STRUCTURED
-    # Optional issuer để xác thực epoch (A4): trả secret của epoch, None nếu không công nhận.
+    # Optional issuer để xác thực epoch : trả secret của epoch, None nếu không công nhận.
     # Mặc định None -> bỏ qua, giữ hành vi legacy (185 tests không đổi).
     epoch_issuer: Callable[[str], str | None] | None = None
-    # Host secret gate cho begin/end_epoch (A4 tầng mint): ai muốn mở/đóng epoch phải
+    # Host secret gate cho begin/end_epoch (bảo vệ lúc khởi tạo): ai muốn mở/đóng epoch phải
     # trình đúng secret của trusted host. None = legacy (không gate, suite cũ chạy nguyên).
     host_secret: str | None = None
 
@@ -163,7 +163,7 @@ class PreventionEnforcer:
         self.epochs.end(epoch_id)
 
     def verify_epoch_token(self, epoch_id: str, token: str | None) -> bool:
-        """A4: xác thực token của epoch đang active. Fail-closed: ended/unminted epoch hoặc
+        """Xác thực token của epoch đang active. Fail-closed: ended/unminted epoch hoặc
         token thiếu/sai -> False."""
         if token is None:
             return False
@@ -171,7 +171,7 @@ class PreventionEnforcer:
         return secret is not None and token == secret
 
     def _subject_of_or_deny(self, epoch_id: str) -> str:
-        """Derive subject từ epoch capability (vá Tier 1.2). Epoch chưa mint/đã kết thúc ->
+        """Derive subject từ epoch capability . Epoch chưa mint/đã kết thúc ->
         None -> fail-closed. Caller KHÔNG supply subject trên đường authorize."""
         subject_id = self.epochs.subject_of(epoch_id)
         if subject_id is None:

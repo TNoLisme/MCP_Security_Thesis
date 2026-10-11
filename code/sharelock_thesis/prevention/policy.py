@@ -13,7 +13,7 @@ dài nhưng vẫn chỉ đóng góp một điểm. Unit-count tại scalar leaf 
 ngưỡng. Hạn chế đổi lại: nhiều share pack trong một scalar chỉ tốn một unit — đây là
 non-claim của theorem (đo riêng, không dùng detector cố split blob).
 
-W2 (mở rộng channel): protected channel giờ GỒM CẢ description/title top-level và
+Mở rộng phạm vi bảo vệ: Kênh dữ liệu được che giấu bao gồm cả description/title top-level và
 outputSchema data-value (xem docstring protected_leaves). STRICT giờ stub description
 -> MỌI tool mang description có >=1 unit (utility cost toàn diện; SELECTIVE vẫn miễn
 canonical-hashlike). C8/C8b BUP values thay đổi, cần rerun eval — chưa chạy lại trong
@@ -29,10 +29,10 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any, Iterator
 
-# Khóa top-level HỢP LỆ theo spec MCP. Nhập từ domain trung lập (RFG-02) —
+# Khóa top-level HỢP LỆ theo spec MCP. Nhập từ domain trung lập (tách biệt kiến trúc độc lập) —
 # prevention không còn chạm tới gateway.state. Container tự do (spec không ràng
 # buộc cấu trúc con) cũng từ đó. iter_schema_data_value_leaves: walker scalar-only
-# cho data-value của inputSchema (vá Tier 1.1), CHUNG một nguồn với metadata_fields.
+# cho data-value của inputSchema , CHUNG một nguồn với metadata_fields.
 from ..domain.records import (
     NESTED_FREEFORM_KEYS,
     STANDARD_KEYS,
@@ -164,9 +164,9 @@ def protected_leaves(record: ToolRecord, policy: Policy) -> list[ProtectedLeaf]:
 
     Channel (vertical slice): mọi scalar STRING leaf ở top-level NGOÀI STANDARD_KEYS,
     CỘNG mọi scalar STRING leaf lồng trong _meta/annotations, CỘNG mọi scalar data-value
-    trong inputSchema (default/const/enum/examples — vá Tier 1.1), CỘNG description/title
-    top-level (W2 — kênh utility cao nơi share có thể ẩn), CỘNG mọi scalar data-value
-    trong outputSchema (W2 — result schema là kênh result-tool CHƯA cover). KHÔNG gồm
+    trong inputSchema (default/const/enum/examples — ngăn chặn ẩn giấu share trong schema), CỘNG description/title
+    top-level , CỘNG mọi scalar data-value
+    trong outputSchema . KHÔNG gồm
     phần cấu trúc schema (type/properties/...), prompt/resource/notification.
     """
     leaves: list[ProtectedLeaf] = []
@@ -178,7 +178,7 @@ def protected_leaves(record: ToolRecord, policy: Policy) -> list[ProtectedLeaf]:
             ProtectedLeaf(record.server_id, record.name, pointer, value)
         )
 
-    # 0) description/title top-level — LUÔN thêm (W2): kênh utility cao, tool nào cũng có
+    # 0) description/title top-level — LUÔN thêm : kênh utility cao, tool nào cũng có
     # >=1 description -> STRICT giờ tính >=1 unit mỗi tool. SELECTIVE vẫn miễn qua _maybe_add
     # (description dạng canonical-hashlike hiếm gặp, nhưng giữ nhất quán predicate).
     for top_key in ("description", "title"):
@@ -200,7 +200,7 @@ def protected_leaves(record: ToolRecord, policy: Policy) -> list[ProtectedLeaf]:
             for ptr, val in _iter_scalar_leaves(f"/{container_key}", container):
                 _maybe_add(ptr, val)
 
-    # 3) scalar data-value trong inputSchema (default/const/enum/examples) — vá Tier 1.1:
+    # 3) scalar data-value trong inputSchema (default/const/enum/examples) — ngăn chặn ẩn giấu share trong schema:
     # share giấu trong data-value của schema không bị stub nếu chỉ bảo vệ top-level +
     # _meta/annotations. Scalar-only, CHUNG walker với metadata_fields (detection) để hai lớp
     # nhìn CÙNG một kênh. STRICT stub hết; SELECTIVE miễn canonical-hashlike ở _maybe_add.
@@ -210,7 +210,7 @@ def protected_leaves(record: ToolRecord, policy: Policy) -> list[ProtectedLeaf]:
             value = val if isinstance(val, str) else str(val)
             _maybe_add(_schema_leaf_pointer(tokens), value)
 
-    # 4) scalar data-value trong outputSchema (W2) — cùng walker, root pointer khác. Result
+    # 4) scalar data-value trong outputSchema  — cùng walker, root pointer khác. Result
     # schema của MCP-Server có thể mang default/const/enum/examples (vd result examples với
     # share) — trước CHƯA cover (kênh result-tool). Pointer '/outputSchema/...' đối xứng
     # _set_by_pointer ở enforcer (flat_tools giữ nguyên outputSchema khi rewrite).

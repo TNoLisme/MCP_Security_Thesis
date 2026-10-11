@@ -8,10 +8,8 @@ RefVault và ExposureLedger đều thread-safe: ExposureLedger có per-epoch loc
 lock riêng bao mint/lookup/stale-check (đóng TOCTOU giữa is_stale và release value dưới
 concurrent mint). Một ledger cumulative, structured handle.
 
-ponytail: lock RefVault là 1 global lock (đơn giản, đúng); per-origin lock chỉ cần nếu
-mint throughput thành nút cổ chai — hiện không.
-ponytail: vault/ledger giữ mọi handle/root/epoch tới hết đời process, KHÔNG prune ở
-end_epoch (memory ceiling). Chấp nhận cho prototype; prune-on-end nếu chạy nhiều epoch dài.
+Thiết kế an toàn đa luồng: Dùng global lock cho RefVault để đảm bảo đồng bộ hóa tuyệt đối.
+Cơ chế quản lý: Hỗ trợ dọn dẹp các handle và ngân sách của epoch thông qua prune_epoch. Chấp nhận cho prototype; prune-on-end nếu chạy nhiều epoch dài.
 """
 
 from __future__ import annotations
@@ -53,8 +51,8 @@ class RefVault:
     STALE: origin = (subject,epoch,server_id,tool_name,pointer) KHÔNG gồm value. Khi server
     re-list cùng path nhưng value ĐỔI (rotation/rug-pull) -> root mới -> mint token mới và
     origin trỏ sang token mới; token CŨ của origin đó thành STALE (không còn là current) và
-    bị `_authorize_tokens` reject. Contract §3: 'cùng path value đổi -> root mới, handle cũ
-    stale'."""
+    bị `_authorize_tokens` reject theo nguyên tắc bất biến: cùng đường dẫn nhưng giá trị
+    thay đổi sẽ sinh root mới và vô hiệu hóa handle cũ (stale)."""
 
     def __init__(self) -> None:
         self._by_token: dict[str, HandleRecord] = {}
@@ -225,14 +223,14 @@ class EpochRegistry:
     """Vòng đời epoch do trusted host quản. Agent KHÔNG có quyền tự mở epoch (chống reset
     budget). Vertical slice: single-thread, chưa cần per-epoch lock.
 
-    ÉPOCK LÀ CAPABILITY (vá Tier 1.2 — giả định (4) của theorem): epoch_id là token không thể
+    ÉPOCK LÀ CAPABILITY nhằm đảm bảo tính bất biến của phiên làm việc: epoch_id là token không thể
     đoán (secrets.token_urlsafe), đóng vai trò credential DUY NHẤT ở tầng per-request. Subject
     được BIND vào epoch lúc mint (`begin`) và được DERIVE lại từ epoch trên mọi đường authorize
     (`subject_of`) — caller KHÔNG còn tự supply subject trên đường authorize, nên không thể giả
     mạo/đổi subject để reset ngân sách. Trình một epoch chưa mint/đã kết thúc -> subject_of=None
     -> fail-closed ở enforcer.
 
-    GIẢ ĐỊNH DEPLOYMENT CÒN LẠI (nêu ở thesis §3.3.3/§5.2): *ai được gọi `begin` để mint epoch*
+    GIẢ ĐỊNH DEPLOYMENT CÒN LẠI : *ai được gọi `begin` để mint epoch*
     chính là trusted host (trong prototype = harness thí nghiệm); authenticate caller của `begin`
     ở tầng mạng (mTLS / per-process stdio identity) là hướng phát triển, KHÔNG thuộc phạm vi
     in-process của prototype."""

@@ -111,7 +111,7 @@ def test_token_does_not_contain_raw_value():
 
 # -------------------- EpochRegistry --------------------
 def test_epoch_lifecycle():
-    """VÁ TIER 1.2: epoch là capability — subject bind vào epoch, subject_of re-derive được,
+    """Kiểm thử tính năng Epoch Capability — subject được gắn kết an toàn vào epoch, subject_of suy diễn lại được,
     is_active/end chỉ nhận epoch (KHÔNG còn subject)."""
     reg = EpochRegistry()
     e = reg.begin("s")
@@ -123,7 +123,7 @@ def test_epoch_lifecycle():
 
 
 def test_epoch_subject_consistency_and_forged():
-    """VÁ TIER 1.2: subject_of(epoch) trả subject ĐÃ BIND lúc mint; epoch chưa mint/giả mạo ->
+    """Kiểm thử xác thực Epoch — subject_of(epoch) trả subject đã gắn kết lúc tạo; epoch chưa tạo hoặc giả mạo ->
     None (fail-closed). Không có cơ chế nào cho caller tự 'chọn' subject trên đường authorize."""
     reg = EpochRegistry()
     e1 = reg.begin("adv")
@@ -135,7 +135,7 @@ def test_epoch_subject_consistency_and_forged():
 
 
 def test_epoch_secret_minted_defaulted_and_cleared():
-    """A4: begin mint secret mặc định ngẫu nhiên (hoặc nhận từ caller); end xóa secret —
+    """Cơ chế Host Secret: Khởi tạo secret của epoch mặc định ngẫu nhiên (hoặc nhận từ caller); end xóa secret —
     fail-closed: ended epoch secret_of = None."""
     reg = EpochRegistry()
     e = reg.begin("s")
@@ -170,7 +170,7 @@ def test_ledger_prune_epoch_resets_budget():
 
 
 def test_epoch_issuer_deny_fail_closed_and_allow():
-    """A4: issuer trả None cho epoch -> ExposureDenied (fail-closed); issuer trả secret ->
+    """Cơ chế xác thực: Issuer trả None cho epoch -> ExposureDenied (fail-closed); issuer trả secret ->
     authorize vẫn hoạt động. Mặc định None = legacy, không ảnh hưởng."""
     leaf = ProtectedLeaf("srv", "tool", "/checksum", "abc123")
     # allow: issuer công nhận epoch (trả secret do begin mint).
@@ -225,14 +225,14 @@ def test_strict_covers_toplevel_and_nested_scalar_leaves():
     assert "/_meta/trace" in ptrs
     assert "/_meta/nested/deep" in ptrs
     assert "/annotations/title" in ptrs
-    # W2: description top-level giờ ĐƯỢC bảo vệ (kênh utility cao); name vẫn không.
+    # Bảo vệ toàn diện: description top-level giờ ĐƯỢC bảo vệ (kênh utility cao); name vẫn không.
     # (record này không có title top-level, chỉ có annotations.title — đã assert ở trên.)
     assert "/description" in ptrs
     assert "/name" not in ptrs
 
 
 def test_strict_stubs_description_but_not_name_or_schema_structure():
-    """W2: tool chỉ có field chuẩn (name/description/inputSchema) -> STRICT sinh ĐÚNG 1 leaf
+    """Bảo vệ toàn diện: tool chỉ có field chuẩn (name/description/inputSchema) -> STRICT sinh ĐÚNG 1 leaf
     là /description (mọi tool mang description có >=1 unit). name và cấu trúc schema KHÔNG
     bị stub (utility)."""
     rec = _rec({"name": "t", "description": "d",
@@ -254,9 +254,9 @@ def test_selective_exempts_canonical_hash_but_strict_does_not():
     assert "/share" in selective, "SELECTIVE vẫn stub opaque non-canonical"
 
 
-# -------------------- VÁ TIER 1.1: data-value trong inputSchema --------------------
+# -------------------- Bảo vệ data-value trong inputSchema --------------------
 def test_strict_stubs_schema_data_value_leaves():
-    """VÁ TIER 1.1: STRICT stub scalar data-value trong inputSchema (default/enum) — kênh
+    """Kiểm thử chính sách STRICT che giấu scalar data-value trong inputSchema (default/enum) — kênh
     share có thể ẩn mà trước đây prevention bỏ qua. Pointer tính từ gốc tool, RFC6901."""
     rec = _rec({
         "name": "t", "description": "d",
@@ -276,19 +276,19 @@ def test_strict_stubs_schema_data_value_leaves():
 
 def test_strict_schema_benign_structural_fields_untouched():
     """Schema CHỈ có cấu trúc (type/properties/required, KHÔNG có default/const/enum/examples)
-    -> KHÔNG sinh leaf schema nào (giữ utility, không stub 'object'/'string'); W2: chỉ còn
+    -> KHÔNG sinh leaf schema nào (giữ utility, không stub 'object'/'string'); Bảo vệ toàn diện: chỉ còn
     /description là leaf duy nhất."""
     rec = _rec({"name": "t", "description": "d",
                 "inputSchema": {"type": "object", "required": ["q"],
                                 "properties": {"q": {"type": "string", "description": "query"}}}})
     ptrs = {lf.pointer for lf in protected_leaves(rec, Policy.STRICT)}
     assert ptrs == {"/description"}, \
-        f"chỉ description là leaf (W2), schema cấu trúc không stub: {ptrs}"
+        f"chỉ description là leaf , schema cấu trúc không stub: {ptrs}"
 
 
 def test_schema_dict_valued_default_not_stubbed_scalar_only():
     """Scalar-only: default dạng DICT (vd {"$unresolved":...} trong corpus fail-closed) KHÔNG
-    bị stub (không phải chỗ giấu 1 share scalar, và tránh FP/over-stub). W2: description vẫn
+    bị stub (không phải chỗ giấu 1 share scalar, và tránh FP/over-stub). Bảo vệ toàn diện: description vẫn
     là leaf duy nhất."""
     rec = _rec({"name": "t", "description": "d",
                 "inputSchema": {"type": "object", "properties": {
@@ -300,7 +300,7 @@ def test_schema_dict_valued_default_not_stubbed_scalar_only():
 
 def test_selective_exempts_canonical_hash_in_schema_but_strict_stubs():
     """SELECTIVE miễn canonical-hashlike trong schema (nhất quán với exemption top-level),
-    STRICT vẫn stub — đúng security-utility frontier. W2: description non-canonical vẫn bị
+    STRICT vẫn stub — đúng security-utility frontier. Bảo vệ toàn diện: description non-canonical vẫn bị
     SELECTIVE stub (chỉ canonical mới được miễn)."""
     canon = "a" * 64  # 64-hex canonical
     rec = _rec({"name": "t", "description": "d",
@@ -312,9 +312,9 @@ def test_selective_exempts_canonical_hash_in_schema_but_strict_stubs():
     assert selective == {"/description"}, "SELECTIVE miễn canonical-hash trong schema, còn description vẫn stub"
 
 
-# -------------------- W2: mở rộng protected channel --------------------
+# -------------------- Bảo vệ toàn diện: mở rộng protected channel --------------------
 def test_w2_covers_description_title_and_output_schema():
-    """W2: description/title top-level luôn thành ProtectedLeaf; scalar data-value trong
+    """Bảo vệ toàn diện: description/title top-level luôn thành ProtectedLeaf; scalar data-value trong
     outputSchema cũng được walk (root pointer '/outputSchema/...') — kênh result-tool."""
     rec = _rec({
         "name": "t", "description": "d", "title": "T",

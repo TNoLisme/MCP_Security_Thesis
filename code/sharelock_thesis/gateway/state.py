@@ -1,11 +1,11 @@
 """State của gateway + detector.
 
 DetectorState là nơi giữ state xuyên suốt các request (in-memory, key theo
-server_id), flush ra JSONL forensic. Giới hạn đã biết (nêu trong report §8):
+server_id), flush ra JSONL forensic. Giới hạn đã biết (lưu ý thiết kế):
 state không sống sót qua restart gateway.
 
 ToolRecord (bản ghi tool chuẩn hóa + metadata) giờ sống ở domain/records.py —
-kiểu dữ liệu TRUNG LẬP dùng chung giữa detector, prevention và baselines (RFG-01).
+kiểu dữ liệu TRUNG LẬP dùng chung giữa detector, prevention và baselines (thiết kế phân tầng độc lập).
 File này giữ re-export để tương thích ngược với các lời gọi `from ..gateway.state
 import ToolRecord` cũ.
 """
