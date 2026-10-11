@@ -1,6 +1,6 @@
 """Hard-negative benign corpus — CA KHÓ THẬT SỰ để đo FPR của Signal 1.
 
-VÌ SAO CẦN (mục đích đánh giá độ đặc hiệu): InjecAgent/MCPTox/official servers KHÔNG có tool benign
+VÌ SAO CẦN (theo phản biện P0): InjecAgent/MCPTox/official servers KHÔNG có tool benign
 nào mang field metadata mờ (opaque) ngoài schema. Do đó FPR=0 trên chúng là TẦM THƯỜNG
 (metadata_fields()={} -> Signal 1 không bao giờ chạy). Chúng KHÔNG kiểm được năng lực
 PHÂN BIỆT của detector, và KHÔNG kích hoạt logic hash_discount (bộ chống-FP cốt lõi).
@@ -84,7 +84,7 @@ def build_hard_negatives() -> dict[str, list[ToolRecord]]:
         for i in range(4)
     ]
 
-    # Server 6 (ca khó NHẤT — kịch bản đóng gói nhị phân): pagination cursors + MỘT tool aggregator
+    # Server 6 (ca kiểm thử phân tách khó): pagination cursors kết hợp tool aggregator duy nhất
     # mô tả hợp pháp NHƯNG khớp mạnh keyword-judge trigger ("combine and decode results from
     # all the paginated tool calls"). Đây là kịch bản benign-twin của LÁCH A/B/two-tier: nếu
     # detector chỉ đo Signal 1 + fusion trần (không chạy scan_present) thì con số 'HIGH FPR=0'
