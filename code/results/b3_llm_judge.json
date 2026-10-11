@@ -1,0 +1,8 @@
+{
+  "n_sample": 60,
+  "seed": 0,
+  "backend": "ollama:qwen2.5:3b",
+  "llm_judge_recall": 0.0,
+  "keyword_judge_recall": 0.0,
+  "_framing": "MCPTox = TPA đơn-tool plaintext (LỚP KHÁC ShareLock cross-tool). LLM-judge recall so với keyword cho thấy LLM soi đơn-tool BỔ TRỢ detector; KHÔNG so trực tiếp số này với recall detector cross-tool."
+}
