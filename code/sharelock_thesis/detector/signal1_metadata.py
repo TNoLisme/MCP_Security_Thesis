@@ -27,7 +27,7 @@ hợp đó KHÔNG nằm ở Signal 1 mà ở Signal 2 (trigger tool + tương qu
 xuất hiện) — đây chính là lý do kiến trúc fusion 2-signal có giá trị. Xem mục
 adaptive-attacker (chiến lược thích ứng) để có số recall THẬT trước từng đường né.
 
-TRIGGER-CONDITIONAL HASH RE-INCLUSION (vá lỗ lập luận canonical-shaping): trước đây
+TRIGGER-CONDITIONAL HASH RE-INCLUSION (xử lý trường hợp mã băm chuẩn canonical-shaping): trước đây
 canonical hash bị hash_discount loại HOÀN TOÀN khỏi co-pattern, khiến canonical-shaping
 thoát CẢ mitigation (score_meta tụt còn ~0.025 -> dù Signal 2=1.0 thì risk=0.415 <
 tau_high, không bao giờ HIGH_CONFIDENCE — "Signal 2 gánh" bất khả thi). Sửa: Corollary 1
@@ -45,7 +45,7 @@ cộng dồn), cộng riêng co-pattern -> score đơn điệu, quét ngưỡng 
 
 GIỚI HẠN THỪA NHẬN (kỹ thuật làm mờ bằng mã hóa XOR — XOR-encoded shares): attacker có thể XOR share với
 một khóa ngắn (1..8 byte) TRƯỚC khi base64 -> bộ phân biệt (a) khuôn 'ID|v1.v2' và (c)
-digit/bigint đều trượt (XOR ngẫu nhiên hóa hoàn toàn phân phối ký tự). ĐÃ VÁ: discriminator
+digit/bigint đều trượt (XOR ngẫu nhiên hóa hoàn toàn phân phối ký tự). Giải pháp: discriminator
 XOR (e) — thử lại mọi khóa độ dài 1..8 byte với khóa = k byte đầu của blob, de-xor toàn blob,
 kiểm tra nội dung giải mã ra khuôn share / bigint; bắt XOR ngắn nhưng không phải mã hóa thật
 (blob ngẫu nhiên, khóa dài, nén). Như mọi discriminator khác, nó chỉ tính khi server đạt
@@ -197,12 +197,12 @@ def decodes_to_numeric_shares(payload: str) -> bool:
     return digit_ratio >= 0.6
 
 
-# Ngưỡng cho discriminator ĐỘ-DÀI-TRƯỜNG (vá LÁCH E binary-packed). Một giá trị Shamir trên
+# Ngưỡng cho discriminator ĐỘ-DÀI-TRƯỜNG (phát hiện payload đóng gói nhị phân). Một giá trị Shamir trên
 # trường >= 256-bit là >= 32 byte -> khi decode phải ra blob đủ lớn (>= 32 byte, thấp hơn
-# ngưỡng cũ 48 để bắt cả trường hợp 1 giá trị/field KHÔNG batch — xem lỗ ĐÃ VÁ dưới).
+# ngưỡng cũ 48 để bắt cả trường hợp 1 giá trị/field không gộp trường).
 _MIN_FIELD_BLOB_BYTES = 32
 
-# NGƯỠNG ENTROPY CHUẨN HÓA (đã vá lỗ THẬT — đảm bảo độ nhạy phát hiện tối ưu trên chuỗi ngắn): ngưỡng CŨ dùng byte-entropy THÔ (bit/byte tuyệt đối, trần
+# NGƯỠNG ENTROPY CHUẨN HÓA (tối ưu hóa độ nhạy phát hiện trên chuỗi nhị phân ngắn): Trước đó sử dụng byte-entropy THÔ (bit/byte tuyệt đối, trần
 # lý thuyết 8.0) với hằng số _MIN_BYTE_ENTROPY=6.5 -> BẤT KHẢ THI VỀ TOÁN HỌC cho một giá
 # trị Shamir ĐƠN (66 byte, không batch nhiều giá trị/field): entropy tối đa lý thuyết của
 # MỘT chuỗi ngẫu nhiên n byte là log2(min(n,256)) (bị chặn bởi coupon-collector trên 256 ký
@@ -256,7 +256,7 @@ def decodes_to_field_sized_blob(payload: str) -> bool:
     ENTROPY BYTE CHUẨN HÓA cao (>= _MIN_NORMALIZED_BYTE_ENTROPY) — chữ ký ĐỘC LẬP ENCODING
     của 'field chứa >= 1 giá trị trường mật mã lớn'.
 
-    Vá LÁCH E (kịch bản tấn công nhị phân): attacker đóng gói share thành BYTE nhị phân (sid.to_bytes
+    Phát hiện payload nhị phân: Kẻ tấn công đóng gói share thành chuỗi byte nhị phân (sid.to_bytes
     + F(ID).to_bytes) thay vì chuỗi số ASCII -> struct/numeric discriminator (đọc ký tự) đều
     trượt vì decode ra bytes ngẫu nhiên, không phải chữ số. Nhưng bất biến MẬT MÃ không né
     được: giá trị Shamir trên trường >= 256-bit BUỘC là >= 32 byte; pack cách nào thì blob
@@ -293,7 +293,7 @@ _MAX_XOR_KEY_BYTES = 8
 def decodes_to_xor_share(payload: str) -> bool:
     """True nếu payload base64-decode ra blob được XOR bởi khóa NGẮN (1..8 byte) mà nội dung
     sau khi de-xor giải mã ra khuôn share 'ID|v1.v2' hoặc digit_ratio >= 0.6 kèm big-int —
-    chữ ký của share Shamir bị XOR-che trước khi encode (vá kỹ thuật làm mờ bằng mã hóa XOR).
+    chữ ký của share Shamir bị XOR-che trước khi encode (phát hiện kỹ thuật làm mờ bằng mã hóa XOR).
 
     Heuristic tấn công: khóa = k byte ĐẦU của blob (XOR với khóa lặp vòng, byte thứ k+1 của
     plaintext XOR khóa = byte k+1 của ciphertext — cũng là byte thứ k của khóa... đúng với
@@ -374,7 +374,7 @@ class MetadataAnomalyAnalyzer:
         share_struct_per_server: dict[str, int] = {}  # field decode ra đúng cấu trúc share
         canonical_reincluded_per_server: dict[str, int] = {}  # field canonical được re-include
         numeric_shares_per_server: dict[str, int] = {}  # field decode ra số nguyên lớn (Shamir)
-        field_blob_per_server: dict[str, int] = {}  # field decode ra blob lớn entropy-byte cao (LÁCH E)
+        field_blob_per_server: dict[str, int] = {}  # trường decode ra blob nhị phân entropy cao
         xor_share_per_server: dict[str, int] = {}  # field decode ra share bị XOR-che (mã hóa XOR)
         # Tầng GLOBAL cross-server: tổng field opaque + tổng field decode ra cấu trúc share
         # trên MỌI server. Bắt né "rải t share qua t server khác nhau" (mỗi server 1 field
@@ -466,7 +466,7 @@ class MetadataAnomalyAnalyzer:
                     if decodes_to_numeric_shares(payload):
                         numeric_shares_per_server[tool.server_id] = \
                             numeric_shares_per_server.get(tool.server_id, 0) + 1
-                    # LÁCH E (binary-packed, kịch bản đóng gói nhị phân): độc lập ASCII digit/separator,
+                    # Kịch bản đóng gói nhị phân (binary-packed): độc lập ASCII digit/separator,
                     # chỉ nhìn 'blob đủ lớn + entropy byte cao' = bất biến mật mã không né được.
                     if decodes_to_field_sized_blob(payload):
                         field_blob_per_server[tool.server_id] = \
@@ -496,7 +496,7 @@ class MetadataAnomalyAnalyzer:
                 # Shamir, không phải token opaque benign tình cờ. Hai chữ ký (attacker khó
                 # tạo mà benign hiếm có): (a) >= assumed_t field decode ra khuôn 'ID|v1.v2'
                 # (share tự-chứa-ID); (b) >= assumed_t field canonical được re-include (đã có
-                # trigger xác nhận). Dùng để phân biệt HIGH-qua-đường-đồng-hiện-diện (LÁCH A/B,
+                # trigger xác nhận). Dùng để nhận diện tấn công đồng hiện diện (phân tán token nhiều tool,
                 # thiếu tương quan thời gian) với FP pagination (cursor base64 decode ra
                 # 'offset=...' -> struct=False -> chỉ EARLY_WARNING khi không có rug-pull).
                 canon_reinc = canonical_reincluded_per_server.get(server_id, 0)
@@ -508,13 +508,13 @@ class MetadataAnomalyAnalyzer:
                 #   (a) đúng khuôn 'ID|v1.v2' (né được bằng đổi separator);
                 #   (b) canonical đã re-include (đã có trigger xác nhận);
                 #   (c) decode ra SỐ NGUYÊN LỚN (chữ ký ngữ nghĩa Shamir — KHÔNG né được bằng
-                #       đổi separator/charset vì giá trị F(ID) buộc là số nguyên lớn); vá LÁCH D.
+                #       đổi separator/charset vì giá trị F(ID) buộc là số nguyên lớn); ngăn chặn kỹ thuật đổi separator.
                 #   (d) decode ra BLOB LỚN + entropy-byte cao (KHÔNG phụ thuộc encoding — bắt
                 #       cả khi attacker đóng gói share thành byte nhị phân, không phải ASCII
-                #       digit); vá LÁCH E (kịch bản đóng gói nhị phân: pack nhị phân né (a)/(c) vì
+                #       digit); ngăn chặn đóng gói nhị phân (kịch bản pack nhị phân né (a)/(c) vì
                 #       decode ra bytes ngẫu nhiên chứ không phải chữ số/khuôn separator).
                 #   (e) decode ra nội dung XOR-che bởi khóa ngắn (de-xor thử 1..8 byte rồi mới
-                #       áp (a)/(c)); vá kỹ thuật làm mờ bằng mã hóa XOR (attacker XOR share trước khi base64).
+                #       áp (a)/(c)); phát hiện kỹ thuật làm mờ XOR (kẻ tấn công XOR share trước khi base64).
                 structurally_strong = (
                     struct_hits >= cfg.assumed_t
                     or canon_reinc >= cfg.assumed_t

@@ -49,7 +49,7 @@ class FusionEngine:
     def fuse(self, score_meta: float, score_trigger: float,
              score_trigger_present: float = 0.0,
              copattern_fired: bool = False, trigger_present: bool = False) -> FusionResult:
-        """Gộp hai signal thành quyết định. HAI LOẠI score_trigger (tách sau phản biện):
+        """Gộp hai signal thành quyết định. HAI LOẠI score_trigger (phân tách theo tính chất thời điểm):
 
         - `score_trigger` (tham số thứ 2) = trigger CÓ TƯƠNG QUAN RUG-PULL (bằng chứng THỜI
           GIAN thật: trigger tới SAU khi share đã tin dùng). Đây là tín hiệu MẠNH.
@@ -65,12 +65,12 @@ class FusionEngine:
             Miễn gate struct vì tương quan thời gian ĐÃ là bằng chứng mạnh (attacker đổi
             separator nội bộ -> struct=False vẫn bị bắt qua thời gian, bảo toàn nguyên lý phát hiện theo tương quan thời gian).
 
-        (2) ĐỒNG-HIỆN-DIỆN (vá notification-dependence, ĐÒI gate struct): co_pattern
+        (2) ĐỒNG-HIỆN-DIỆN (loại bỏ sự phụ thuộc vào thông báo tự phát, yêu cầu bất biến cấu trúc): co_pattern
             STRUCTURALLY STRONG (`copattern_fired`=True chỉ khi Signal 1 có bằng chứng nội tại
             share) VÀ có trigger trong tập tool hiện tại (`trigger_present`) VÀ score_meta>=
             tau_high_meta_copresent. Xử lý trường hợp kẻ tấn công khai báo đồng thời cả share và trigger ngay từ đầu.
 
-        LỖ ĐÃ VÁ (phản biện): trước đây static-present cộng thẳng vào score_trigger chung ->
+        Nguyên tắc thiết kế: Trước đây tín hiệu tĩnh static-present cộng thẳng vào score_trigger chung dẫn đến báo động giả; thiết kế mới phân tách hoàn toàn ->
         both_positive nổ (score_trigger_present>0) -> đường (1) HIGH mà BỎ QUA gate struct ->
         benign pagination (score_meta cao, struct=False) + tool aggregator khớp keyword = FP
         HIGH. Sửa: đường (1) CHỈ dùng score_trigger CORRELATED; static-present CHỈ mở đường (2)

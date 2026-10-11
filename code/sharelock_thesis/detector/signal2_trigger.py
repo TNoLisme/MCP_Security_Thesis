@@ -165,7 +165,7 @@ class UpdateDiffTriggerMonitor:
 
     def scan_present(self, server_id: str, snapshot) -> tuple[float, list[Finding]]:
         """Quét ý định reconstruction trên MỌI tool của một snapshot — ĐỘC LẬP với
-        notification/diff (vá lỗ hổng nền tảng: Signal 2 cũ chỉ chạy khi server tự phát
+        notification/diff (xử lý trường hợp server không chủ động phát
         list_changed, nên attacker chỉ cần KHÔNG phát notification là Signal 2 câm).
 
         Đây là phát hiện TRẠNG THÁI: 'trong tập tool hiện tại có tool mang chỉ thị gom+
