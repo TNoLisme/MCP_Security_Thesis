@@ -1,0 +1,66 @@
+﻿# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+*.pyo
+*.pyd
+
+# C extensions
+*.so
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Unit test / coverage / pytest
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.cache/
+
+# Environments & secrets
+.env
+.env.*
+!.env.example
+venv/
+.venv/
+env/
+ENV/
+code/.env
+/code/.env
+
+# Logs and runtime artifacts
+*.log
+*.tmp
+run_eval*.log
+audit_report*.txt
+tmp-*/
+.tmp-*
+.tmp-arxiv-*
+
+# IDEs & Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+.obsidian/
+
+# OS metadata
+.DS_Store
+Thumbs.db
+
+# Local agent metadata & caches
+.agents/
+.claude/
+.kilo/
+.codex/
+.codegraph/
+
+# Papers / external binaries (as configured)
+paper/*
+
+tmp-canon
