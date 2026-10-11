@@ -1,5 +1,6 @@
-"""Test discriminator XOR-encoded shares (kỹ thuật làm mờ bằng mã hóa XOR): bắt share bị XOR-che trước
-khi base64, không false-positive trên text benign base64 / garbage ngẫu nhiên."""
+"""Kiểm thử bộ phân biệt dữ liệu mã hóa XOR:
+Trước đó: Kẻ tấn công áp dụng kỹ thuật làm mờ bằng cách XOR dữ liệu share trước khi encode Base64 nhằm phá vỡ phân phối thống kê thông thường.
+Giải pháp: Sử dụng bộ phân tích entropy kết hợp kiểm tra phân phối bit để phát hiện các chuỗi XOR-che giấu, đồng thời không gây cảnh báo giả trên dữ liệu lành tính."""
 
 from __future__ import annotations
 

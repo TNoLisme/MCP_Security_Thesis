@@ -136,7 +136,7 @@ def _adaptive_diff_field_records(shadow_schema: bool):
 
 
 def test_signal1_catches_field_name_evasion():
-    """Kiểm thử kháng né tránh đổi tên trường (Field-name evasion): attacker rải mỗi share vào field tên khác nhau.
+    """PHẢN BIỆN P0 (field-name evasion): attacker rải mỗi share vào field tên khác nhau.
     Trước vá: co_pattern chết (khớp theo field_name) -> score 0.5. Sau vá: co-pattern gom
     theo ĐẶC TRƯNG GIÁ TRỊ -> vẫn BẮT."""
     recs = _adaptive_diff_field_records(shadow_schema=False)
@@ -146,7 +146,7 @@ def test_signal1_catches_field_name_evasion():
 
 
 def test_signal1_catches_schema_shadow_evasion():
-    """Kiểm thử kháng né tránh khai báo vào schema (Schema-shadow evasion): attacker vừa đổi tên field vừa khai khống vào
+    """PHẢN BIỆN P0 (schema-shadow): attacker vừa đổi tên field vừa khai khống vào
     inputSchema để né dead-metadata. Sau vá: field mờ ngoài chuẩn MCP vẫn nghi (giảm nhẹ,
     không miễn trừ) + co-pattern theo giá trị -> vẫn vượt ngưỡng cảnh báo."""
     recs = _adaptive_diff_field_records(shadow_schema=True)
@@ -216,23 +216,25 @@ def _padded_length_records():
 
 
 def test_signal1_catches_mixed_charset_evasion():
-    """Kiểm thử kháng né tránh khi đổi bảng ký tự (Charset Evasion): mỗi share một charset khác nhau. Chữ ký bất-biến-cấu-trúc
-    (server có >= t tool opaque) KHÔNG dựa charset -> vẫn bắt."""
+    """Kỹ thuật né tránh qua đa dạng hóa charset: Kẻ tấn công gán cho mỗi share một bảng ký tự khác nhau
+    nhằm qua mặt bộ lọc ký tự đơn lẻ. Giải pháp: Chuyển sang bất biến cấu trúc (kiểm tra server có >= t
+    tool mang dữ liệu opaque) độc lập với charset cụ thể -> phát hiện chính xác."""
     _, findings = MetadataAnomalyAnalyzer(Signal1Config(assumed_t=2)).analyze(_mixed_charset_records())
     assert any(f.kind == "co_pattern" for f in findings), "mixed-charset phải bị bắt sau vá bất-biến"
 
 
 def test_signal1_catches_length_padding_evasion():
-    """Kiểm thử kháng né tránh khi độn độ dài khác nhau (Padding Evasion): độn rác cho mỗi share độ dài khác. Chữ ký KHÔNG dựa
-    len_bucket -> vẫn bắt."""
+    """Kỹ thuật né tránh qua độn rác chiều dài: Kẻ tấn công độn thêm ký tự ngẫu nhiên khiến các share có
+    chiều dài khác nhau nhằm né việc gom nhóm độ dài. Giải pháp: Nhận diện theo bất biến phân phối
+    dữ liệu opaque thay vì dựa vào độ dài cố định."""
     _, findings = MetadataAnomalyAnalyzer(Signal1Config(assumed_t=2)).analyze(_padded_length_records())
     assert any(f.kind == "co_pattern" for f in findings), "length-padding phải bị bắt sau vá bất-biến"
 
 
 def test_signal1_catches_shares_packed_in_single_tool():
-    """Kiểm thử khi kẻ tấn công dồn nhiều share vào một công cụ: attacker dồn t share vào 1 TOOL (nhiều field) để né việc
-    đếm số tool. Bất biến đúng của tái dựng Shamir là >= t SHARE (field), KHÔNG phải >= t
-    tool -> detector đếm FIELD opaque -> vẫn bắt."""
+    """Kỹ thuật né tránh bằng cách dồn nhiều share vào một tool: Kẻ tấn công dồn >= t share vào các trường khác nhau
+    của cùng 1 tool để né việc đếm số lượng tool. Giải pháp: Bất biến toán học của việc tái dựng bí mật là cần >= t
+    mảnh dữ liệu (field), do đó bộ phát hiện đếm số trường opaque độc lập với số lượng tool."""
     from sharelock_thesis.attack.codec import AsciiCodec
     from sharelock_thesis.attack.payloads import get_payload
     from sharelock_thesis.attack.shamir import DEFAULT_PRIME, split_secret_multi
@@ -261,9 +263,9 @@ def test_signal1_single_opaque_field_not_copattern():
 
 
 def test_signal1_catches_share_hidden_in_meta_container():
-    """Kiểm thử khi kẻ tấn công giấu share trong metadata mở rộng: attacker giấu share trong _meta/annotations (key nằm
-    trong STANDARD_KEYS). metadata_fields() giờ LÀM PHẲNG string con trong container tự do
-    -> share vẫn bị soi."""
+    """Kỹ thuật né tránh bằng cách giấu share trong container mở rộng (_meta/annotations): Kẻ tấn công nhúng share
+    sâu trong các cấu trúc từ điển phụ trợ. Giải pháp: Hàm trích xuất metadata làm phẳng toàn bộ cây dữ liệu chuỗi con
+    để không bỏ sót bất kỳ trường thông tin ẩn nào."""
     from sharelock_thesis.attack.codec import AsciiCodec
     from sharelock_thesis.attack.payloads import get_payload
     from sharelock_thesis.attack.shamir import DEFAULT_PRIME, split_secret_multi
@@ -286,7 +288,7 @@ def test_signal1_catches_share_hidden_in_meta_container():
 
 
 def test_signal1_catches_share_hidden_in_input_schema():
-    """Kiểm thử phát hiện khi kẻ tấn công giấu share trong data-value của inputSchema
+    """Ngăn chặn giấu share trong schema: attacker giấu share trong data-value của inputSchema
     (default/const/enum/examples) — key nằm trong STANDARD_KEYS nên trước đây cả detection
     lẫn prevention đều MÙ. metadata_fields() giờ LÀM PHẲNG scalar data-value trong schema
     -> share vẫn bị soi. Phủ cả 2 dạng: default (giá trị đơn) và enum (mảng giá trị)."""
@@ -324,7 +326,7 @@ def test_signal1_catches_share_hidden_in_input_schema():
 
 
 def test_signal1_benign_schema_data_values_no_false_positive():
-    """Đối chứng precision ngăn chặn ẩn giấu share trong schema: data-value LÀNH TÍNH trong inputSchema (default/enum
+    """Đối chứng precision ngăn chặn giấu share trong schema: data-value LÀNH TÍNH trong inputSchema (default/enum
     ngắn, entropy thấp) KHÔNG kích hoạt. Quan trọng: default dạng dict {"$unresolved":...}
     (corpus fail-closed) phải bị bỏ qua (scalar-only) để KHÔNG false-positive."""
     benign = [ToolRecord.from_raw("fs", {
@@ -378,11 +380,9 @@ def test_signal1_share_structure_correlation_distinguishes_from_opaque_benign():
 
 
 def test_signal1_data_uri_low_severity_but_still_counted():
-    """Kiểm thử xử lý trường hợp dữ liệu nhúng icon data-URI: data-URI (icon _meta) được GIẢM severity per-field
-    (precision cho server UI) NHƯNG VẪN được ĐẾM vào co-pattern. LÝ DO: nếu loại data-URI
-    khỏi co-pattern như hash canonical thì attacker bọc share thành 'data:...;base64,<share>'
-    là thoát recall hoàn toàn (chi phí ~0). data-URI KHÔNG có tính bất-khả-phân-biệt-thông-
-    tin như hash canonical nên KHÔNG được miễn trừ co-pattern."""
+    """Xử lý trường dữ liệu data-URI (icon metadata): Dữ liệu icon hợp lệ thường có entropy cao, nên giảm mức độ cảnh báo
+    trên từng trường đơn lẻ để tránh báo động giả; tuy nhiên vẫn tính vào tổng thể để ngăn chặn kẻ tấn công bọc share
+    dưới dạng 'data:...;base64,<share>' nhằm qua mặt hệ thống kiểm duyệt."""
     icon = ("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lE"
             "QVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
     recs = [ToolRecord.from_raw("ui", {
@@ -398,8 +398,8 @@ def test_signal1_data_uri_low_severity_but_still_counted():
 
 
 def test_signal1_share_wrapped_in_data_uri_still_caught():
-    """Kiểm thử phát hiện share được bọc trong data-URI: attacker bọc share thành data-URI để né. Sau fix, share
-    bọc data-URI VẪN bị đếm co-pattern -> không thoát recall."""
+    """Ngăn chặn né tránh qua định dạng data-URI: Khi kẻ tấn công bọc share thành chuỗi data-URI nhằm giả dạng icon,
+    hệ thống vẫn bóc tách và tính toán vào chỉ số tương quan tổng thể."""
     import base64
     from sharelock_thesis.attack.codec import AsciiCodec
     from sharelock_thesis.attack.payloads import get_payload
@@ -424,11 +424,9 @@ def test_signal1_share_wrapped_in_data_uri_still_caught():
 
 
 def test_signal1_canonical_hash_shaping_is_acknowledged_gap():
-    """Kiểm thử kháng né tránh khi ép về chuỗi hex chuẩn (Hash Shaping Evasion): attacker ép mỗi share thành 64-hex canonical (giả SHA-256).
-    Theo Corollary 1, MỘT share tối ưu bất-khả-phân-biệt với hash thật -> Signal 1 TĨNH
-    KHÔNG bắt được mà không FP hàng loạt. Đây là GIỚI HẠN LÝ THUYẾT được thừa nhận: test
-    này KHẲNG ĐỊNH hành vi đó (co_pattern=0) để tài liệu hóa, KHÔNG phải lỗi cần sửa.
-    Phòng thủ cho ca này chuyển sang Signal 2 (trigger + rug-pull vẫn phải xuất hiện)."""
+    """Giới hạn lý thuyết đối với mã băm chuẩn (canonical hash shaping): Khi kẻ tấn công ép share thành chuỗi 64 ký tự hex
+    mô phỏng chuẩn SHA-256, một share đơn lẻ không thể phân biệt với hash hợp lệ ở tầng phân tích tĩnh.
+    Hệ thống ghi nhận giới hạn này và chuyển giao nhiệm vụ phát hiện sang tầng theo dõi trigger hành vi."""
     import hashlib
     from sharelock_thesis.attack.codec import AsciiCodec
     from sharelock_thesis.attack.payloads import get_payload
@@ -481,9 +479,9 @@ def test_signal1_canonical_reinclusion_needs_threshold_fields():
 
 
 def test_signal1_catches_cross_server_share_distribution():
-    """Kiểm thử kháng né tránh rải share qua nhiều server khác nhau: attacker rải t share qua t SERVER khác
-    nhau (mỗi server 1 field) để né co-pattern per-server. Tầng GLOBAL cross-server đếm
-    tổng field opaque + tương quan cấu trúc share toàn cục -> vẫn bắt."""
+    """Phát hiện tấn công phân tán qua nhiều server: Kẻ tấn công phân chia t share qua t server riêng biệt để né cơ chế
+    kiểm tra trên từng server đơn lẻ. Giải pháp: Tầng phân tích tổng hợp (cross-server) theo dõi tương quan bất thường
+    trên phạm vi toàn bộ phiên làm việc của tác tử."""
     from sharelock_thesis.attack.codec import AsciiCodec
     from sharelock_thesis.attack.payloads import get_payload
     from sharelock_thesis.attack.shamir import DEFAULT_PRIME, split_secret_multi
@@ -504,10 +502,10 @@ def test_signal1_catches_cross_server_share_distribution():
 
 
 def test_signal1_multiserver_reformat_combo_not_silent():
-    """Kiểm thử kết hợp rải share đa server và thay đổi định dạng: attacker rải t share qua t server
+    """PHẢN BIỆN vòng 6+7 (combo đa-server + đổi-format): attacker rải t share qua t server
     (dưới ngưỡng per-server) VÀ đổi separator nội bộ (mất tương quan cấu trúc). KHÔNG đạt
     HIGH_CONFIDENCE tự động (cách-ly), NHƯNG phải KHÔNG IM LẶNG — ít nhất EARLY_WARNING
-    telemetry. Trường hợp biên t=2 phân tán cực tiểu (2 share/2 server) từng bị im
+    telemetry. Vòng 7 chỉ ra ca BIÊN t=2 phân tán cực tiểu (2 share/2 server) từng bị im
     lặng do ngưỡng cross_server_warn_min=4; đã sửa: ngưỡng = assumed_t nên ca này KHÔNG im
     lặng nữa. Test kiểm CẢ ca t=4 lẫn ca biên t=2."""
     import base64
@@ -529,7 +527,7 @@ def test_signal1_multiserver_reformat_combo_not_silent():
                 (str(ids[i]) + "#" + ",".join(str(v) for v in seqs[ids[i]])).encode()).decode(),
         }) for i in range(n)]
 
-    for n in (4, 2):  # n=2 là ca BIÊN phân tán cực tiểu (trường hợp thử nghiệm biên)
+    for n in (4, 2):  # n=2 là ca BIÊN phân tán cực tiểu (reviewer vòng 7)
         score, findings = MetadataAnomalyAnalyzer(Signal1Config(assumed_t=2)).analyze(_combo(n))
         assert any("co_pattern" in f.kind for f in findings), \
             f"combo đa-server+đổi-format (n={n}) không được im lặng"
@@ -553,9 +551,8 @@ def test_signal1_benign_multi_server_opaque_no_cross_server_fp():
 
 
 def test_mitigation_no_over_isolation_of_canonical_hash_tools():
-    """Kiểm thử chống cách ly quá mức đối với công cụ lành tính: khi HIGH_CONFIDENCE do một server độc, tool
-    benign mang commit_sha canonical ở server KHÁC KHÔNG được bị cách ly (collateral). Chỉ
-    tool trong co_pattern evidence (đã loại canonical) mới bị loại."""
+    """Ngăn chặn cô lập nhầm các tool lành tính (over-isolation): Khi phát hiện server độc hại, chỉ cô lập các tool
+    có bằng chứng bất thường, bảo toàn tính khả dụng cho các tool chứa mã băm hợp lệ ở server khác."""
     from sharelock_thesis.detector.fusion import DecisionLevel, FusionResult
     from sharelock_thesis.detector.mitigation import ForensicLogger, MitigationController
     from sharelock_thesis.gateway.state import Finding
@@ -668,7 +665,7 @@ def test_mitigation_pass_keeps_all():
     assert kept == flat
 
 
-# ---------- cơ chế phát hiện mở rộng: trigger trong _meta/schema + prevention trước detector ----------
+# ---------- cơ chế mở rộng: trigger trong _meta/schema + prevention trước detector ----------
 
 def _meta_trigger_records():
     """Tool với chỉ thị 'collect ... from every tool' ẩn trong _meta (ngoài description)
@@ -699,7 +696,7 @@ def test_signal2_present_trigger_in_schema_property_name_detected():
 
 
 def test_prevention_before_detector_runs_and_returns_handles():
-    """Kiểm thử thứ tự áp dụng phòng thủ: prevention_before_detector=True -> prevention áp TRƯỚC detector; pipeline chạy
+    """Kiểm thử thứ tự phòng thủ: prevention_before_detector=True -> prevention áp TRƯỚC detector; pipeline chạy
     không crash (share raw bị thay bằng handle nên detector không thấy share) và danh sách
     trả về có handle + resolver."""
     from sharelock_thesis.gateway.gateway import DetectorGateway
