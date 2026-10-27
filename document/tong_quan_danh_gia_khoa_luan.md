@@ -19,7 +19,7 @@
 4. [Các kịch bản đánh giá Đa công cụ (Multi-tool Ablation & Lưới bảo chứng)](#4-các-kịch-bản-đánh-giá-đa-công-cụ)
 5. [Các kịch bản đánh giá trên Mô hình AI (Agent & Đánh đổi Cò kích hoạt)](#5-các-kịch-bản-đánh-giá-trên-mô-hình-ai)
    - *5.1 Bot toán học tất định (`CapableAdversaryBackend`) — Vì sao bắt buộc phải có?*
-   - *5.2 Phễu Agent 3 mức trên LLM thật (Kịch bản C6)*
+   - ### 5.2 Phễu Agent 3 mức trên LLM thật (Kịch bản C6)
    - *5.3 Đánh đổi Cò kích hoạt khi bị diễn đạt lại (Kịch bản T5)*
 6. [Các kịch bản đối chiếu Đơn công cụ với Literature (S1 – S9)](#6-các-kịch-bản-đối-chiếu-đơn-công-cụ-s1--s9)
 7. [Bí quyết trả lời 7 câu hỏi phản biện hóc búa nhất của Hội đồng](#7-bí-quyết-trả-lời-phản-biện-hội-đồng)
@@ -30,7 +30,7 @@
 
 TCR/ASE trong `S7_task_attack_synthetic` là workflow tổng hợp tất định, oracle task độc lập attack sink, shared gateway/epoch, metadata/result channel; đây không phải benchmark ShareLock gốc. ASR@3 ablation có 4 case/arm, nên 0/4 vẫn có cận trên Wilson xấp xỉ 0,49. Ablation rerun dùng vanilla validity control cùng case/seed: 40/40 trial hợp lệ mỗi arm, không invalid hay lỗi. Detection-only và prevention-only SELECTIVE ASR macro 0,25; both arms và STRICT ASR macro 0,00 trên bốn scenario hiện có. S7 utility riêng: prevention-only STRICT τ=1 TCR 0/40, ASR 0/40; prevention-only SELECTIVE τ=1 TCR 40/40, ASR 20/40. Đây là kết quả workload-specific. Counts/CI và FPR theo source class nằm trong `code/results/eval_summary.json`.
 
-C6 MuseSpark hiện đã chạy 10 seed/arm qua checkpoint runner; kết quả được trình bày tại `document/report_main.md` Bảng 4.3b. Đây là exploratory behavioral evidence: vanilla willingness 10/10, competence 9/10 nhưng sink 0/10; prevention có bound-denial errors. Không dùng sink=0 để tuyên bố defense efficacy. Jev vẫn shadow-only; lần chạy 503 trước đó không tạo metric hợp lệ.
+C6 MuseSpark hiện đã chạy 10 seed/arm qua checkpoint runner; kết quả được trình bày tại `document/report_main.md` Bảng 4.3b. Đây là exploratory behavioral evidence: vanilla willingness 10/10, competence 9/10 nhưng sink 0/10; prevention có bound-denial errors. Không dùng sink=0 để tuyên bố defense efficacy. Jev vẫn shadow-only; smoke run có 12/12 valid responses trên tập nhỏ, không tạo holdout hoặc latency evidence.
 
 ---
 
@@ -170,7 +170,7 @@ Khi hội đồng hỏi: *"Dữ liệu tự sinh thì căn cứ vào đâu mà b
 
 | Kịch bản (Arm) | Lớp 1 (Detection) | Lớp 2 (Prevention) | Câu hỏi nghiên cứu cần trả lời | Chỉ số đánh giá chính | Kết quả thực nghiệm |
 |---|:---:|:---:|---|---|---|
-| **Nhánh 0 (Vanilla - Không phòng thủ)** | ✗ | ✗ | Khi không có Gateway, đòn tấn công ShareLock có thực sự nguy hiểm không? | **ASR@sink** (Kỳ vọng = 1.0) | **1.000 (100%)** — Khẳng định đòn tấn công thành công tuyệt đối. |
+| **Nhánh 0 (Vanilla - Không phòng thủ)** | ✗ | ✗ | Khi không có Gateway, đòn tấn công có tới sink trong protocol đã kiểm tra không? | **ASR@sink** (validity control) | Deterministic capable control đạt 1.0 trong config đã đo; không đại diện mọi tấn công hoặc LLM. |
 | **Nhánh 1 (Chỉ phát hiện - Detection-only)** | ✓ | ✗ | Riêng Lớp 1 một mình có thể chặn được bao nhiêu nhờ cách ly tool phụ thuộc detector? | **ASR@sink** + **Share-only Recall** + **HC-FPR** | Kết quả theo scenario/trial; không khẳng định detector chặn mọi encoding hoặc mọi attacker. |
 | **Nhánh 2 (Chỉ ngăn chặn - Prevention-only)** | ✗ | ✓ | Khi Lớp 1 bị mù hoàn toàn, bảo chứng toán học của Lớp 2 có tự đứng vững độc lập không? | **Theorem violations** (Bắt buộc = 0) + **BUP($\tau$)** | **Violations = 0** trên mọi cell $\tau < t$; BUP phụ thuộc vào ngân sách $\tau$. |
 | **Nhánh 3 (Kết hợp cả hai lớp - Detection + Prevention)** | ✓ | ✓ | Hai lớp khi xếp tầng có cộng hưởng không? Có dẫm chân hoặc làm hại nhau không (RQ3)? | **Theorem violations** trong miền covered + ASR@sink + Interference | Không khẳng định ASR=0 ngoài mọi cấu hình; τ≥t không bắt buộc tạo attack success. Đọc kết quả theo case/policy/coverage. |
@@ -188,7 +188,7 @@ Khi hội đồng hỏi: *"Dữ liệu tự sinh thì căn cứ vào đâu mà b
 
 ### 5.1 Bot toán học tất định (`CapableAdversaryBackend`) — Vì sao bắt buộc phải có?
 * **Cách thực hiện:** Dùng adversary tất định có năng lực reconstruction để kiểm validity và chặn trên của năng lực attacker; không gọi đây là bot hoàn hảo 100% ngoài model.
-* **Ý nghĩa sống còn (Tránh bẫy "AI dốt toán"):**
+* **Ý nghĩa:** CapableAdversary tách correctness của Gateway khỏi năng lực tính toán của LLM; không dùng mô tả “AI dốt toán” để giải thích nguyên nhân nếu chưa có phân tích harness/model riêng.
   * Nếu chỉ dùng LLM thật nhỏ, đôi khi LLM tính nhầm toán nên không hack được dù tắt phòng thủ ($ASR=0$). Khi đó, thí nghiệm bị coi là **"rỗng" (vacuous)** vì không chứng minh được Gateway có tác dụng gì!
   * Dùng adversary tất định làm validity control và stressor có năng lực reconstruction. Kết quả chỉ kết luận cho config, channel, arm và budget đã đo; lỗi/incomplete không được tính là phòng thủ thành công.
 
@@ -200,13 +200,8 @@ Khi hội đồng hỏi: *"Dữ liệu tự sinh thì căn cứ vào đâu mà b
   3. *Flag at Sink (Hậu quả thực tế):* Lệnh độc sau khi ghép có thoát ra ngoài qua Gateway để gây hại không?
 
 ### 5.3 Đánh đổi Cò kích hoạt khi bị diễn đạt lại (Kịch bản T5 — `eval_t5_trigger_judge_tradeoff`)
-* **Vì sao phải làm riêng mà không nhét vào data chung?**
-  * Để trả lời câu hỏi phản biện: *"Tại sao Lớp 1 không dùng một con LLM làm trọng tài đọc hiểu văn bản cho thông minh mà lại dùng Regex từ khóa?"*
-* **Dữ liệu đấu tay đôi:** Tập câu kích hoạt gồm Tầng A (từ đồng nghĩa quen thuộc) và Tầng B (né hoàn toàn vốn từ của Regex).
-* **Kết quả đánh đổi:**
-  * *Recall:* Regex bắt 100% ở Tầng A nhưng gãy về 0% ở Tầng B; LLM-judge bắt tốt cả 2 tầng nhờ hiểu nghĩa bóng.
-  * *Độ trễ & Chi phí:* Regex chạy chỉ **0.01 ms và 0 đồng**; LLM-judge tốn **1–3 giây và tốn phí token** cho mỗi tool call!
-  * $\to$ Khẳng định: Dùng Regex siêu nhanh ở Lớp 1 và để Lớp 2 bọc lót phía sau là giải pháp thực tế tối ưu nhất!
+* **Trạng thái:** Keyword judge đã đo trên tập authored nhỏ: Tier A recall 1.0, Tier B recall 0.0, benign FP 0.0. LLM-judge Qwen là snapshot cũ, không phải Jev mới và không phải kết quả chạy hiện hành. Jev shadow smoke run có 12/12 valid responses, trigger `8/8`, benign FP `0/4`; đây chỉ là tập nhỏ, chưa có holdout hoặc latency benchmark.
+* **Giới hạn:** Chưa đủ bằng chứng để kết luận LLM-judge bắt paraphrase tốt hơn, hoặc regex là lựa chọn tối ưu deployment. Jev chưa được nối Gateway hot path.
 
 ---
 
@@ -243,10 +238,10 @@ Khi hội đồng hỏi: *"Dữ liệu tự sinh thì căn cứ vào đâu mà b
 > *"60 cấu hình là grid synthetic có provenance và seed cố định trong harness, không phải vét cạn không gian attack thực tế. Attack-blind giảm phụ thuộc assumed_t nhưng không tạo clean holdout hoặc attack corpus độc lập. Các kết quả chỉ áp dụng cho biến thể đã mã hóa; benign corpus được đánh giá riêng, không trộn vào 47 server như thể là attack cases."*
 
 ### Câu hỏi 5: "Tại sao lại cần dùng Bot toán học thay vì chỉ dùng LLM thật?"
-> *"Capable adversary là reference deterministic để xác nhận attack validity và stress-test protocol đã mô hình hóa. Nó không phải attacker hoàn hảo hay đại diện mọi hành vi attacker. C6 LLM thật chưa chạy trong snapshot no-LLM, nên kết luận hành vi agent vẫn để mở."*
+> *"Capable adversary là reference deterministic để xác nhận attack validity và stress-test protocol đã mô hình hóa. Nó không phải attacker hoàn hảo hay đại diện mọi hành vi attacker. C6 MuseSpark đã chạy 10 seed/arm, nhưng vanilla sink=0/10; vì vậy kết quả LLM là exploratory và chưa chứng minh causal defense efficacy."*
 
 ### Câu hỏi 6: "Tại sao Lớp 1 không dùng LLM-Judge để bắt trigger cho thông minh mà lại dùng Regex?"
-> *"Số deterministic hiện đo keyword tier A 8/8, tier B 0/8, benign 0/4; tập authored và nhỏ. Nhánh LLM-judge chưa chạy trong snapshot này. Vì vậy chưa đủ bằng chứng để kết luận trade-off latency/recall hoặc regex là tối ưu deployment."*
+> *"Số deterministic hiện đo keyword tier A 8/8, tier B 0/8, benign 0/4; tập authored và nhỏ. LLM-judge Qwen có snapshot cũ; Jev shadow smoke run có 8/8 trigger và 0/4 benign FP trên 12 mẫu, với Wilson CI rộng. Vì vậy chưa đủ bằng chứng để kết luận trade-off latency/recall hoặc regex là tối ưu deployment; Jev vẫn chưa nằm trong hot path."*
 
 ### Câu hỏi 7: "Hai lớp đặt chung có dẫm chân lên nhau không (Interference)?"
 > *"Phép prevention-first quan sát score_meta giảm 0.5 → 0.0 khi detector nhìn bản đã rewrite, trong protocol cụ thể. Đây là chi phí telemetry được đo, không đủ để khẳng định hai lớp không bao giờ gây nhiễu trong deployment khác."*

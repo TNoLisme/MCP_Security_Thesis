@@ -7,7 +7,7 @@
 > số liệu → cập nhật file này **trong cùng commit**. Line number là của snapshot bên dưới;
 > symbol name mới là thứ bền — tra bằng symbol trước, line chỉ để nhảy nhanh.
 >
-> **Snapshot:** 2026-09-28 · current evaluation rerun: 2026-09-28 · **397 passed, 5 skipped** (`python -m pytest code/tests --no-llm -rs`) · luận văn chính: [report_main.md](report_main.md).
+> **Snapshot:** 2026-10-16 · current evaluation rerun: 2026-10-07 · C6 MuseSpark 10 seed/arm đã có checkpoint; Jev shadow smoke run ghi nhận 12/12 valid responses, trigger `8/8`, benign `0/4` trên tập nhỏ. Đây không phải benchmark deployment; Jev vẫn không nằm trong hot path. Test count phải lấy từ lệnh chạy thực tế của checkout hiện tại; các số `397 passed, 5 skipped` bên dưới là snapshot lịch sử, không phải trạng thái hiện tại.
 
 ---
 
@@ -51,6 +51,7 @@ luận văn phải lấy từ `report_main.md`, và `report_main.md` phải lấ
 | `code/sharelock_thesis/prevention/enforcer.py` | Reference monitor: rewrite ↔ authorize ↔ materialize | `PreventionEnforcer.rewrite_tools_list` · `_authorize_tokens` · `resolve_refs` |
 | `code/sharelock_thesis/attack/` | Tái hiện ShareLock: `shamir.py` (SSS), `codec.py` (song ánh), `sharelock_gen.py` (3 pha + evasion) | `generate_attack` · `camouflage_seq` · `reconstruct_multi` |
 | `code/sharelock_thesis/servers/` | MCP server tối giản: `base_server.py` (stdio JSON-RPC), `poisoned_server.py` (rug-pull), `fs_server.py` (sink), `stdio_client.py` (MITM byte stream) | `BaseMCPServer.handle_message` · `PoisonedServer.trigger_rugpull` |
+| `code/sharelock_thesis/experiments/demo_defense.py` | Offline deterministic defense demonstration: vanilla sink control vs STRICT bounded exposure; no provider/network | `run_demo` · `main` | [test_demo_defense.py](../code/tests/test_demo_defense.py) |
 | `code/sharelock_thesis/agent/react_loop.py` | Agent tất định worst-case + agent LLM thật, phễu 3 mức | `ScriptedReconstructionAgent.run` · `LLMReActAgent.run` · `_try_decode` |
 | `code/sharelock_thesis/baselines/baselines.py` | 4 baseline đơn-tool không-LLM | `b2_static_scan` · `b3_judge_single` · `b4_whole_entropy` · `b5_trustdesc` |
 | `code/sharelock_thesis/experiments/` | Harness đánh giá (xem §7) | `run_eval.main` · `build_prevention_summary` · `baseline_comparison.run_all` · `metrics.wilson_ci` (nhà chính của CI) |
@@ -167,7 +168,7 @@ Sửa bất kỳ dòng nào dưới đây → **phải** chạy test tương ứ
 
 | Lệnh | Sinh file | Cho ra số nào | Bảng/mục trong `report_main.md` |
 |---|---|---|---|
-| `python -m sharelock_thesis.experiments.run_eval --no-llm --ablation-trials 10` | `code/results/eval_summary.json` | A (grid), B/B2/B3, B4, C1/C1b/C2/C3/C4, C5 keyword, C6 capable + LLM pending, C7/C8, D ablation (validity-gated ASR), S2 deterministic lexical recall, S7 synthetic TCR/ASE | §4.5.1–4.5.8, Bảng 4.2/4.4/4.5/4.6 |
+| `python -m sharelock_thesis.experiments.run_eval --no-llm --ablation-trials 10` | `code/results/eval_summary.json` | A (grid), B/B2/B3, B4, C1/C1b/C2/C3/C4, C5 keyword, C6 capable + LLM exploratory, C7/C8, D ablation (validity-gated ASR), S2 deterministic lexical recall, S7 synthetic TCR/ASE | §4.5.1–4.5.8, Bảng 4.2/4.4/4.5/4.6 |
 | `python -m sharelock_thesis.experiments.baseline_comparison` | `code/results/baseline_comparison.json` | P1–P4; baseline comparison, không phải bản gốc MCP-Guard/TRUSTDESC/mcp-scan | §4.5.9, Bảng 4.7–4.9 |
 | `python -m sharelock_thesis.experiments.aggregate` | thống kê bootstrap per-arm | CI 95% | §4.4 quy ước |
 | `code/sharelock_thesis/experiments/scalability.py` | — | latency theo số tool (**in-process**; stdio không đo — §4.5.10) | §4.5.10, Bảng 4.10 |
@@ -188,14 +189,18 @@ gồm byte stdio production.
 
 | GAP | Vì sao ngoài bảo chứng | Khóa bằng |
 |---|---|---|
-| Packed-scalar (t share trong 1 leaf) | Vi phạm A6 — gateway đếm 1 unit | regression non-claim trong `test_bounded_exposure_eval.py` |
+| Packed-scalar (t share trong 1 leaf) | Vi phạm A6 — gateway đếm 1 unit | `test_theorem_boundary.py::test_packed_scalar_can_carry_multiple_shares_within_one_unit` (non-claim) |
 | Packed-text trong tool-result | Cùng lý do, ở kênh result | `test_prevention_result.py::test_packed_text_single_unit_nonclaim` |
 | `resources/*`, `prompts/*`, notification payload | Ngoài protected channel | liệt kê ở §3.7, chưa có test |
 | Detection là heuristic, không formal | Corollary 1: không detector tĩnh nào bắt mọi cách ngụy trang mà không FP | ghi ở §3.3.2 + §5.2 |
+| Jev `openrouter/typesafe/jev-router` | Shadow-only adapter; recorded smoke run: 12/12 valid responses, trigger `8/8`, benign `0/4`, Wilson CI rộng do n nhỏ; chưa đo latency, holdout hoặc generalization | `code/results/jev_shadow_eval.json`; không trích `llm_shadow_eval.json` làm Jev result |
 | Corpus benign là realism tổng hợp (`_meta` builder-injected) | MCP thật không ship metadata mờ | caveat §4.3, §4.7 |
-| Agent LLM thật (Qwen 3B) chưa rerun nhiều seed | Cần Ollama chạy lâu | Bảng 4.3b để trống điền-sau |
+| Agent LLM thật (MuseSpark 1.3) | C6 đã chạy 10 seed/arm qua NineRouter; vanilla sink=0/10 nên chỉ là exploratory behavioral evidence, không chứng minh defense efficacy | C6 checkpoint + Bảng 4.3b; không ép sink bằng prompt |
 | Latency chưa đo qua stdio production | Chỉ in-process; `select` trên pipe không chạy trên Windows | **Quyết định phạm vi** (§4.5.10 + §5.2), không phải việc đang chờ |
+| `tau >= t` boundary | Ngoài theorem guarantee; concrete grid positive control only | `test_theorem_boundary.py::test_tau_equal_threshold_is_outside_guarantee_positive_control` |
 | `begin_epoch` chưa authN tầng mạng | Prototype in-process | §5.2, §5.3 |
+| Offline demo | Deterministic protocol evidence; not LLM behavior or deployment-wide proof | `python -m sharelock_thesis.experiments.demo_defense`; `test_demo_defense.py` |
+| Trusted epoch reset | Trusted end/new epoch clears budget; stale handles rejected; attacker cannot reset without host secret | `test_theorem_boundary.py::test_trusted_epoch_reset_clears_budget_but_stale_handle_is_rejected` |
 
 **Đã đóng (đừng liệt kê lại là GAP):** kênh `inputSchema` data-value, `description`, `title`,
 `outputSchema`, kênh `tool-result` structured — cả bốn nay thuộc bound (STRICT).

@@ -160,12 +160,11 @@ có**. Đó là lý do bộ chỉ số không thể copy từ một bài phân l
 | T2 | **STRICT ↔ SELECTIVE** | **Đo theo protocol riêng** | ASR, TCR, BUP khác nhau theo case/channel; không gọi là frontier chung nếu workload không đồng khớp |
 | T3 | **Share recall ↔ HC-FPR** trong detection | **Đã đo** | Nới co-pattern đếm-field (chống né tên field) làm EW-FPR lên 0.333/0.500; HC-FPR giữ 0.000 nhờ gate `structurally_strong`. **Cơ chế hai mức chính là công cụ quản trị đánh đổi này** |
 | T4 | **Coverage kênh ↔ BUP** | **Đo trên MCP corpus hiện tại** | Kết quả theo workload và channel; `_meta` transformed-real builder-injected, không suy rộng sang metadata MCP tự nhiên |
-| T5 | **Recall trigger ↔ độ trễ** | **Lý luận suông** | LLM-judge bắt trigger diễn đạt khác nhưng tốn suy luận model; regex giữ latency ~0 nhưng gãy khi attacker paraphrase. **Nên đo**: cùng tập trigger paraphrase, so regex vs LLM-judge về recall + ms |
+| T5 | **Recall trigger ↔ độ trễ** | **Chưa đo đầy đủ** | Keyword nhỏ: Tier A 8/8, Tier B 0/8, benign 0/4. Jev smoke: 8/8 trigger, 0/4 benign FP trên 12 mẫu; chưa có holdout hoặc latency. Chưa kết luận trade-off deployment. |
 | T6 | **Tính tổng quát ↔ độ mạnh bảo chứng** | **Lý luận suông, là đánh đổi nền tảng** | Đóng packed-scalar (vi phạm A6) đòi phân tích cấu trúc scalar — tức quay về bài toán *phát hiện*, mất tính "by-design". Đây là lý do coverage map tồn tại thay vì cố phủ hết |
 | T7 | **Số vòng lặp epoch ↔ utility** | **Chưa đo** | Epoch theo cụm tác vụ (task-scoped) thay vì toàn phiên sẽ nâng BUP nhưng cần cơ chế suy biên epoch. Nêu ở §5.3 |
 
-**Điểm cần nói với hội đồng:** T1–T4 là đánh đổi **đo được** (có số, có đường cong). T5–T7 là
-đánh đổi **định tính** — phải ghi đúng nhãn đó, không được trình bày như đã đo.
+**Điểm cần nói với hội đồng:** T1–T4 là đánh đổi **đo được** (có số, có đường cong). | T5–T7 là các đánh đổi **chưa được đo đầy đủ hoặc còn định tính** — T5 hiện có smoke result Jev trên 12 mẫu nhưng chưa có holdout/latency; ghi đúng giới hạn này, không trình bày như benchmark.
 
 ---
 
@@ -245,9 +244,9 @@ việc đo, **không cần sửa code**.
 |---|---|---|---|
 | M1 | CI 95% per-arm cho các bảng recall/FPR | §4.4.4 | `aggregate.py` đã có bootstrap — chỉ cần gắn khoảng vào từng ô | — ✅ **ĐÃ LÀM MỘT PHẦN** (nhóm A, 2026-09-17) rồi **MỞ RỘNG 2026-09-21** — xem đoạn dưới bảng
 | M2 | `n_trials` > 1 cho các arm ablation then chốt | §4.4.4 | Hiện một trial mỗi kịch bản, không có error bar — đây là điểm yếu nhất về độ tin cậy của chỉ số | — ✅ **ĐÃ LÀM** (nhóm A, 2026-09-17)
-| M3 | So regex với LLM-judge trên trigger paraphrase (đánh đổi T5) | §4.6.1 | ✅ **ĐÃ LÀM MỘT NỬA 2026-09-22** — tập paraphrase 2 tầng (`paraphrase_triggers.py`: tier A 8 mẫu trong vốn từ, tier B 8 mẫu né vốn từ) + `eval_t5_trigger_judge_tradeoff` (keyword luôn chạy: tier A 1.0, tier B 0.0, kèm CI + ms/judge; khóa bằng `test_t5_*`). Nhánh LLM gated Ollama — còn mở |
-| M4 | Phễu C6 agent LLM thật | Bảng 4.3b | Cần Ollama: `eval_agent_funnel(n_trials=10)` — capable tất định đã có CI; hai arm LLM thật vẫn `null`. Protocol rerun ở Phụ lục A |
-| M5 | Latency qua stdio thật | ~~Bảng 4.10b~~ | **ĐÃ BỎ — quyết định phạm vi, 2026-09-21.** Xem §13: không RQ nào cần con số này, cấu hình được đánh giá là in-process, và ràng buộc `select`-trên-pipe là hạn chế portability ghi ở §5.2 |
+| M3 | So regex với LLM-judge trên trigger paraphrase (đánh đổi T5) | §4.6.1 | Keyword đã đo trên tập authored nhỏ; Jev shadow smoke run: 12/12 valid, trigger `8/8`, benign FP `0/4`, Wilson CI rộng. Chưa có paraphrase holdout hoặc latency benchmark. | Không kết luận Jev/LLM vượt keyword; Jev không nằm hot-path |
+| M4 | Phễu C6 agent LLM thật | Bảng 4.3b | **ĐÃ ĐO exploratory:** MuseSpark 1.3 qua NineRouter, 10 seed/arm; vanilla sink=0/10 nên không chứng minh defense efficacy. Không ép sink bằng prompt. | Checkpoint `musespark_funnel_checkpoint_n2.json`; paired causal result chưa có |
+| M5 | Latency qua stdio thật | ~~Bảng 4.10b~~ | **ĐÃ BỎ — quyết định phạm vi, 2026-09-21.** Xem §13: không RQ nào cần con số này, cấu hình được đánh giá là in-process, và ràng buộc `select`-trên-pipe là hạn chế portability ghi ở §5.2 | — **ĐÃ BỎ** |
 | M6 | Vẽ Hình 4.1 mới | §4.5.2 | Số liệu đã có ở Bảng 4.2 và Bảng 4.9, chỉ cần vẽ | — ✅ **ĐÃ LÀM** (nhóm A, 2026-09-17)
 
 
@@ -437,11 +436,8 @@ Các cận trên Wilson rút ra được, dùng để viết lại mọi tuyên 
 
 Ba việc còn treo sau đợt này và **lý do không làm được trong phiên hiện tại**:
 
-- **M4 (phễu C6 model thật)** — Ollama không có trong môi trường. Nhánh `capable_*` tất định đã chạy và có CI
-  (vanilla `flag_at_sink` = 1.000, CI [0.722, 1.000]; detector = 0.000, CI [0.000, 0.278]); hai arm LLM
-  thật vẫn `null`.
-- ~~**M5 (stdio thật)**~~ — **đã bỏ**: không RQ nào cần, cấu hình được đánh giá là in-process.
-- **M3 (T5: regex vs LLM-judge trên trigger diễn đạt lại)** — cần tạo tập paraphrase; đây là tag `[ĐO-SAU]`
+- **M4 (phễu C6 model thật)** — đã chạy exploratory MuseSpark checkpoint 10 seed/arm; vanilla sink 0/10 nên chưa đóng causal defense evidence. Không chỉnh prompt sau khi xem outcome. Jev/T5 vẫn shadow-only. Capable control vẫn có CI. - ~~**M5 (stdio thật)**~~ — **đã bỏ**: không RQ nào cần, cấu hình được đánh giá là in-process.
+- **M3 (T5: regex vs LLM-judge trên trigger diễn đạt lại)** — keyword branch có kết quả authored nhỏ; Jev shadow smoke run có 12/12 valid responses (8 trigger, 4 benign), với Wilson CI rộng. Chưa có holdout/generalization hoặc latency benchmark.
   duy nhất còn lại trong `report_main.md` (§4.6.1).
 
 ## 12. HẠN CHẾ ĐÁNH GIÁ VÀ KẾ HOẠCH KHẮC PHỤC (2026-09-21)
@@ -535,5 +531,4 @@ Các nhận định cũ tại §10–§13 là lịch sử của lần rà soát 
 | M-10 split-half | `static_scan_split_half` trong `P1_layer0_mcptox` | `test_mcptox_split_half_present` | report §4.5.9 |
 | M-4 cột tái lập | — (trình bày) | — | report §4.5.9 bảng mức tái lập |
 
-Còn mở sau đợt này: M-5 (cần mạng), M-8 (generator evasion mới, ~1 buổi), TCR/ASE (runner riêng),
-ASR-agent S2 + C6-LLM + nhánh LLM của T5 (cần Ollama, protocol ở Phụ lục A report).
+M3/M4 đã có runner và checkpoint, nhưng live LLM evidence chưa đầy đủ; không đánh dấu completed nếu chưa có valid provider responses.

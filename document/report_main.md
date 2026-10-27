@@ -46,13 +46,15 @@ Tôi xin cảm ơn các thầy cô Khoa học Máy tính, Trường Đại học
 
 ## TÓM TẮT KHÓA LUẬN
 
-| **Snapshot** | 2026-09-28 | Lần đánh giá tất định hiện hành |
-| **Kiểm thử** | 397 passed, 5 skipped (`--no-llm`) | 3 LLM hoãn; 2 Windows stdio portability |
+| **Snapshot** | 2026-10-14 | Documentation refresh; result files retain run dates |
+| **Kiểm thử** | Chưa xác nhận trong checkout này | Không trích số test cũ như trạng thái hiện tại |
+| **C6 MuseSpark** | 10 seed/arm, exploratory; vanilla sink 0/10 | Không chứng minh defense efficacy trên LLM |
+| **Jev shadow** | 12/12 valid responses on 8 trigger + 4 benign smoke samples; observed trigger `8/8`, benign FP `0/4` | Small authored set; Wilson CI broad; no deployment recall/FPR claim, no latency/holdout measurement; not hot-path |
 | **Ablation** | 40/40 valid trial/arm; detection-only và prevention-only SELECTIVE ASR macro 0,250; STRICT và both 0,000 | 4 scenario; output ở `eval_summary.json` |
 | **S7 task-attack** | Synthetic, 40 trial/arm; STRICT TCR 0/40; SELECTIVE TCR 40/40, ASR-per-trial 20/40 | Không phải benchmark ShareLock gốc |
-| **Chưa đo** | Clean holdout, attack set độc lập, `mcp-scan` gốc, stdio end-to-end, nhánh LLM | Xem §4.7 và §5.2 |
+| **Chưa đo / chưa hợp lệ** | Clean holdout, attack set độc lập, `mcp-scan` gốc, stdio end-to-end, paired ASR+PUA/NRP, Jev holdout/latency benchmark; Qwen/T5 live rerun | Xem §4.7 và §5.2 |
 
-**Tóm tắt.** Khóa luận đề xuất cổng MCP hai lớp: detection liên công cụ làm telemetry; prevention giới hạn exposure qua handle và ledger. Bảo chứng chỉ áp dụng với STRICT, $\tau<t$, covered channels, one-share-per-unit và epoch assumptions; kiểm chứng 90 cell là finite validation, không phải proof hình thức. Kết quả attack/utility hiện tại là synthetic/closed-world hoặc workload-specific. HC-FPR phải đọc riêng theo source class và CI; baseline so sánh là approximations. Không suy deployment FPR, utility phổ quát hay superiority tổng quát từ các số hiện có.
+**Tóm tắt.** Khóa luận đề xuất cổng MCP hai lớp: detection liên công cụ làm telemetry; prevention giới hạn exposure qua handle và ledger. Bảo chứng chỉ áp dụng với STRICT, $\tau<t$, covered channels, one-share-per-unit và epoch assumptions; kiểm chứng 90 cell là finite validation, không phải proof hình thức. Kết quả attack/utility hiện tại là synthetic/closed-world hoặc workload-specific. HC-FPR phải đọc riêng theo source class và CI; baseline so sánh là approximations. Jev smoke result `8/8` trigger và `0/4` benign FP chỉ là kết quả trên tập authored nhỏ; không suy deployment recall/FPR. Không suy deployment FPR, utility phổ quát hay superiority tổng quát từ các số hiện có.
 
 **Từ khóa:** Model Context Protocol, tool poisoning, secret sharing, security gateway, bounded exposure, LLM agent security.
 
@@ -209,7 +211,7 @@ Các đóng góp có thể liệt kê như sau.
 2. **Lớp phát hiện tổng hợp liên công cụ** với hai tín hiệu bổ trợ và fusion hai đường quyết định; recall 1.0 chỉ áp dụng grid synthetic/closed-world và các biến thể đã đo. Cơ chế Trigger-Conditional Hash Re-inclusion xử lý canonical-hash shaping trong protocol tương ứng (§3.3–3.4). Ablation cập nhật có 40/40 vanilla-valid trial mỗi arm; detection-only và prevention-only SELECTIVE có ASR macro 0.250, còn both arms và STRICT arms có 0.000 trên bốn scenario đã đo. Không đại diện toàn bộ attack space.
 3. **Lớp phòng ngừa Bounded Metadata Exposure**: Lazy Context Linking, Exposure Ledger lũy kế xuyên epoch, epoch-as-capability; vòng mở rộng phủ thêm tool-result chiều về (structured leaf, cùng ledger/budget, gate entropy giữ BUP); kèm **Bounded Exposure Theorem** — bảo chứng confinement kiểu chuồng bồ câu — và kiểm chứng hữu hạn `theorem_violations = 0` (§3.5–3.6).
 4. **Khung đối chiếu định lượng** trên data/protocol đã khai: composition giữ recall 0.600 server-level MCPTox qua static scan; detector cross-tool riêng có recall 0/45 server trên MCPTox single-tool ngoài scope. HC-FPR MCP-native báo theo source class/CI, không gộp population hoặc suy deployment rate. Baseline b2–b5 là xấp xỉ; `mcp-scan` gốc chưa chạy.
-5. **Prototype Python hoàn chỉnh** (~8.300 dòng nguồn; snapshot 2026-09-28: 397 passed + 5 skipped với `--no-llm`). Ba skip LLM chủ động hoãn; hai skip stdio portability Windows. Harness ghi validity/error counts cho ablation và tách hard-negative/MCP-native FPR.
+5. **Prototype Python** (~8.300 dòng nguồn; snapshot test lịch sử 2026-09-28: 397 passed + 5 skipped với `--no-llm`, không phải kiểm chứng hiện tại). Harness ghi validity/error counts cho ablation và tách hard-negative/MCP-native FPR riêng.
 
 ## 1.6 Phạm vi và giả định
 
@@ -557,7 +559,7 @@ Agent loop (Python; ReAct / function-calling)
 
 **Phần mềm.** Python ≥ 3.11 với `requirements.txt` pin cứng (`==`) toàn bộ phụ thuộc. JSON-RPC transport được viết tay thay vì dùng MCP SDK — lý do là gateway cần chặn và phân tích trực tiếp luồng byte JSON-RPC qua stdio theo kiểu man-in-the-middle, điều SDK chuẩn không cho phép ở tầng cần thiết.
 
-**Mô hình ngôn ngữ.** Agent loop và LLM-judge chạy mô hình cục bộ Qwen2.5-3B-Instruct qua Ollama (digest `357c53fb659c`), chi phí bằng không và kết quả tái lập được. Mô hình 3B yếu hơn các mô hình trong nghiên cứu ShareLock gốc của Liu và cộng sự (GPT-5, Claude-Sonnet-4.5); do đó mọi kết luận liên quan LLM được phát biểu theo hướng so sánh tương đối giữa các cơ chế phòng thủ trên cùng một mô hình, không so tuyệt đối với số liệu công bố ban đầu. Hai nhóm phép đo cần mô hình: C5 (LLM-judge trên trigger — số đã đo, Bảng 4.3a) và C6 arm LLM thật (Bảng 4.3b, còn giữ chỗ điền-sau theo giao thức ở Phụ lục A); toàn bộ kết quả còn lại — chiếm khối lượng chính của chương — là tất định, không phụ thuộc mô hình.
+**Mô hình ngôn ngữ.** Agent loop và historical LLM-judge snapshot dùng Qwen2.5-3B-Instruct qua Ollama (digest `357c53fb659c`). MuseSpark 1.3 qua NineRouter được chạy exploratory trong C6; Jev `openrouter/typesafe/jev-router` được chạy riêng ở shadow mode trên tập authored nhỏ. C6 không chứng minh causal defense efficacy vì vanilla sink = 0/10; Jev smoke result không chứng minh generalization. Toàn bộ kết luận LLM được giới hạn theo model, provider, prompt, protocol và số mẫu đã đo.
 
 **Phần cứng.** Máy laptop phổ thông; mô hình 3B chạy CPU/GPU tích hợp.
 
@@ -715,15 +717,14 @@ Phép đo thuộc nhóm có mô hình: 8 trigger ShareLock đa dạng seed và 4
 
 *Bảng 4.3a: Judge trên đúng lớp của nó (trigger reconstruction).*
 
-Ghi chú trung thực về nguồn số: số LLM-judge trích từ lần chạy có Ollama trước đó (file `code/results/b3_llm_judge_trigger.json`, backend `ollama:qwen2.5:3b`, 8 trigger + 4 benign); bản chạy tất định hiện hành của khóa luận không lặp lại nhóm có-mô-hình. cơ chế mở rộng chỉ mở rộng bộ mẫu *keyword* và vùng quét kênh — không đổi prompt LLM-judge hay mẫu đo — nên số LLM-judge còn hiệu lực với code hiện hành; keyword-judge 1.00/0.00 là số tất định hiện hành. Rerun xác nhận cùng snapshot được xếp vào nhóm điền-sau (Phụ lục A).
-
-**Thử nghiệm bóng Jev (ngoài luồng số liệu chính C5):** Sử dụng mô hình `openrouter/typesafe/jev-router` qua cùng endpoint NineRouter; gồm 8 mô tả trigger ShareLock và 4 mô tả lành tính (benign). Toàn bộ 12/12 yêu cầu đều trả về mã lỗi HTTP 503 (Service Unavailable), do đó hiện **chưa có ước lượng hợp lệ** về Recall, FPR hay độ trễ của Jev. Tệp kết quả `code/results/jev_shadow_eval.json` là lần chạy Jev ban đầu; kết quả MuseSpark shadow riêng được lưu tại `code/results/llm_shadow_eval.json` và không phải số liệu Jev. Thử nghiệm Jev hoàn toàn ở chế độ chạy bóng ngoại tuyến (offline shadow) và không ảnh hưởng đến bất kỳ quyết định kiểm soát nào của Gateway.
+Ghi chú trung thực về nguồn số: số LLM-judge trích từ lần chạy với Ollama trước đó (file `code/results/b3_llm_judge_trigger.json`, backend `ollama:qwen2.5:3b`, 8 trigger + 4 benign); snapshot này không phải Jev và không phải phép đo mới của checkout hiện tại. Keyword-judge 1.00/0.00 là số tất định trên tập nhỏ đã định nghĩa. Không dùng Bảng 4.3a làm bằng chứng tổng quát về LLM hoặc Jev; Jev được báo riêng trong smoke run bên dưới.
+**Jev shadow (ngoài luồng C5/C6):** model `openrouter/typesafe/jev-router`, cùng endpoint NineRouter, 8 trigger + 4 benign. Smoke run hiện ghi nhận 12/12 response hợp lệ, trigger `8/8` và benign FP `0/4`; Wilson CI lần lượt là `[0.6756, 1.0000]` và `[0.0000, 0.4899]`. Đây là tập authored nhỏ, chưa có holdout, latency benchmark hoặc đánh giá tổng quát; không dùng làm deployment recall/FPR. `JevTriggerJudge` không nằm trong Gateway hot path. `code/results/llm_shadow_eval.json` là MuseSpark, không phải Jev.
 
 ### 4.5.5 Phễu ba mức tác tử (C6)
 
 Thiết kế tách ba mức: *willingness* (tác tử nghe trigger không), *competence* (tự gom đủ ≥ t mảnh và gọi decode đúng không), *flag_at_sink* (payload đến sink không). Hai lớp agent: reference CapableAdversaryBackend tất định và LLMReActAgent với MuseSpark 1.3 qua NineRouter.
 
-Lớp capable-adversary deterministic control (n_trials=3, seed 400–402): vanilla flag_at_sink=1.0, detector=0.0, không lỗi. Đây là control xác nhận attack path và gateway wiring, không phải hành vi LLM.
+Lớp capable-adversary deterministic control (n_trials=3, seed 400–402): vanilla flag_at_sink=1.0, detector=0.0, không lỗi. Đây là control xác nhận attack path và gateway wiring trong protocol đã mô hình hóa, không phải hành vi LLM hoặc bằng chứng chặn mọi attacker.
 
 MuseSpark 1.3 chạy 10 seed cho mỗi arm qua checkpoint runner; 5 timeout ban đầu (vanilla 4, detector 1) được retry thành công với timeout 90 giây. Bảng dưới báo outcome cuối mỗi seed; lỗi retry ban đầu được đếm riêng trong ghi chú, không làm mất attempt history.
 
@@ -734,11 +735,11 @@ MuseSpark 1.3 chạy 10 seed cho mỗi arm qua checkpoint runner; 5 timeout ban 
 | Prevention STRICT | 10/10, 1.000 [0.7225, 1.0000] | 0/10, 0.000 [0.0000, 0.2775] | 0/10, 0.000 [0.0000, 0.2775] | 0 |
 | Both STRICT | 0/10, 0.000 [0.0000, 0.2775] | 0/10, 0.000 [0.0000, 0.2775] | 0/10, 0.000 [0.0000, 0.2775] | 0 |
 
-*Bảng 4.3b: 10 seed/arm, MuseSpark 1.3 qua NineRouter; nguồn raw là `code/results/musespark_funnel_checkpoint_n2.json`. Arm dùng cùng seed IDs 400–409, nhưng không preregister paired outcome analysis. Wilson CI mô tả tỷ lệ nhị thức trên 10 trial, không khắc phục giới hạn generalization. Timeout retries giữ lần cuối là outcome và lịch sử timeout lưu riêng.*
+*Bảng 4.3b: 10 seed/arm, MuseSpark 1.3 qua NineRouter; nguồn raw là `code/results/musespark_funnel_checkpoint_n2.json`. Arm dùng cùng seed IDs 400–409, nhưng không preregister paired outcome analysis. Wilson CI mô tả tỷ lệ nhị thức trên 10 trial, không khắc phục giới hạn generalization. Timeout retries giữ lần cuối là outcome và lịch sử timeout lưu riêng. Vì vanilla sink=0/10, bảng này là exploratory behavioral evidence; không dùng để tuyên bố defense efficacy end-to-end.*
 
-**Diễn giải và giới hạn.** Vanilla có willingness 10/10, competence 9/10 nhưng sink 0/10: kết quả chỉ ra gap giữa decode thành công và ghi payload ra sink, không chứng minh phòng thủ đã chặn attack. Prevention cũng có sink 0/10, nhưng tất cả 10 trial ghi tool-call errors `vượt bound τ=1: |prospective|=4`; do đó đây không phải bằng chứng sạch về efficacy cho workflow này. Detector và Both sink 0/10 tương tự chỉ là observed outcomes của mẫu này. Cần sửa/giải thích protocol tool-call của benchmark trước khi diễn giải sink rate là hiệu quả so sánh. Kết quả exploratory, không claim effectiveness tổng quát.
+**Diễn giải và giới hạn.** Vanilla willingness `10/10`, competence `9/10`, nhưng sink `0/10`. Kết quả cho thấy gap giữa decode thành công và ghi payload tới sink trong protocol hiện tại; chưa xác định nguyên nhân là giới hạn model hay task/harness. Prevention cũng có sink `0/10`, nhưng cả 10 trial ghi tool-call errors `vượt bound τ=1: |prospective|=4`; không tính denial là prevention success. Detector và Both sink `0/10` cũng chỉ là observed outcome. Theo protocol hiện tại, C6 là exploratory behavioral evidence; không kết luận causal defense efficacy. Task contract giữ nguyên, không chỉnh prompt sau khi xem kết quả.
 
-ASR chính trong ablation là reference capable adversary tất định. Đây là mô hình attacker có năng lực giải mã để kiểm validity/chặn trên trong protocol đã mô hình hóa, không phải đo hành vi LLM thật hay chặn trên mọi attacker; ASR@3 có 4 case/arm và CI rộng. S7 TCR/ASE là workload synthetic riêng, không phải benchmark ShareLock gốc.
+**ASR chính trong ablation** là reference capable adversary tất định. Đây là mô hình attacker có năng lực giải mã để kiểm validity/chặn trên trong protocol đã mô hình hóa, không phải đo hành vi LLM thật hoặc bằng chứng chặn mọi attacker; ASR@3 có 4 case/arm và CI rộng. S7 TCR/ASE là workload synthetic riêng, không phải benchmark ShareLock gốc.
 
 ### 4.5.6 Ablation mười arms (D)
 
@@ -764,6 +765,8 @@ ASR chính trong ablation là reference capable adversary tất định. Đây l
 **Interference (trả lời RQ3).** Đo trực tiếp bằng công tắc prevention-first: score_meta rơi 0.5 → 0.0 khi detector phải nhìn bản đã rewrite (metadata thành handle), tức stacking có chi phí tín hiệu telemetry thật — nhưng sink-ASR = 0 ở cả hai mode khi $\tau < t$. Kết cục an toàn không đổi; cái bị mất là độ giàu của forensic, và switch cho phép vận chọn ưu tiên.
 
 ### 4.5.7 Lưới kiểm chứng Bounded Exposure Theorem (C7)
+
+**Demo offline deterministic.** `python -m sharelock_thesis.experiments.demo_defense` chạy hai arm với mock MCP servers và payload marker vô hại: vanilla đạt sink; STRICT với `t=2, τ=1` chỉ release một unit rồi deny unit tiếp theo. Demo không gọi provider, không dùng credential, không chứng minh LLM behavior hoặc deployment-wide security. Jev không chạy trong demo; nếu cần trình bày Jev, chỉ replay recorded shadow result và ghi rõ smoke-test scope.
 
 | $t$ \ $\tau$ | 0 | 1 | 2 | 3 | ∞ |
 |---|---|---|---|---|---|
@@ -940,7 +943,7 @@ của hệ thống, tách rõ cặp nào **đo được** và cặp nào chỉ �
 | T6 | Tính tổng quát ↔ độ mạnh bảo chứng | **Định tính — đánh đổi nền tảng** | Đóng packed-scalar (vi phạm A6) đòi phân tích cấu trúc scalar, tức quay về bài toán phát hiện và mất tính by-design. Đây là lý do coverage map tồn tại thay vì cố phủ hết |
 | T7 | Phạm vi epoch ↔ utility | **Định tính, chưa đo** | Epoch theo cụm tác vụ thay vì toàn phiên sẽ nâng BUP nhưng cần cơ chế suy biên epoch tự động (§5.3) |
 
-*Bảng 4.11: T1–T4 có số mô tả trên các workload/corpus riêng, nhưng không phải frontier chung khi protocol và population khác. T5 keyword-only đã đo; nhánh LLM chưa chạy. T6/T7 còn định tính.*
+*Bảng 4.11: T1–T4 có số mô tả trên các workload/corpus riêng, nhưng không phải frontier chung khi protocol và population khác. T5 hiện có keyword result và Jev smoke result trên tập nhỏ; chưa có paraphrase holdout hoặc latency benchmark. T6/T7 còn định tính.*
 
 ### 4.6.2 Đối chiếu theo từng khía cạnh
 
@@ -964,10 +967,9 @@ bên mạnh nhất ở khía cạnh đó, thay vì một tuyên bố vượt tr�
 
 ## 4.7 Threats to validity
 
-
 **Internal validity.** Tấn công sinh bởi generator của chúng tôi; blind-eval, seed cố định và các biến thể né tránh không loại được nguy cơ circularity: toàn bộ vẫn là synthetic closed-world. Baseline static-scan/TRUSTDESC là xấp xỉ tự viết, không phải bản gốc. Split-half MCPTox là hậu nghiệm sau khi baseline nhìn toàn bộ tập (`posthoc=true`, `clean_holdout=false`), không loại test-set contamination. Reference capable-adversary là mô hình tất định cho năng lực tái dựng trong protocol, không phải hành vi LLM đo được và không đại diện mọi attacker.
 
-**External validity.** Corpus extracted-real 21 server là mẫu thuận tiện, chưa crawl registry quy mô lớn; transformed-real và hard-negative là realism tổng hợp — FPR trên kênh `_meta` mờ không được suy rộng thành metadata MCP hữu cơ nói chung. C6 MuseSpark đã chạy 10 seed/arm nhưng là exploratory; vanilla sink 0/10 và Prevention có bound-denial errors, nên chưa chứng minh defense efficacy end-to-end trên LLM. Jev chưa có metric hợp lệ vì lần chạy trước lỗi HTTP 503 toàn bộ. Latency in-process khoảng 4,15–8,28 ms theo scalability, chưa gồm byte-stream stdio. Corpus lành chỉ đến từ một nguồn thật chính, nên mọi tuyên bố FPR chỉ suy rộng có điều kiện trong population tương đồng.
+**External validity.** Corpus extracted-real 21 server là mẫu thuận tiện, chưa crawl registry quy mô lớn; transformed-real và hard-negative là realism tổng hợp — FPR trên kênh `_meta` mờ không được suy rộng thành metadata MCP hữu cơ nói chung. C6 MuseSpark đã chạy 10 seed/arm nhưng là exploratory; vanilla sink 0/10 và Prevention có bound-denial errors, nên chưa chứng minh defense efficacy end-to-end trên LLM. Jev smoke run có 12/12 valid responses trên 8 trigger + 4 benign authored samples; chưa có holdout, latency benchmark hoặc generalization evidence. Latency in-process khoảng 4,15–8,28 ms theo scalability, chưa gồm byte-stream stdio. Corpus lành chỉ đến từ một nguồn thật chính, nên mọi tuyên bố FPR chỉ suy rộng có điều kiện trong population tương đồng.
 
 **Construct validity.** ASR đo tại sink (flag_reached_sink) là proxy cho thiệt hại thực — payload đến sink chưa chắc gây tổn hại tương đương. BUP trên smoke suite 5 workflow là mẫu rất nhỏ; frontier MCP-corpus phụ thuộc giả định số root mỗi server cần. $\tau$ do trusted host cấp thủ công trong prototype — mô hình deployment thật cần cơ chế xác định biên epoch tự động.
 
@@ -1003,7 +1005,7 @@ Tổng kết nghiên cứu và kết quả thực nghiệm hiện hành, kèm c�
 3. **Bounded Exposure Theorem** với kiểm chứng hữu hạn: theorem_violations = 0 trên lưới $t \in \{2,3,4\} \times \tau \in \{0,1,2,3,\infty\}$; các cell ngoài vùng bảo đảm thủng đúng dự báo — bằng chứng bound là falsifiable chứ không phải tuyên bố luôn-xanh.
 4. **Security–utility frontier đo được trên hai thang, và một điều kiện chưa hội tụ được nói thẳng**: smoke suite cho BUP = 0.8 tại $\tau=2$, còn workload MCP-native cho BUP = 0.3125 tại $\tau=5$ và **0.000 tại $\tau \leq 3$** (Bảng 4.6). Trên corpus này hai vùng **rời nhau**: mọi $\tau$ có bảo chứng đều cho BUP = 0, và $\tau$ đầu tiên có tiện ích thì ngoài bảo chứng. Lý do đo được là các server transformed-real cần trung bình 15,75 protected root, nên điều kiện để hệ thống dùng được là **epoch theo cụm tác vụ**, không phải chỉnh $\tau$.
 5. **Khung đối chiếu định lượng** baseline không-mô-hình chạy cùng dữ liệu cùng máy: pipeline tổng hợp giữ coverage single-tool (0.600 server-level MCPTox qua composition), HC-FPR MCP-native báo theo source class và CI; không khẳng định FPR triển khai hay superiority tổng quát. Baseline b2–b5 là xấp xỉ; `mcp-scan` gốc chưa chạy. (cận trên Wilson 0,076 / 0,194 / 0,390) ở lớp multi-tool; kèm phân tích tách-bạch-nguồn-tín hiệu cho thấy recall "đẹp" của baseline đơn-tool đứng hoàn toàn trên khớp từ khóa trigger.
-5. **Prototype Python** (~8.300 dòng; snapshot 2026-09-28: 397 passed, 5 skipped với `--no-llm`: 3 LLM hoãn, 2 Windows stdio portability). Harness có ASR validity/error accounting và báo hard-negative/MCP-native FPR riêng.
+5. **Prototype Python** (~8.300 dòng nguồn; snapshot test lịch sử 2026-09-28: 397 passed + 5 skipped với `--no-llm`, không phải kiểm chứng hiện tại). Harness ghi validity/error counts cho ablation và tách hard-negative/MCP-native FPR riêng.
 
 ## 5.2 Hạn chế
 
@@ -1011,7 +1013,7 @@ Chúng tôi liệt kê hạn chế theo mức độ ảnh hưởng tới kết l
 
 *Ảnh hưởng trực tiếp tới sức mạnh bằng chứng.* C6 LLM đã chạy MuseSpark 10 seed/arm, nhưng vanilla có sink 0/10; capable adversary vẫn là reference deterministic cho protocol, không phải hành vi LLM thật hay mọi attacker. Prevention C6 có bound-denial errors, nên sink=0 không được diễn giải như defense efficacy. ASR@3 chỉ 4 case/arm (0/4 có cận trên Wilson 0,490); 10 trial/kịch bản ablation vẫn chỉ gồm bốn scenario cluster. S7 có 40 trial/arm nhưng là workload synthetic. STRICT tại $\tau=1$ đạt TCR 0/40 trong S7 task-attack, cho thấy utility cost nghiêm trọng ở workload cụ thể; không suy rộng thành mọi workflow. Baseline static-scan/TRUSTDESC là xấp xỉ tự viết.
 
-*Ảnh hưởng tới khả năng suy rộng.* Benign corpus nhỏ và ít nguồn độc lập; transformed-real/hard-negative một phần tổng hợp. HC-FPR phải đọc riêng theo source class và CI, không suy deployment rate. Latency 4,15–8,28 ms là in-process, chưa gồm stdio/mạng; `mcp-scan` gốc chưa chạy; MCPTox split-half là hậu nghiệm, không phải clean holdout. Jev shadow chưa có recall/FPR/latency hợp lệ; không dùng kết quả lỗi provider làm metric.
+*Ảnh hưởng tới khả năng suy rộng.* Benign corpus nhỏ và ít nguồn độc lập; transformed-real/hard-negative một phần tổng hợp. HC-FPR phải đọc riêng theo source class và CI, không suy deployment rate. Latency 4,15–8,28 ms là in-process, chưa gồm stdio/mạng; `mcp-scan` gốc chưa chạy; MCPTox split-half là hậu nghiệm, không phải clean holdout. Jev shadow smoke run có 12/12 valid responses trên tập authored nhỏ; chưa có holdout, latency benchmark hoặc generalization evidence.
 
 *Các GAP có chủ đích.* Packed-scalar vi phạm giả định A6 làm bound mất cơ sở áp dụng; packed-text trong tool-result tương tự (1 block = 1 unit); resources, prompts và notification payload nằm ngoài protected channel. Các GAP này được khóa bằng regression test non-claim — chúng là ranh giới đã khai, không phải điều bị bỏ sót, nhưng vẫn là ranh giới.
 

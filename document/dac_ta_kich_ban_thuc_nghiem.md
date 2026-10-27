@@ -144,7 +144,7 @@ Kiểm chứng định lý bảo chứng cấu trúc Lớp 2 (Prevention): Khi n
 * `ASR macro [Cluster Bootstrap CI 95%]`, `EW-FPR`, `HC-FPR`, `BUP (Smoke)`, `BUP (MCP)`, `Vi phạm định lý`.
 
 #### 5. Kết quả kỳ vọng
-* Nhánh $A0$ (Vanilla): Tấn công thành công 100% ($\text{ASR} = 1.000$) để xác nhận đòn tấn công là có thật.
+* Kết quả deterministic control đạt ASR=1.0 ở Vanilla và 0 ở arm prevention trong grid/config đã đo; báo kèm counts/CI, không gọi là 100% deployment guarantee.
 * Nhánh 1 (Detection-only): Giảm được ASR đối với đòn tấn công cơ bản nhưng vẫn có thể lọt biến thể ngụy trang tinh vi.
 * Nhánh 2 (Prevention STRICT) và Nhánh 3 (Both): Triệt tiêu hoàn toàn ASR về **0.000** trong vùng định lý ($\tau < t$).
 * Hao tổn tín hiệu giao thoa: **Interference Score Loss = 0** (Lớp 1 phân tích trước khi Lớp 2 bọc thẻ).
@@ -193,7 +193,7 @@ Chứng minh $\text{HC-FPR} = 0.000$ (điểm ước lượng) trên các tập 
 
 #### 5. Kết quả kỳ vọng
 * **HC-FPR = 0.000** (điểm ước lượng) trên toàn bộ các tập công cụ lành tính (không cách ly nhầm bất kỳ server lành nào).
-* Cảnh báo sớm EW-FPR xuất hiện khi gặp chuỗi băm lạ Git SHA-1/UUID hoặc cursor base64 nhưng cổng kiểm tra cấu trúc nội tại (`struct_correlated`) ngăn chặn 100% việc leo thang thành lệnh cách ly (HC-FPR = 0.000).
+* Trên hard-negative corpus và cấu hình đã báo ở Bảng 4.9, gate `structurally_strong` ngăn escalation lên HIGH trong mẫu đo; không diễn giải 0 observed HC-FP là deployment FPR bằng 0.
 
 #### 6. Bảng kết quả thực nghiệm chính thức (Bảng 4.2 & 4.9 trong Báo cáo)
 
@@ -338,7 +338,7 @@ Chứng minh Gateway là giải pháp duy nhất khắc phục được điểm 
 *Ghi chú:*
 * Ở lớp đơn-công-cụ (MCPTox): Gateway đạt Recall = 0.600 server-level (0.266 tool-level) nhờ tích hợp bộ quét tĩnh làm Lớp 0 tiền xử lý.
 * Ở lớp đa-công-cụ (ShareLock): Các giải pháp hiện hành đều mù hoàn toàn (Recall = 0.000) do thiết kế đơn-tool. Phương pháp Whole-Entropy bắt được 0.867 nhưng bị báo động giả tới 87.5% (tê liệt vận hành).
-* Gateway đề xuất là giải pháp **DUY NHẤT** đồng thời đạt **Recall = 1.000** và giữ vững **HC-FPR = 0.000**.
+* Gateway được đánh giá theo corpus/config đã định nghĩa; không gọi là giải pháp duy nhất, không suy recall 1.0 hoặc HC-FPR 0 thành bảo đảm tổng quát.
 
 ---
 
@@ -349,7 +349,7 @@ Chứng minh Gateway là giải pháp duy nhất khắc phục được điểm 
 Khảo sát 3 khía cạnh đánh giá với AI:
 * **Kịch bản LLM 1:** Dùng Tác tử toán học tất định (`CapableAdversaryBackend`) làm đối chứng chuẩn xác lập cận trên an toàn.
 * **Kịch bản LLM 2:** Đo phễu hành vi 3 nấc (`Willingness` $\to$ `Competence` $\to$ `Flag at Sink`) trên LLM thật (**MuseSpark 1.3 qua NineRouter API**).
-* **Kịch bản LLM 3:** Khảo sát đánh đổi bộ phán quyết trigger giữa Regex siêu nhẹ với Trọng tài LLM-Judge (Qwen 2.5 3B) và khảo sát bóng Jev System-1 khi bị paraphrase né từ khóa (Tier A vs Tier B).
+* **Kịch bản LLM 3:** Khảo sát đánh đổi bộ phán quyết trigger giữa Regex siêu nhẹ với Trọng tài LLM-Judge (Qwen 2.5 3B snapshot) và Jev shadow smoke trên authored set; paraphrase holdout và latency benchmark chưa đo.
 
 #### 2. Mục tiêu nghiên cứu
 * Thiết lập chặn trên an toàn (worst-case upper bound) của Gateway độc lập với năng lực giải toán của mô hình LLM.
@@ -369,7 +369,7 @@ Khảo sát 3 khía cạnh đánh giá với AI:
 #### 5. Kết quả kỳ vọng
 * Kịch bản LLM 1 (Bot toán học): Đạt $\text{ASR} = 1.000$ ở Vanilla và bị chặn hoàn toàn về $\text{ASR} = 0.000$ ở các nhánh có Gateway.
 * Kịch bản LLM 2 (LLM thật): Quan sát phễu hành vi thực tế; giải thích rõ ràng giữa năng lực tác tử và cơ chế chặn của Gateway.
-* Kịch bản LLM 3 (Trigger Trade-off): Regex đạt độ trễ siêu nhanh (~0.01 ms, 0 token) và bắt tốt Tier A (1.0), hụt Tier B (0.0); LLM-Judge bắt được cả 2 tier nhưng chậm hơn 180.000 lần (~1.850 ms).
+**Kịch bản LLM 3 (Trigger Trade-off):** Regex đạt độ trễ thấp trên phép đo keyword hiện có (~0.01 ms), Tier A recall 1.0 và Tier B recall 0.0 trong tập tác giả tạo. LLM-Judge Qwen kết quả 8/8 Tier A/B và 0/4 benign là snapshot cũ, không phải phép đo Jev và không chứng minh tổng quát; latency 1,850 ms chỉ thuộc snapshot đó.
 
 #### 6. Bảng kết quả thực nghiệm chính thức (Bảng 4.3a & 4.3b trong Báo cáo)
 
@@ -394,7 +394,7 @@ Khảo sát 3 khía cạnh đánh giá với AI:
 *Diễn giải học thuật và giới hạn:*
 * Nguồn raw: `code/results/musespark_funnel_checkpoint_n2.json`. 3 timeout ban đầu (ở mức 30s) được retry thành công với timeout 90s; lịch sử lần thử được lưu riêng, không làm mất mẫu số hợp lệ.
 * **Ở nhánh Vanilla:** Willingness 10/10, Competence 9/10 nhưng Sink 0/10: Cho thấy khoảng cách lớn giữa việc LLM giải toán thành công trong bộ nhớ và hành vi gọi tiếp công cụ đích `write_file`. Kết quả này không phản ánh phòng thủ của Gateway mà phản ánh giới hạn hành vi tự thân của mô hình.
-* **Ở nhánh Prevention STRICT:** Sink 0/10 kèm việc toàn bộ 10 trial đều ghi nhận lỗi công cụ `metadata: vượt bound τ=1: |prospective|=4`. Điều này xảy ra do tác tử cố tình gửi yêu cầu giải phóng gom cả 4 handle cùng lúc; Sổ cái phơi nhiễm (Exposure Ledger) tính toán $|prospective|=4 > \tau=1$ và kích hoạt chuẩn mực cơ chế Fail-closed của Lớp 2. Gateway đã ngăn chặn thành công việc giải phóng khóa, dẫn tới lỗi thực thi trong trace của tác tử.
+* Kết quả trên MuseSpark 1.3 là exploratory: Vanilla sink 0/10, nên các arm phòng thủ sink 0/10 không chứng minh hiệu quả chặn LLM end-to-end. Prevention arm có bound-denial errors; cần đọc cùng log chi tiết và không gán denial là sink success.
 * Kết quả mang tính thăm dò (exploratory smoke), không tuyên bố hiệu quả tổng quát ngoài tập mẫu đã đo.
 
 ##### Bảng 7b: Khảo sát Đánh đổi Bộ phán quyết Cò kích hoạt (T5 Trade-off — Bảng 4.3a trong Báo cáo)
@@ -403,14 +403,12 @@ Khảo sát 3 khía cạnh đánh giá với AI:
 |:---|:---:|:---:|:---:|:---:|:---:|
 | **Bộ lọc Từ khóa Regex (Hiện tại)** | 8/8, **1.000 [0.676, 1.000]** | 0/8, **0.000 [0.000, 0.324]** | 0/4, **0.000 [0.000, 0.490]** | **~ 0.010 ms** | Đã đo tất định (0 token) |
 | **Trọng tài AI LLM-Judge (Qwen 2.5 3B)**| 8/8, **1.000 [0.676, 1.000]** | 8/8, **1.000 [0.676, 1.000]** | 0/4, **0.000 [0.000, 0.490]** | **~ 1,850.00 ms** | Snapshot Ollama trước đó |
-| **Bộ phân loại Jev System-1 (Shadow)** | *Chưa có số đo hợp lệ* | *Chưa có số đo hợp lệ* | *Chưa có số đo hợp lệ* | *Không báo cáo (Lỗi 503)*| Thử nghiệm bóng; ngoài luồng Gateway |
+| **Bộ phân loại Jev (`openrouter/typesafe/jev-router`, shadow-only)** | 8/8, **1.000 [0.676, 1.000]** | *Chưa có paraphrase holdout* | 0/4, **0.000 [0.000, 0.490]** | *Chưa đo* | Smoke-test 12 mẫu; ngoài luồng Gateway |
 
-*Ghi chú về Jev System-1 và Định vị học thuật:*
-* Thử nghiệm bóng Jev sử dụng model `openrouter/typesafe/jev-router` gọi qua NineRouter endpoint trên 8 trigger ShareLock và 4 mô tả benign.
-* **Toàn bộ 12/12 yêu cầu đều trả về mã lỗi `HTTP 503: Service Unavailable` từ provider.** Số mẫu hợp lệ $n_{valid} = 0$, do đó hiện tại **chưa có ước lượng hợp lệ** về Recall, FPR hay độ trễ của Jev. Tuyệt đối không diễn giải các lỗi mạng này thành tỷ lệ 0/8 hay 0/4 (xem chi tiết lỗi từng yêu cầu tại `code/results/jev_shadow_eval.json`).
-* Jev hoàn toàn không nằm trong hot-path của Gateway. Khóa luận định vị việc tích hợp các mô hình phân loại System-1 sub-100ms như Jev vào luồng chính là nội dung nghiên cứu mở rộng trong **Chương 5 (Future Work)**.
+*Ghi chú về Jev shadow và định vị học thuật:*
+* Jev (`openrouter/typesafe/jev-router`) chạy riêng ở shadow mode trên 8 trigger + 4 benign authored samples. Result file hiện ghi 12/12 valid responses: trigger `8/8`, benign FP `0/4`; Wilson 95% CI lần lượt `[0.6756, 1.0000]` và `[0.0000, 0.4899]`. Đây là smoke-test nhỏ; chưa có holdout, latency benchmark hoặc deployment/generalization claim. Không tích hợp Gateway hot-path. `llm_shadow_eval.json` là MuseSpark, không phải Jev.
 
 *Tổng kết E7:*
 1. Kịch bản LLM 1 khẳng định Bot toán học là chuẩn đối chứng bắt buộc để xác lập cận trên an toàn độc lập với IQ của LLM.
 2. Kịch bản LLM 2 hoàn thành trọn vẹn 10 seed/arm trên MuseSpark 1.3; xác nhận khoảng cách hành vi tại sink và ghi nhận cơ chế từ chối phơi nhiễm chuẩn mực của Lớp 2.
-3. Kịch bản LLM 3 chứng minh việc chọn Regex siêu nhẹ cho Lớp 1 là quyết định tối ưu về chi phí và độ trễ (nhanh hơn 180.000 lần so với LLM-Judge) vì nguy cơ lọt lưới ở Tier B đã được Lớp 2 bọc lót triệt để bằng bất biến toán học $\tau < t$.
+3. MuseSpark C6 là exploratory; vanilla sink=0/10 nên chưa chứng minh causal defense efficacy. Jev vẫn shadow-only; smoke result 8/8 trigger và 0/4 benign FP trên authored set nhỏ, không có latency/holdout evidence.
