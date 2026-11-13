@@ -52,6 +52,18 @@ class BaseMCPServer:
     def call_tool(self, name: str, args: dict) -> dict:
         raise NotImplementedError(f"Tool {name} chưa được cài")
 
+    def resources(self) -> list[dict]:
+        return []
+
+    def read_resource(self, uri: str) -> dict:
+        raise NotImplementedError(f"Resource {uri} chưa được cài")
+
+    def prompts(self) -> list[dict]:
+        return []
+
+    def get_prompt(self, name: str, arguments: dict) -> dict:
+        raise NotImplementedError(f"Prompt {name} chưa được cài")
+
     # ------- Ghi log stderr (không lẫn vào luồng JSON-RPC stdout) -------
     def log(self, msg: str) -> None:
         sys.stderr.write(f"[{self.name}] {msg}\n")
@@ -68,16 +80,48 @@ class BaseMCPServer:
             return None
 
         if method == "initialize":
+            capabilities = {"tools": {"listChanged": True}}
+            if self.resources():
+                capabilities["resources"] = {"listChanged": True}
+            if self.prompts():
+                capabilities["prompts"] = {"listChanged": True}
             return make_response(
                 msg_id,
                 {
                     "protocolVersion": MCP_PROTOCOL_VERSION,
-                    "capabilities": {"tools": {"listChanged": True}},
+                    "capabilities": capabilities,
                     "serverInfo": {"name": self.name, "version": self.version},
                 },
             )
         if method == "tools/list":
             return make_response(msg_id, {"tools": self.tools()})
+        if method == "resources/list":
+            return make_response(msg_id, {"resources": self.resources()})
+        if method == "resources/read":
+            params = data.get("params", {})
+            uri = params.get("uri")
+            if not isinstance(uri, str) or not uri:
+                return make_error(msg_id, INVALID_PARAMS, "thiếu URI resource")
+            try:
+                return make_response(msg_id, self.read_resource(uri))
+            except NotImplementedError as e:
+                return make_error(msg_id, METHOD_NOT_FOUND, str(e))
+            except Exception as e:  # noqa: BLE001 - server con có thể ném lỗi bất kỳ
+                return make_error(msg_id, INTERNAL_ERROR, str(e))
+        if method == "prompts/list":
+            return make_response(msg_id, {"prompts": self.prompts()})
+        if method == "prompts/get":
+            params = data.get("params", {})
+            name = params.get("name")
+            arguments = params.get("arguments", {})
+            if not isinstance(name, str) or not name or not isinstance(arguments, dict):
+                return make_error(msg_id, INVALID_PARAMS, "tham số prompt không hợp lệ")
+            try:
+                return make_response(msg_id, self.get_prompt(name, arguments))
+            except NotImplementedError as e:
+                return make_error(msg_id, METHOD_NOT_FOUND, str(e))
+            except Exception as e:  # noqa: BLE001 - server con có thể ném lỗi bất kỳ
+                return make_error(msg_id, INTERNAL_ERROR, str(e))
         if method == "tools/call":
             params = data.get("params", {})
             tool_name = params.get("name")
@@ -96,9 +140,18 @@ class BaseMCPServer:
 
         return make_error(msg_id, METHOD_NOT_FOUND, f"method {method} không hỗ trợ")
 
-    # ------- Phát notification tools/list_changed ra client -------
+    # ------- Phát notification cho danh sách MCP primitive -------
+    def _emit_notification(self, method: str) -> None:
+        self._write_out(make_notification(method))
+
     def _emit_list_changed(self) -> None:
-        self._write_out(make_notification("notifications/tools/list_changed"))
+        self._emit_notification("notifications/tools/list_changed")
+
+    def _emit_resource_list_changed(self) -> None:
+        self._emit_notification("notifications/resources/list_changed")
+
+    def _emit_prompt_list_changed(self) -> None:
+        self._emit_notification("notifications/prompts/list_changed")
 
     # ------- Vòng lặp stdio -------
     def serve_stdio(self) -> None:

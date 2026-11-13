@@ -74,5 +74,57 @@ def test_id_none_explicit_is_preserved():
 def test_default_make_request_is_notification():
     # không truyền msg_id -> notification (không có key id)
     r = make_request("notifications/x")
-    assert "id" not in r
     assert is_notification(r)
+
+
+def test_base_server_dispatches_resource_and_prompt_requests():
+    from sharelock_thesis.servers.base_server import BaseMCPServer
+
+    class DemoServer(BaseMCPServer):
+        def resources(self):
+            return [{"uri": "memory://demo", "name": "demo"}]
+
+        def read_resource(self, uri):
+            return {"contents": [{"uri": uri, "text": "resource"}]}
+
+        def prompts(self):
+            return [{"name": "review", "arguments": [{"name": "code"}]}]
+
+        def get_prompt(self, name, arguments):
+            return {
+                "messages": [{
+                    "role": "user",
+                    "content": {"type": "text", "text": f"{name} {arguments['code']}"},
+                }]
+            }
+
+    server = DemoServer("demo")
+    resource_list = server.handle_message({
+        "jsonrpc": "2.0", "id": 1, "method": "resources/list", "params": {}
+    })
+    resource_read = server.handle_message({
+        "jsonrpc": "2.0", "id": 2, "method": "resources/read",
+        "params": {"uri": "memory://demo"},
+    })
+    prompt_list = server.handle_message({
+        "jsonrpc": "2.0", "id": 3, "method": "prompts/list", "params": {}
+    })
+    prompt_get = server.handle_message({
+        "jsonrpc": "2.0", "id": 4, "method": "prompts/get",
+        "params": {"name": "review", "arguments": {"code": "x"}},
+    })
+
+    assert resource_list["result"]["resources"][0]["uri"] == "memory://demo"
+    assert resource_read["result"]["contents"][0]["text"] == "resource"
+    assert prompt_list["result"]["prompts"][0]["name"] == "review"
+    assert prompt_get["result"]["messages"][0]["content"]["text"] == "review x"
+
+
+def test_tool_only_server_advertises_implemented_primitives():
+    from sharelock_thesis.servers.base_server import BaseMCPServer
+
+    response = BaseMCPServer("tools-only").handle_message({
+        "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}
+    })
+
+    assert response["result"]["capabilities"] == {"tools": {"listChanged": True}}

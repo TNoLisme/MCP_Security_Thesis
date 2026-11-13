@@ -19,7 +19,7 @@ from __future__ import annotations
 import copy
 import re
 import secrets
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Callable
 
@@ -117,6 +117,9 @@ class PreventionEnforcer:
     # Host secret gate cho begin/end_epoch (bảo vệ lúc khởi tạo): ai muốn mở/đóng epoch phải
     # trình đúng secret của trusted host. None = legacy (không gate, suite cũ chạy nguyên).
     host_secret: str | None = None
+    # (server_id, raw_uri, epoch_id) -> proxy URI. Giữ handle ổn định giữa các lần
+    # resources/list để agent không mất URI khi server không đổi.
+    _resource_proxies: dict[tuple[str, str, str], str] = field(default_factory=dict)
 
     @classmethod
     def create(
@@ -138,7 +141,7 @@ class PreventionEnforcer:
         return _make_handle(token)
 
     # -- lifecycle (chỉ trusted host gọi; agent không có quyền) --
-    def _check_host_secret(self, presented: str | None) -> None:
+    def check_host_secret(self, presented: str | None) -> None:
         """Gate lúc mint/đóng epoch. Không cấu hình secret -> legacy (bỏ qua).
         Có cấu hình mà caller trình sai/thiếu -> fail-closed, không mint/đóng gì."""
         if self.host_secret is None:
@@ -150,16 +153,17 @@ class PreventionEnforcer:
             )
 
     def begin_epoch(self, subject_id: str, host_secret: str | None = None) -> str:
-        self._check_host_secret(host_secret)
+        self.check_host_secret(host_secret)
         return self.epochs.begin(subject_id)
 
     def end_epoch(self, epoch_id: str, host_secret: str | None = None) -> None:
-        self._check_host_secret(host_secret)
+        self.check_host_secret(host_secret)
         # Dọn trước khi xóa epoch: handle cũ thành forged, budget bị xóa -> epoch mới sạch.
         subject_id = self.epochs.subject_of(epoch_id)
         if subject_id is not None:
             self.vault.prune_epoch(subject_id, epoch_id)
             self.ledger.prune_epoch(subject_id, epoch_id)
+        self.prune_resource_proxies(epoch_id)
         self.epochs.end(epoch_id)
 
     def verify_epoch_token(self, epoch_id: str, token: str | None) -> bool:
@@ -214,6 +218,68 @@ class PreventionEnforcer:
                                 self._encode_handle(handle_rec.token))
             out.append(new_tool)
         return out
+
+    def rewrite_resource_list(
+        self, resources: dict[str, list[dict]], epoch_id: str
+    ) -> tuple[list[dict], dict[str, tuple[str, str, str]]]:
+        """Expose opaque gateway URIs while retaining the source mapping privately.
+
+        Tên hiển thị mang tiền tố server để nhiều server cùng đánh số không trùng nhau;
+        `mimeType`/`size` là metadata định tuyến, mọi trường tự do (name/description/title)
+        bị bỏ khỏi descriptor.
+
+        Proxy URI được cache theo (server, raw_uri, epoch) để `resources/list` lặp lại trả
+        cùng handle — agent giữ URI từ lần list trước vẫn dùng được. Cache chỉ là tiện dụng:
+        budget vẫn tính theo fingerprint nội dung, nên proxy ổn định không nới bound.
+        """
+        self._subject_of_or_deny(epoch_id)
+        public: list[dict] = []
+        routes: dict[str, tuple[str, str, str]] = {}
+        for server_id, items in resources.items():
+            for index, resource in enumerate(items):
+                raw_uri = resource.get("uri")
+                if not isinstance(raw_uri, str) or not raw_uri:
+                    continue
+                cache_key = (server_id, raw_uri, epoch_id)
+                proxy_uri = self._resource_proxies.get(cache_key)
+                if proxy_uri is None:
+                    proxy_uri = f"gateway-resource://{secrets.token_urlsafe(24)}"
+                    self._resource_proxies[cache_key] = proxy_uri
+                routes[proxy_uri] = (server_id, raw_uri, epoch_id)
+                descriptor = {
+                    key: copy.deepcopy(value)
+                    for key, value in resource.items()
+                    if key in ("mimeType", "size")
+                }
+                descriptor["uri"] = proxy_uri
+                descriptor["name"] = f"{server_id}:{index + 1}"
+                public.append(descriptor)
+        return public, routes
+
+    def invalidate_resource_proxies(self, server_id: str) -> None:
+        """Bỏ proxy đã cấp của một server (sau `resources/list_changed`)."""
+        self._resource_proxies = {
+            key: proxy for key, proxy in self._resource_proxies.items()
+            if key[0] != server_id
+        }
+
+    def prune_resource_proxies(self, epoch_id: str) -> None:
+        """Bỏ proxy của epoch đã đóng để không giữ handle chết."""
+        self._resource_proxies = {
+            key: proxy for key, proxy in self._resource_proxies.items()
+            if key[2] != epoch_id
+        }
+    def authorize_resource_release(self, server_id: str, uri: str, serialized_result: str, epoch_id: str) -> None:
+        """Authorize one fingerprinted Resource response before releasing its content."""
+        subject_id = self._subject_of_or_deny(epoch_id)
+        leaf = ProtectedLeaf(
+            server_id=server_id,
+            tool_name="resources/read",
+            pointer=f"/contents/{uri}",
+            value=serialized_result,
+        )
+        rec = self.vault.mint(subject_id, epoch_id, leaf)
+        self._authorize_tokens([rec.token], epoch_id)
 
     # -- (1b) rewrite tools/call result (chiều về) --
     def rewrite_tool_result(

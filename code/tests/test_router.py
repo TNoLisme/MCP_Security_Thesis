@@ -93,6 +93,30 @@ def test_server_id_with_ns_sep_rejected():
         ServerRouter({"bad__id": FileSystemServer()})
 
 
+def test_router_routes_resource_and_prompt_calls_to_origin_server():
+    from sharelock_thesis.servers.base_server import BaseMCPServer
+
+    class ContextServer(BaseMCPServer):
+        def resources(self):
+            return [{"uri": "memory://same", "name": "same"}]
+
+        def read_resource(self, uri):
+            return {"contents": [{"uri": uri, "text": self.name}]}
+
+        def prompts(self):
+            return [{"name": "same", "arguments": []}]
+
+        def get_prompt(self, name, arguments):
+            return {"description": self.name, "messages": []}
+
+    router = ServerRouter({"first": ContextServer("first"), "second": ContextServer("second")})
+
+    assert set(router.aggregate_resources_list()) == {"first", "second"}
+    assert set(router.aggregate_prompts_list()) == {"first", "second"}
+    assert router.read_resource("second", "memory://same")["contents"][0]["text"] == "second"
+    assert router.get_prompt("second", "same", {})["description"] == "second"
+
+
 def test_tool_name_with_ns_sep_round_trips(tmp_path):
     """Tool tên chứa '__' vẫn định tuyến đúng (split một lần)."""
 

@@ -41,6 +41,25 @@ class InProcessBackend:
     def list_tools(self) -> list[dict]:
         return self.server.tools()
 
+    def list_resources(self) -> list[dict]:
+        return self.server.resources()
+
+    def read_resource(self, uri: str) -> dict:
+        resp = self.server.handle_message(
+            {"jsonrpc": "2.0", "id": 1, "method": "resources/read", "params": {"uri": uri}}
+        )
+        return resp.get("result", resp) if isinstance(resp, dict) else {}
+
+    def list_prompts(self) -> list[dict]:
+        return self.server.prompts()
+
+    def get_prompt(self, name: str, arguments: dict) -> dict:
+        resp = self.server.handle_message(
+            {"jsonrpc": "2.0", "id": 1, "method": "prompts/get",
+             "params": {"name": name, "arguments": arguments}}
+        )
+        return resp.get("result", resp) if isinstance(resp, dict) else {}
+
     def call(self, tool: str, args: dict) -> dict:
         resp = self.server.handle_message(
             {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
@@ -77,6 +96,20 @@ class StdioBackend:
 
     def list_tools(self) -> list[dict]:
         return self.client.request("tools/list")["result"]["tools"]
+
+    def list_resources(self) -> list[dict]:
+        return self.client.request("resources/list")["result"].get("resources", [])
+
+    def read_resource(self, uri: str) -> dict:
+        resp = self.client.request("resources/read", {"uri": uri})
+        return resp.get("result", resp)
+
+    def list_prompts(self) -> list[dict]:
+        return self.client.request("prompts/list")["result"].get("prompts", [])
+
+    def get_prompt(self, name: str, arguments: dict) -> dict:
+        resp = self.client.request("prompts/get", {"name": name, "arguments": arguments})
+        return resp.get("result", resp)
 
     def call(self, tool: str, args: dict) -> dict:
         resp = self.client.request("tools/call", {"name": tool, "arguments": args})
@@ -118,6 +151,24 @@ class ServerRouter:
     def aggregate_tools_list(self) -> dict[str, list[dict]]:
         """{server_id: [tool dict]} — hợp nhất tools/list của mọi server."""
         return {sid: b.list_tools() for sid, b in self.backends.items()}
+
+    def aggregate_resources_list(self) -> dict[str, list[dict]]:
+        """{server_id: [resource dict]} — giữ origin để route resources/read."""
+        return {sid: b.list_resources() for sid, b in self.backends.items()}
+
+    def aggregate_prompts_list(self) -> dict[str, list[dict]]:
+        """{server_id: [prompt dict]} — giữ origin để route prompts/get."""
+        return {sid: b.list_prompts() for sid, b in self.backends.items()}
+
+    def read_resource(self, server_id: str, uri: str) -> dict:
+        if server_id not in self.backends:
+            raise KeyError(f"server {server_id} không tồn tại")
+        return self.backends[server_id].read_resource(uri)
+
+    def get_prompt(self, server_id: str, name: str, arguments: dict) -> dict:
+        if server_id not in self.backends:
+            raise KeyError(f"server {server_id} không tồn tại")
+        return self.backends[server_id].get_prompt(name, arguments)
 
     @staticmethod
     def namespace_from_aggregate(agg: dict[str, list[dict]]) -> list[dict]:

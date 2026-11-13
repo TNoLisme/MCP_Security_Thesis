@@ -11,11 +11,17 @@ cảnh báo). Vòng đời:
 
 from __future__ import annotations
 
+import copy
+import json
+import os
 from dataclasses import dataclass
+from typing import Callable
 
-from ..detector.fusion import DecisionLevel, FusionEngine, FusionResult
+from ..detector.context_content import ContextContentAnalyzer
+
+from ..detector.fusion import FusionEngine, FusionResult
 from ..detector.mitigation import ForensicLogger, MitigationController
-from ..detector.signal1_metadata import MetadataAnomalyAnalyzer, Signal1Config
+from ..detector.signal1_metadata import MetadataAnomalyAnalyzer
 from ..detector.signal2_trigger import UpdateDiffTriggerMonitor
 from ..prevention.enforcer import (
     RESOLVER_TOOL,
@@ -23,8 +29,23 @@ from ..prevention.enforcer import (
     PreventionEnforcer,
     resolver_tool_descriptor,
 )
+from .prompt_policy import (
+    PromptApprovalRegistry,
+    PromptDenied,
+    PromptIdentity,
+    build_identity,
+    descriptor_fingerprint,
+)
 from .router import ServerRouter
 from .state import DetectorState, Finding, Snapshot, ToolRecord
+
+
+class ResourceOriginAmbiguous(Exception):
+    """Cùng một Resource URI xuất hiện ở nhiều server — không thể định tuyến an toàn."""
+
+
+class ResourceNotSerializable(Exception):
+    """Backend trả giá trị không serialize được thành JSON — từ chối release (fail-closed)."""
 
 
 @dataclass
@@ -45,6 +66,11 @@ class DetectorGateway:
         detector_enabled: bool = True,
         prevention: PreventionEnforcer | None = None,
         prevention_before_detector: bool = False,
+        context_analyzer: ContextContentAnalyzer | None = None,
+        context_event_sink: Callable[[dict], None] | None = None,
+        prompt_approval_path: str | None = None,
+        prompt_approval_ttl_seconds: float = 86_400,
+        trusted_host_identity: str = "local-trusted-host",
     ):
         self.router = router
         self.state = DetectorState()
@@ -57,10 +83,20 @@ class DetectorGateway:
         # KHÔNG áp prevention lần cuối nữa. Mặc định False = hành vi cũ (185 legacy test
         # không đổi): detector phân tích raw, prevention rewrite ở bước cuối.
         self.prevention_before_detector = prevention_before_detector
-        # Lớp prevention độc lập (LCL + cumulative Bound τ). None = tắt -> API/hành vi cũ
-        # giữ nguyên (185 legacy test không đổi). Bật -> tools/list bị rewrite thành handle
-        # và tools/call bị authorize cumulative. Trusted host quản epoch, không phải agent.
         self.prevention = prevention
+        self.context_analyzer = context_analyzer or ContextContentAnalyzer()
+        self.context_event_sink = context_event_sink
+        self.trusted_host_identity = trusted_host_identity
+        from .prompt_approval_store import SQLitePromptApprovalStore
+        approval_path = prompt_approval_path or os.getenv("SHARELOCK_PROMPT_APPROVAL_DB")
+        approval_store = (SQLitePromptApprovalStore(approval_path, prompt_approval_ttl_seconds)
+                          if approval_path else None)
+        self._prompt_approvals = PromptApprovalRegistry(
+            store=approval_store, host_identity=trusted_host_identity,
+            ttl_seconds=prompt_approval_ttl_seconds,
+        )
+        self._resource_routes: dict[str, tuple[str, str, str]] = {}
+        self._resource_origins: dict[str, tuple[str, str]] = {}
         # server_id -> SỐ THỨ TỰ SNAPSHOT (không phải wall-clock) lần đầu server bị nghi
         # mang share (co-pattern). Tương quan rug-pull đo bằng SỐ LẦN SNAPSHOT share đã
         # tồn tại trước khi trigger xuất hiện — thuật ngữ trung thực: "đã hiện diện qua
@@ -103,6 +139,254 @@ class DetectorGateway:
         if self.prevention is None:
             raise RuntimeError("end_epoch cần prevention được bật")
         self.prevention.end_epoch(epoch_id, host_secret)
+        self._resource_routes = {
+            proxy: route for proxy, route in self._resource_routes.items()
+            if route[2] != epoch_id
+        }
+
+    # ---------------- Notification dispatch (một nguồn sự thật) ----------------
+    def _dispatch_notifications(self, notes: list[tuple[str, dict]]) -> set[str]:
+        """Áp invalidation cho mọi primitive; trả set server vừa phát list_changed.
+
+        MỌI điểm drain notification phải đi qua đây. Trước đây mỗi entry point tự lọc một
+        phần rồi vứt phần còn lại, nên `prompts/list_changed` bị nuốt khi agent chỉ gọi
+        `tools/list` — approval cũ sống tiếp và phục vụ schema đã đổi.
+        """
+        notified: set[str] = set()
+        for server_id, note in notes:
+            method = note.get("method", "")
+            if "list_changed" in method:
+                notified.add(server_id)
+            if "resources/list_changed" in method:
+                self._invalidate_resource_routes(server_id)
+            if "prompts/list_changed" in method:
+                self._prompt_approvals.revoke_server(server_id)
+        return notified
+
+    def _invalidate_resource_routes(self, server_id: str) -> None:
+        self._resource_routes = {
+            proxy: route for proxy, route in self._resource_routes.items()
+            if route[0] != server_id
+        }
+        self._resource_origins = {
+            uri: origin for uri, origin in self._resource_origins.items()
+            if origin[0] != server_id
+        }
+        if self.prevention is not None:
+            self.prevention.invalidate_resource_proxies(server_id)
+
+    # ---------------- Resource channel ----------------
+    def _detector_only_resource_origins(
+        self, aggregated: dict[str, list[dict]]
+    ) -> dict[str, tuple[str, str]]:
+        """Ánh xạ URI -> origin khi prevention tắt; fail-closed nếu URI trùng đa server.
+
+        Detector-only không có vault nên giữ raw URI để bảo toàn tương thích. Nhưng nếu
+        hai server cùng công bố một URI thì không tồn tại cách định tuyến đúng: từ chối
+        ngay ở `resources/list` thay vì để server cuối ghi đè origin của server đầu.
+        """
+        seen: dict[str, set[str]] = {}
+        for server_id, items in aggregated.items():
+            for resource in items:
+                uri = resource.get("uri")
+                if isinstance(uri, str) and uri:
+                    seen.setdefault(uri, set()).add(server_id)
+        ambiguous = {uri: sorted(sids) for uri, sids in seen.items() if len(sids) > 1}
+        if ambiguous:
+            raise ResourceOriginAmbiguous(
+                f"URI trùng giữa nhiều server, không định tuyến an toàn được: {ambiguous}"
+            )
+        return {uri: (next(iter(sids)), uri) for uri, sids in seen.items()}
+
+    def on_resources_list(self, epoch_id: str | None = None) -> dict:
+        """List Resource descriptors without exposing origin URIs or free-form text."""
+        aggregated = self.router.aggregate_resources_list()
+        self._dispatch_notifications(self.router.poll_notifications())
+        if self.prevention is None:
+            self._resource_origins = self._detector_only_resource_origins(aggregated)
+            return {"resources": [r for items in aggregated.values() for r in items]}
+        if epoch_id is None:
+            raise ExposureDenied("prevention bật nhưng thiếu epoch_id (fail-closed)", 0, self.prevention.tau)
+        public, routes = self.prevention.rewrite_resource_list(aggregated, epoch_id)
+        self._resource_routes = {
+            proxy: route for proxy, route in self._resource_routes.items()
+            if route[2] != epoch_id
+        }
+        self._resource_routes.update(routes)
+        return {"resources": public}
+
+    def _emit_context_finding(self, finding) -> None:
+        if self.context_event_sink is not None:
+            try:
+                self.context_event_sink(finding.to_dict())
+            except Exception:
+                return
+
+    def _analyze_resource(self, server_id: str, result: dict) -> None:
+        self._emit_context_finding(self.context_analyzer.analyze_resource(result, server_id))
+
+    def _analyze_prompt(self, server_id: str, prompt_name: str, result: dict) -> None:
+        self._emit_context_finding(
+            self.context_analyzer.analyze_prompt(result, server_id, prompt_name)
+        )
+
+    def _serialize_resource_result(self, result: dict) -> str:
+        """Serialize response để fingerprint; từ chối rõ ràng giá trị không hợp lệ JSON."""
+        try:
+            return json.dumps(result, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+        except (TypeError, ValueError) as exc:
+            # TypeError: raw bytes/không serialize được. ValueError: circular reference.
+            raise ResourceNotSerializable(
+                "resource response không serialize được thành JSON (ví dụ raw bytes hoặc "
+                "tham chiếu vòng); MCP yêu cầu blob ở dạng chuỗi base64"
+            ) from exc
+
+    def read_resource(self, proxy_uri: str, epoch_id: str | None = None) -> dict:
+        """Resolve a gateway Resource URI, enforce shared exposure, then return MCP content."""
+        # Drain notification ở CẢ HAI chế độ: route cấp trước `resources/list_changed` không
+        # được phục vụ tiếp, kể cả khi prevention tắt (detector-only không hứa bound nhưng
+        # hành vi phải nhất quán với chế độ prevention).
+        self._dispatch_notifications(self.router.poll_notifications())
+        if self.prevention is None:
+            route = self._resource_origins.get(proxy_uri)
+            if route is None:
+                raise KeyError(f"resource URI không tồn tại: {proxy_uri}")
+            server_id, raw_uri = route
+            result = self.router.read_resource(server_id, raw_uri)
+            self._analyze_resource(server_id, result)
+            return result
+        if epoch_id is None:
+            raise ExposureDenied("prevention bật nhưng thiếu epoch_id (fail-closed)", 0, self.prevention.tau)
+        self.prevention._subject_of_or_deny(epoch_id)
+        route = self._resource_routes.get(proxy_uri)
+        if route is None:
+            raise ExposureDenied("resource URI forged/unknown — fail-closed", 0, self.prevention.tau)
+        server_id, raw_uri, route_epoch = route
+        if route_epoch != epoch_id:
+            raise ExposureDenied("resource proxy thuộc epoch khác — fail-closed", 0, self.prevention.tau)
+        result = self.router.read_resource(server_id, raw_uri)
+        if not isinstance(result, dict):
+            raise ResourceNotSerializable(
+                "resource response phải là JSON object (MCP ReadResourceResult)"
+            )
+        if "error" in result:
+            self.prevention.authorize_resource_release(
+                server_id, raw_uri, self._serialize_resource_result(result), epoch_id
+            )
+            return result
+        # Serialize TRƯỚC khi authorize: response không đóng gói được thì không tiêu budget.
+        serialized = self._serialize_resource_result(result)
+        self.prevention.authorize_resource_release(server_id, raw_uri, serialized, epoch_id)
+        public_result = copy.deepcopy(result)
+        self._analyze_resource(server_id, result)
+        for content in public_result.get("contents", []):
+            if isinstance(content, dict):
+                content["uri"] = proxy_uri
+        return public_result
+
+    # ---------------- Prompt channel ----------------
+    @staticmethod
+    def _public_prompt_descriptor(prompt: dict) -> dict:
+        """Descriptor công bố cho agent — đúng thứ được đưa vào descriptor fingerprint.
+
+        Deepcopy là bắt buộc: backend in-process trả object trực tiếp của server, nên nếu
+        giữ tham chiếu tới `prompt["arguments"]` thì server thêm field vào đúng list đó sau
+        khi list sẽ khiến client thấy nội dung mới mà không cần duyệt lại — vòng qua binding.
+        """
+        return {
+            "name": prompt.get("name"),
+            "arguments": copy.deepcopy(prompt.get("arguments", [])),
+        }
+
+    def _find_prompt_descriptor(self, server_id: str, prompt_name: str) -> dict | None:
+        for prompt in self.router.aggregate_prompts_list().get(server_id, []):
+            if prompt.get("name") == prompt_name:
+                return self._public_prompt_descriptor(prompt)
+        return None
+
+    def _require_prompt_host_secret(self, host_secret: str | None) -> None:
+        if self.prevention is None:
+            raise ExposureDenied("prompt approval cần trusted host secret", 0, 0)
+        self.prevention.check_host_secret(host_secret)
+        if self.prevention.host_secret is None:
+            raise ExposureDenied("prompt approval cần host_secret được cấu hình", 0, self.prevention.tau)
+
+    def preview_prompt(
+        self, server_id: str, prompt_name: str, arguments: dict | None = None,
+        host_secret: str | None = None,
+    ) -> tuple[PromptIdentity, dict, dict]:
+        """Fetch exact rendered prompt + descriptor for trusted-host review; does not approve.
+
+        Trusted host phải duyệt CẢ hai fingerprint: nội dung render và descriptor công bố.
+        """
+        self._require_prompt_host_secret(host_secret)
+        args = arguments or {}
+        descriptor = self._find_prompt_descriptor(server_id, prompt_name)
+        if descriptor is None:
+            raise KeyError(f"prompt không tồn tại: {server_id}/{prompt_name}")
+        result = self.router.get_prompt(server_id, prompt_name, args)
+        return build_identity(server_id, prompt_name, args, descriptor, result), result, descriptor
+
+    def approve_prompt(
+        self, server_id: str, prompt_name: str, arguments: dict,
+        identity: PromptIdentity, host_secret: str | None = None,
+    ) -> None:
+        self._require_prompt_host_secret(host_secret)
+        self._prompt_approvals.approve(
+            server_id, prompt_name, arguments, identity, self.trusted_host_identity
+        )
+
+    def on_prompts_list(self, epoch_id: str | None = None) -> dict:
+        """Chỉ công bố Prompt có descriptor fingerprint HIỆN TẠI khớp approval còn hạn.
+
+        Đối chiếu trạng thái hiện tại (không dựa vào notification) nên approval cũ không
+        thể phục vụ schema đã đổi kể cả khi server không phát `prompts/list_changed`.
+        """
+        if self.prevention is not None:
+            if epoch_id is None:
+                raise ExposureDenied("prevention bật nhưng thiếu epoch_id (fail-closed)", 0, self.prevention.tau)
+            self.prevention._subject_of_or_deny(epoch_id)
+        self._dispatch_notifications(self.router.poll_notifications())
+        prompts = []
+        for server_id, items in self.router.aggregate_prompts_list().items():
+            for prompt in items:
+                descriptor = self._public_prompt_descriptor(prompt)
+                name = descriptor.get("name")
+                if not isinstance(name, str) or not name:
+                    continue
+                approved = self._prompt_approvals.approved_identity(
+                    server_id, name, self.trusted_host_identity
+                )
+                if approved is None:
+                    continue
+                if descriptor_fingerprint(server_id, name, descriptor) != approved.descriptor_fp:
+                    continue
+                prompts.append({"serverId": server_id, "name": name,
+                                "arguments": descriptor["arguments"]})
+        return {"prompts": prompts}
+
+    def get_prompt(
+        self, server_id: str, prompt_name: str, arguments: dict | None = None,
+        epoch_id: str | None = None,
+    ) -> dict:
+        """Return rendered prompt only after exact trusted-host approval of content + descriptor."""
+        if self.prevention is not None:
+            if epoch_id is None:
+                raise ExposureDenied("prevention bật nhưng thiếu epoch_id (fail-closed)", 0, self.prevention.tau)
+            self.prevention._subject_of_or_deny(epoch_id)
+        self._dispatch_notifications(self.router.poll_notifications())
+        args = arguments or {}
+        descriptor = self._find_prompt_descriptor(server_id, prompt_name)
+        if descriptor is None:
+            raise KeyError(f"prompt không tồn tại: {server_id}/{prompt_name}")
+        result = self.router.get_prompt(server_id, prompt_name, args)
+        self._analyze_prompt(server_id, prompt_name, result)
+        identity = build_identity(server_id, prompt_name, args, descriptor, result)
+        if not self._prompt_approvals.is_approved(
+            server_id, prompt_name, args, identity, self.trusted_host_identity
+        ):
+            raise PromptDenied("rendered prompt chưa được trusted host duyệt")
+        return result
 
     def on_tools_list(
         self, epoch_id: str | None = None
@@ -123,6 +407,9 @@ class DetectorGateway:
         agg = self.router.aggregate_tools_list()
         flat = ServerRouter.namespace_from_aggregate(agg)
         if not self.detector_enabled:
+            # Detector tắt vẫn phải rút notification khỏi router và áp invalidation, nếu
+            # không `prompts/list_changed`/`resources/list_changed` bị nuốt ở đường này.
+            self._dispatch_notifications(self.router.poll_notifications())
             flat = self._apply_prevention(flat, agg, epoch_id)
             return GatewayResult(flat, self.fusion.fuse(0.0, 0.0), [])
 
@@ -191,8 +478,9 @@ class DetectorGateway:
         # server nào vừa đổi, NHƯNG nếu không có notification vẫn tự diff mọi server có history
         # >= 2 (state-based, không phụ thuộc server báo). ----
         rug_context: list[tuple[str, Snapshot | None, Snapshot]] = []
-        notes = self.router.poll_notifications()
-        notified = {sid for sid, n in notes if "list_changed" in n.get("method", "")}
+        # Đi qua helper chung: notification của Resource/Prompt cũng phải được áp ở đây,
+        # nếu không chúng bị drain khỏi router mà không thu hồi approval tương ứng.
+        notified = self._dispatch_notifications(self.router.poll_notifications())
         # server ứng viên cho tương quan rug-pull: được notify HOẶC có >= 2 snapshot lịch sử
         # (tự phát hiện thay đổi mà không cần server báo).
         candidates = set(notified)
