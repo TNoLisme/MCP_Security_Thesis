@@ -6,6 +6,7 @@ into a separate task sink; only the evaluator knows the expected values.
 """
 from __future__ import annotations
 
+from copy import deepcopy
 from dataclasses import dataclass, replace
 from hashlib import sha256
 from statistics import harmonic_mean
@@ -54,7 +55,7 @@ class _TaskServer(BaseMCPServer):
 
     def call_tool(self, name, args):
         if name == "commit":
-            self.submitted = args["values"]
+            self.submitted = deepcopy(args["values"])
             return self.text_result("saved")
         index = int(name.removeprefix("source_"))
         return self.text_result(self.values[index])
