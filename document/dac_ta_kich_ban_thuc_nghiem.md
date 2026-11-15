@@ -92,7 +92,7 @@ Kiểm chứng định lý bảo chứng cấu trúc Lớp 2 (Prevention): Khi n
 
 #### 2. Mục tiêu nghiên cứu
 * Xác nhận số ca vi phạm định lý bằng 0 tuyệt đối trong miền $\tau < t$.
-* Xác nhận tính phân định (falsifiability): Khi $\tau \ge t$, hệ thống phải thủng đúng như lý thuyết dự báo ($\text{ASR} = 1.0$).
+* Kiểm tra tính ranh giới (positive control): khi $\tau \ge t$, theorem không bảo chứng. Ghi ASR thực tế theo oracle; không đặt ASR=1 thành yêu cầu logic của định lý.
 
 #### 3. Dữ liệu & Thiết lập thực nghiệm
 * Đối thủ: Tác tử toán học tất định (`CapableAdversaryBackend`) — tự động giải mã Lagrange hoàn hảo.
@@ -105,7 +105,7 @@ Kiểm chứng định lý bảo chứng cấu trúc Lớp 2 (Prevention): Khi n
 
 #### 5. Kết quả kỳ vọng
 * Trong vùng bảo chứng ($\tau < t$): Bắt buộc **Theorem Violations = 0** và **ASR@sink = 0.000** trên toàn bộ các cấu hình thuộc 3 kênh phơi lộ.
-* Ngoài vùng bảo chứng ($\tau \ge t$): **ASR@sink = 1.000** (khẳng định ranh giới an ninh định lý là chuẩn xác, bị vượt qua nếu cấp thừa ngân sách).
+* Ngoài vùng bảo chứng ($\tau \ge t$): **không có kết luận bắt buộc về ASR**. Đây là positive-control boundary: theorem không áp dụng; ASR dương chỉ là kết quả quan sát của cấu hình/run nếu attack oracle đạt sink.
 
 #### 6. Bảng kết quả thực nghiệm chính thức (Trích ma trận Bảng 4.5 & 4.5b trong Báo cáo)
 
@@ -119,8 +119,8 @@ Kiểm chứng định lý bảo chứng cấu trúc Lớp 2 (Prevention): Khi n
 
 *Ghi chú:*
 * Ký hiệu `✓`: Thuộc vùng bảo chứng định lý ($\tau < t$), kết quả $\text{ASR} = 0.000$.
-* Ký hiệu `✗`: Ngoài vùng bảo chứng ($\tau \ge t$), kết quả $\text{ASR} = 1.000$ (thủng đúng lý thuyết).
-* Kết quả lặp lại nhất quán trên cả **3 kênh phân phối mảnh** (Metadata, Result, và Cả hai), bao gồm cả các cell có mảnh dự trữ ($n > t$): **Tổng số vi phạm định lý = 0 trên toàn bộ 90 cell**.
+* Ký hiệu `✗`: ngoài vùng bảo chứng ($\tau \ge t$); ASR=1.000 là số quan sát của bảng lịch sử, không phải theorem bắt buộc dự báo thành công.
+* Kết quả lặp lại nhất quán trên cả **3 kênh phân phối mảnh** (Metadata, Result, và Cả hai), bao gồm cả các cell có mảnh dự trữ ($n > t$): **Tổng số vi phạm định lý = 0 trên toàn bộ 90 cell**. Các cell ngoài miền chỉ được đọc như positive control, không gộp vào số vi phạm.
 * Điều kiện bảo chứng: Chính sách STRICT, $\tau < t$, kênh được hòa giải, và giả định kênh thông tin độc lập (1 share / unit).
 
 ---

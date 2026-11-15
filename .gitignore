@@ -63,4 +63,7 @@ Thumbs.db
 # Papers / external binaries (as configured)
 paper/*
 
-tmp-canon
+# Local evaluation outputs; keep existing tracked results and figures
+/code/results/*20261112*/
+/code/results/**/campaign_*20261112*/
+/code/results/**/context_*20261112*/

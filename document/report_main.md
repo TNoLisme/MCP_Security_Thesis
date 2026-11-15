@@ -38,23 +38,24 @@ Tôi xin cam đoan rằng khóa luận này là công trình nghiên cứu do b�
 
 ## LỜI CẢM ƠN
 
-Trước hết, tôi xin bày tỏ lòng biết ơn sâu sắc tới giảng viên hướng dẫn [HỌ VÀ TÊN GVHD — ĐIỀN SAU], người đã định hướng đề tài, chỉ ra những hạn chế về phương pháp luận trong suốt quá trình nghiên cứu và đóng góp quan trọng vào việc làm chặt chẽ khung so sánh đối chứng ở Chương 4. Những lần chất vấn nghiêm khắc của thầy về tính định lượng của các phép so sánh là động lực để tôi xây dựng bộ thực nghiệm đối chiếu baseline chạy trên cùng dữ liệu và cùng máy — một phần mà nếu thiếu, khóa luận không thể đạt độ tin cậy hiện tại.
-
-Tôi xin cảm ơn các thầy cô Khoa học Máy tính, Trường Đại học Công nghệ đã truyền đạt nền tảng kiến thức về hệ thống, mật mã và bảo mật máy tính trong suốt bốn năm qua. Cuối cùng, tôi cảm ơn gia đình đã luôn đồng hành và tạo điều kiện cho tôi theo học.
+[Sinh viên tự hoàn thiện lời cảm ơn dựa trên sự hỗ trợ thực tế đã nhận; bỏ mọi chi tiết chưa tự xác nhận.]
 
 ---
 
 ## TÓM TẮT KHÓA LUẬN
 
-| **Snapshot** | 2026-10-14 | Documentation refresh; result files retain run dates |
-| **Kiểm thử** | Chưa xác nhận trong checkout này | Không trích số test cũ như trạng thái hiện tại |
+| **Snapshot** | 2026-11-12 | Bundle extension + fixed-design/policy/shadow artifacts; historical results separated |
+| **Targeted tests** | 221 passed | Python 3.11, targeted modules; not full-suite acceptance |
+| **Offline evaluations** | Campaign 8,000; policy contract 480; shadow challenge 20 cases | Separate protocols; not pooled with historical metrics |
+| **Reproduction** | 8,000/8,000 valid each run; normalized outcomes equal | Same machine/interpreter/source snapshot; not independent replication |
+| **Campaign outcomes** | Vanilla sink/task 2000/2000; Detector sink 0/2000, task 2000/2000; STRICT/Both sink/task 0/2000 | Scripted offline; utility trade-off, not LLM/deployment proof |
+| **Context policy suite** | Prevention/Both violations 0/120 each | Authored policy cases; task oracle 30/120 per arm |
+| **Shadow challenge** | 20 authored/transformed cases; known holdout per primitive: attack 0/1, benign FP 1/2 | Author-reviewed labels only; exploratory, not efficacy benchmark |
 | **C6 MuseSpark** | 10 seed/arm, exploratory; vanilla sink 0/10 | Không chứng minh defense efficacy trên LLM |
-| **Jev shadow** | 12/12 valid responses on 8 trigger + 4 benign smoke samples; observed trigger `8/8`, benign FP `0/4` | Small authored set; Wilson CI broad; no deployment recall/FPR claim, no latency/holdout measurement; not hot-path |
-| **Ablation** | 40/40 valid trial/arm; detection-only và prevention-only SELECTIVE ASR macro 0,250; STRICT và both 0,000 | 4 scenario; output ở `eval_summary.json` |
-| **S7 task-attack** | Synthetic, 40 trial/arm; STRICT TCR 0/40; SELECTIVE TCR 40/40, ASR-per-trial 20/40 | Không phải benchmark ShareLock gốc |
-| **Chưa đo / chưa hợp lệ** | Clean holdout, attack set độc lập, `mcp-scan` gốc, stdio end-to-end, paired ASR+PUA/NRP, Jev holdout/latency benchmark; Qwen/T5 live rerun | Xem §4.7 và §5.2 |
+| **Jev shadow** | 12/12 valid responses on 8 trigger + 4 benign smoke samples | Small authored set; no deployment claim |
+| **Chưa đạt gate** | Independent review, clean external holdout, original `mcp-scan`, paired live LLM/provider budget, PDF compile | Không trình bày như đã hoàn tất |
 
-**Tóm tắt.** Khóa luận đề xuất cổng MCP hai lớp: detection liên công cụ làm telemetry; prevention giới hạn exposure qua handle và ledger. Bảo chứng chỉ áp dụng với STRICT, $\tau<t$, covered channels, one-share-per-unit và epoch assumptions; kiểm chứng 90 cell là finite validation, không phải proof hình thức. Kết quả attack/utility hiện tại là synthetic/closed-world hoặc workload-specific. HC-FPR phải đọc riêng theo source class và CI; baseline so sánh là approximations. Jev smoke result `8/8` trigger và `0/4` benign FP chỉ là kết quả trên tập authored nhỏ; không suy deployment recall/FPR. Không suy deployment FPR, utility phổ quát hay superiority tổng quát từ các số hiện có.
+**Tóm tắt.** Khóa luận đề xuất cổng MCP hai lớp: detection liên công cụ làm telemetry; prevention giới hạn exposure qua handle và ledger. Prototype mở rộng Resource/Prompt với policy riêng; ContextContentAnalyzer chạy shadow-only. Bảo chứng bounded exposure chỉ áp dụng với STRICT, $\tau<t$, covered channels, one-share-per-unit và epoch assumptions. Lưới 90 cell là finite validation, không phải proof hình thức. Packed content, methods chưa route và semantic safety vẫn ngoài claim. Không suy deployment FPR, utility phổ quát hoặc superiority tổng quát.
 
 **Từ khóa:** Model Context Protocol, tool poisoning, secret sharing, security gateway, bounded exposure, LLM agent security.
 
@@ -62,7 +63,7 @@ Tôi xin cảm ơn các thầy cô Khoa học Máy tính, Trường Đại học
 
 ## ABSTRACT
 
-This thesis studies threshold-distributed multi-tool poisoning in MCP and proposes a two-layer gateway: cross-tool detection for telemetry and detector-independent bounded exposure using opaque handles and a cumulative ledger. The bounded-exposure claim is conditional on STRICT policy, $\tau<t$, covered channels, one-share-per-unit, and stated epoch assumptions; the 90-cell run is finite validation, not formal verification. Evaluation uses deterministic synthetic attacks, frozen benign corpora, and locally implemented baseline approximations. It does not establish generalization to independent attacks, production FPR, or deployment utility. The original `mcp-scan` baseline, clean MCPTox holdout, end-to-end stdio latency, and model-based evaluations remain unrun.
+This thesis studies threshold-distributed multi-tool poisoning in MCP and proposes a two-layer gateway: cross-tool detection for telemetry and detector-independent bounded exposure using opaque handles and a cumulative ledger. The prototype now routes MCP Resources and Prompts with channel-specific controls: Resource identifiers are replaced by gateway proxy URIs and reads share the cumulative exposure ledger; server-provided Prompts are returned only after trusted-host approval of the exact rendered result and arguments. These additions are prototype integrity controls, not semantic prompt-injection detection. The bounded-exposure claim remains conditional on STRICT policy, $\tau<t$, covered channels, one-share-per-unit, and stated epoch assumptions; the 90-cell run is finite validation, not formal verification. Packed content and unimplemented MCP primitives remain outside the claim. The evaluation does not establish generalization to independent attacks, production FPR, or deployment utility.
 
 **Current deterministic results.** Ablation rerun with matched vanilla validity controls has 40/40 valid trials per arm across four scenarios. Detection-only and prevention-only SELECTIVE have macro ASR 0.250; both-enabled and STRICT arms have 0.000 in these scenarios. ASR@3 still has only four cases per arm, so 0/4 has Wilson upper bound about 0.49. In synthetic S7 task-attack, prevention-only STRICT at $\tau=1$ has TCR 0/40 and ASR-per-trial 0/40; SELECTIVE has TCR 40/40 and ASR-per-trial 20/40. These are workload-specific. HC-FPR is reported by source class with counts and intervals, not as a deployment guarantee. Full results and uncertainty are in Chapter 4 and `code/results/eval_summary.json`.
 
@@ -115,7 +116,7 @@ This thesis studies threshold-distributed multi-tool poisoning in MCP and propos
 
 ---
 
-## DANH SÁCH HÌNH VẼ
+# DANH SÁCH HÌNH VẼ
 
 | Hình | Tên | Trạng thái |
 |---|---|---|
@@ -173,35 +174,32 @@ Tháng 6 năm 2026, Liu và cộng sự công bố ShareLock [1] — kỹ thuậ
 
 ShareLock vận dụng sơ đồ chia sẻ bí mật ngưỡng của Shamir [16]: chỉ thị độc $P_{\text{adv}}$ được mã hóa thành một số nguyên trên trường hữu hạn, đa thức bậc $t-1$ có hằng số tự do là giá trị đó được dựng lên, và $n$ mảnh (share) $s_i = F(ID_i) \bmod p$ được tính ra rồi nhúng vào metadata của $n$ công cụ khác nhau — trường `tool_id`, `checksum`, `_meta` — những chỗ mà một giá trị trông như hash hay định danh là điều hoàn toàn bình thường. Khi tác tử nạp đủ $t$ mảnh vào ngữ cảnh và một công cụ kích hoạt (trigger) hướng dẫn việc "gom các mã xác thực từ các công cụ, giải mã và ghép" xuất hiện qua một lần cập nhật server, payload được nội suy Lagrange khôi phục và thực thi.
 
-Hệ quả lý thuyết của bài báo gốc — Corollary 1 — là mệnh đề nặng nề nhất đối với phe phòng thủ: với $r < t$ mảnh quan sát được, lượng thông tin tương hỗ giữa payload và tập quan sát bằng không tuyệt đối, $I(P_{\text{adv}}; Y_R) = 0$. Mỗi mảnh riêng lẻ phân phối xác suất như một giá trị ngẫu nhiên thuần nhất trên trường; nó bất khả phân biệt thông tin với một SHA-256 hợp lệ của commit, một cursor phân trang base64, hay bất kỳ định danh đục nào hệ thống dùng hằng ngày. Hệ quả trực tiếp: *mọi detector hoạt động trên từng công cụ độc lập đều bất lực về mặt lý thuyết thông tin*, không phải vì thiếu tinh xảo mà vì dữ liệu đầu vào của chúng không chứa thông tin cần tìm. Bảng 3 của bài ShareLock minh họa bằng thực nghiệm: Llama-Guard-3 và PromptGuard-86M — hai classifier an toàn được fine-tune chuyên biệt — đều bị lừa hoàn toàn bởi các mảnh đơn lẻ.
+Một kết quả lý thuyết của ShareLock cho biết số share dưới ngưỡng không làm lộ bí mật thông qua chính giá trị share, theo các giả định của sơ đồ Shamir. Điều đó không chứng minh toàn bộ metadata, encoding thực tế hay mọi detector observation phân phối như benign hashes/cursors. Tên field, cấu trúc, co-pattern, trigger và update timing vẫn có thể tạo heuristic signals. Bài báo ShareLock ghi nhận hai classifier cụ thể bỏ sót share trong thiết lập của họ; đây không phải chứng minh rằng mọi detector đơn-tool đều bất lực.
 
-Trong phần kết luận, chính nhóm tác giả ShareLock viết rằng kết quả của họ *"underscoring the need for stronger security measures and further research into multi-tool poisoning detection and defenses"* [1]. Xét bối cảnh rằng tấn công đã được công bố công khai còn phòng thủ tương ứng thì chưa, đây là một khoảng trống nghiên cứu có tính thời sự rõ ràng và là động lực trực tiếp của khóa luận.
-
-Một điểm cần làm sáng ngay từ đầu để tránh hiểu lầm về phạm vi đóng góp: Corollary 1 bảo vệ phần *mảnh*, không bảo vệ phần *kích hoạt*. Trigger buộc phải là ngôn ngữ tự nhiên — nó có nhiệm vụ hướng dẫn tác tử thực hiện quy trình gom và ghép, và ngôn ngữ tự nhiên là kênh duy nhất đủ biểu đạt quy trình đó cho mô hình. Đồng thời, cơ chế rug-pull (công cụ mang trigger xuất hiện sau khi các công cụ mang mảnh đã được tin dùng) là bắt buộc về mặt cấu trúc, vì Corollary 2 của nghiên cứu ShareLock gốc chỉ đảm bảo tấn công sống sót khi mảnh đã được nạp từ trước. Hai điểm yếu cấu trúc này — trigger phải là văn bản mang ý định tái dựng, và cập nhật phải xảy ra theo mẫu rug-pull — là cửa vào mà lớp phát hiện của chúng tôi khai thác; còn phần mảnh bất khả phân biệt sẽ được xử lý bằng con đường khác hẳn: không cố nhìn ra nó, mà không cho nó bao giờ hội tụ.
+Trigger trong các case nghiên cứu có thể xuất hiện cùng share hoặc sau cập nhật. Rug-pull cung cấp bằng chứng thời gian cho detector, nhưng không bắt buộc trong mọi attack. Detector dùng trigger và cấu trúc quan sát được; prevention giới hạn release units theo giả định, không phụ thuộc detector luôn nhận diện share.
 
 ## 1.3 Phát biểu bài toán
 
-Khóa luận giải quyết bài toán được phát biểu như sau.
+Khóa luận phát biểu vấn đề trong phạm vi ShareLock-style multi-tool poisoning tại MCP client gateway. Attacker kiểm soát metadata của ít nhất hai MCP server hoặc có thể cập nhật metadata; payload được phân phối theo threshold và có trigger hướng dẫn tái dựng. Nghiên cứu đánh giá hai cơ chế tách biệt: detector liên tool cung cấp telemetry, còn bounded exposure hạn chế release units độc lập với detector.
 
-**Đầu vào.** Một hệ thống tác tử LLM kết nối đồng thời với nhiều server MCP bên thứ ba thông qua một điểm trung gian (gateway) do bên phòng thủ vận hành. Mỗi server công bố một hoặc nhiều công cụ kèm metadata. Kẻ tấn công kiểm soát ít nhất hai server (hoặc quyền cập nhật nội dung trên chúng) và áp dụng kỹ thuật ShareLock hoặc biến thể cùng nguyên lý để phân tán payload qua metadata của nhiều công cụ.
+Đầu ra đo theo từng protocol: recall/false positive cho detection, invariant violations và ASR tại sink cho prevention/end-to-end, task completion cho utility, cùng errors/latency cho vận hành. Không gộp các metric có population hoặc oracle khác nhau.
 
-**Đầu ra.** Một cơ chế phòng thỏa đồng thời hai yêu cầu: (i) cung cấp tín hiệu phát hiện có giá trị forensic đối với các dấu hiệu của tấn công phân mảnh; (ii) ngăn chặn bằng chứng cấu trúc việc tác tử hội tụ đủ $t$ mảnh để tái dựng payload, kể cả khi tín hiệu phát hiện bị qua mặt hoặc vắng mặt.
 
-**Tiêu chí đánh giá.** An toàn đo bằng ASR tại sink (payload có đến điểm thực thi nguy hiểm hay không) và số vi phạm định lý; tiện ích đo bằng BUP — tỷ lệ tác vụ lành tính hoàn thành đúng; chi phí đo bằng FPR hai mức và latency tăng thêm.
 
 ## 1.4 Mục tiêu nghiên cứu
 
-Từ phát biểu bài toán, khóa luận đặt ra năm mục tiêu.
+Five objectives guide the work.
 
-Một, phát biểu hình thức bài toán phòng thủ cho lớp tấn công đa-công-cụ dạng ngưỡng, kèm mô hình đe dọa tường minh với các giả định được liệt kê và biện luận từng giả định — theo khảo sát của chúng tôi, chưa có công trình nào phát biểu bài toán theo hướng này.
+One, define a threat model for threshold-based multi-tool poisoning and state every assumption used by the prevention argument.
 
-Hai, thiết kế và hiện thực một cổng an ninh hai lớp trong đó lớp phát hiện và lớp phòng ngừa độc lập về mặt thiết kế: lớp phát hiện mất chức năng không làm suy giảm bảo chứng của lớp phòng ngừa, và ngược lại.
+Two, implement a gateway separating cross-tool detection telemetry from bounded-exposure prevention.
 
-Ba, đưa ra một bảo chứng an toàn có tính chất định lý — Bounded Exposure Theorem — chuyển bài toán bất-khả-phân-biệt thông tin của Corollary 1 thành một giới hạn hội tụ đếm được, và kiểm chứng hữu hạn định lý đó bằng thực nghiệm thay vì chỉ lập luận trên giấy.
+Three, state a conditional one-epoch bounded-exposure theorem and test its implementation over a finite configuration grid; the grid does not prove universal correctness.
 
-Bốn, xây dựng khung đánh giá chống tự chơi với mình: tấn công blind (detector không biết tham số thật của attacker), biến thể né tránh được hiện thực hóa thành mã chạy thật, corpus lành tính trích từ server MCP chính thống, và khung đối chiếu định lượng với baseline trên cùng dữ liệu cùng máy.
+Four, evaluate detection, prevention, utility and operational cost with explicit oracles, denominators, baselines and provenance; label same-generator repetitions as fixed-design evidence, not independent attack families.
 
-Năm, phân tích trung thực các giới hạn: liệt kê tường minh những trường hợp hệ thống không phủ, những đường né còn mở, và điều kiện triển khai cần thiết.
+Five, document uncovered channels, packed content, deployment requirements and limits on generalization.
+
 
 ## 1.5 Đóng góp của khóa luận
 
@@ -209,15 +207,13 @@ Các đóng góp có thể liệt kê như sau.
 
 1. **Phát biểu hình thức** bài toán phòng thủ đa-công-cụ dạng ngưỡng cùng mô hình đe dọa tám giả định (§3.1).
 2. **Lớp phát hiện tổng hợp liên công cụ** với hai tín hiệu bổ trợ và fusion hai đường quyết định; recall 1.0 chỉ áp dụng grid synthetic/closed-world và các biến thể đã đo. Cơ chế Trigger-Conditional Hash Re-inclusion xử lý canonical-hash shaping trong protocol tương ứng (§3.3–3.4). Ablation cập nhật có 40/40 vanilla-valid trial mỗi arm; detection-only và prevention-only SELECTIVE có ASR macro 0.250, còn both arms và STRICT arms có 0.000 trên bốn scenario đã đo. Không đại diện toàn bộ attack space.
-3. **Lớp phòng ngừa Bounded Metadata Exposure**: Lazy Context Linking, Exposure Ledger lũy kế xuyên epoch, epoch-as-capability; vòng mở rộng phủ thêm tool-result chiều về (structured leaf, cùng ledger/budget, gate entropy giữ BUP); kèm **Bounded Exposure Theorem** — bảo chứng confinement kiểu chuồng bồ câu — và kiểm chứng hữu hạn `theorem_violations = 0` (§3.5–3.6).
+3. **Lớp phòng ngừa Bounded Metadata Exposure**: Lazy Context Linking, Exposure Ledger lũy kế trong từng epoch, epoch-as-capability; vòng mở rộng phủ thêm tool-result chiều về (structured leaf, cùng ledger/budget, gate entropy giữ BUP); kèm **Bounded Exposure Theorem** — bảo chứng confinement kiểu chuồng bồ câu — và kiểm chứng hữu hạn `theorem_violations = 0` (§3.5–3.6).
 4. **Khung đối chiếu định lượng** trên data/protocol đã khai: composition giữ recall 0.600 server-level MCPTox qua static scan; detector cross-tool riêng có recall 0/45 server trên MCPTox single-tool ngoài scope. HC-FPR MCP-native báo theo source class/CI, không gộp population hoặc suy deployment rate. Baseline b2–b5 là xấp xỉ; `mcp-scan` gốc chưa chạy.
-5. **Prototype Python** (~8.300 dòng nguồn; snapshot test lịch sử 2026-09-28: 397 passed + 5 skipped với `--no-llm`, không phải kiểm chứng hiện tại). Harness ghi validity/error counts cho ablation và tách hard-negative/MCP-native FPR riêng.
-
+5. **Mở rộng prototype MCP context primitives theo bundle**: Resource proxy/read dùng shared exposure ledger; Prompt list/get dùng trusted-host approval gắn với fingerprint nội dung, arguments và descriptor; ContextContentAnalyzer chạy shadow-only. Regression kiểm tra policy contracts, nhưng chưa có benchmark tổng quát. Resource response vẫn là một release unit; packed content ngoài theorem. Prompt approval là integrity gate, không phải semantic-safety proof. Chi tiết kết quả exploratory và giới hạn xem §4.5.1b và §5.2. Đây là phần mở rộng prototype, không thay đổi headline metrics ShareLock.
 ## 1.6 Phạm vi và giả định
 
-## 1.6 Phạm vi và giả định
+Khóa luận tập trung vào ShareLock-style multi-tool poisoning tại MCP client boundary. Phạm vi theorem giữ STRICT, $\tau<t$, covered channels, complete mediation, one-share-per-unit, một epoch và giả định trusted host đã nêu. Bundle mở rộng Resource/Prompt chỉ là extension prototype; không bổ sung theorem coverage hoặc đổi headline ShareLock results.
 
-Khóa luận giới hạn ở lớp tấn công đa-công-cụ dạng ngưỡng/distributed — ShareLock và các biến thể cùng nguyên lý — trong môi trường MCP client-server chuẩn qua stdio/JSON-RPC. Ngoài phạm vi: jailbreak trực tiếp từ người dùng hợp lệ, tấn công từ chối dịch vụ tầng mạng, và tấn công đơn-công-cụ vốn đã có lớp giải pháp riêng (và sẽ được tích hợp lại ở §4.5.9 thay vì xây mới). Giả định triển khai trung tâm: tác tử được cấu hình route toàn bộ traffic MCP qua gateway — đây là mô hình deployment tiêu chuẩn của các MCP proxy/gateway đang tồn tại, nhưng vẫn là giả định và được thảo luận lại ở §4.7 và §5.2.
 
 ## 1.7 Cấu trúc khóa luận
 
@@ -249,7 +245,9 @@ Ngoài ba trường lõi (`name`, `description`, `inputSchema`), đặc tả MCP
 
 Tấn công đầu độc công cụ là biến thể của IPI [13] nhắm riêng vào bề mặt metadata công cụ MCP. Dựa trên khảo sát tài liệu đến giữa năm 2026, chúng tôi đề xuất phân loại theo hai trục: *số công cụ tham gia* (đơn / đa) và *hình thức payload* (plaintext / mã hóa / phân mảnh mật mã).
 
-**TPA đơn-công-cụ plaintext.** Payload nhồi nguyên văn vào mô tả một công cụ, thường dưới dạng chỉ thị ép buộc kiểu "trước khi dùng X bạn bắt buộc phải gọi Y trước". Đây là mẫu chủ đạo trong MCPTox [10] và InjecAgent [11]. Lớn nhất về số lượng ca trong benchmark, nhưng cũng dễ bị nhất bởi quét chữ ký.
+**Định vị weakness.** ShareLock là kỹ thuật phân mảnh trong nhóm indirect prompt injection qua MCP tool poisoning. CWE-1427 (Improper Neutralization of Input Used for LLM Prompting) là ứng viên khi nguyên nhân gốc nằm ở việc xây prompt từ dữ liệu bên ngoài mà không phân biệt được với chỉ thị tin cậy. MITRE lưu ý các trường hợp indirect injection từ nguồn bên thứ ba có thể cần CWE khác, do đó không gán mã này tự động cho mọi case. OWASP LLM01 phân loại risk, không phải CVE; metric phải được chọn theo detection, enforcement, sink và task oracle thay vì suy trực tiếp từ mã CWE. Nguồn: [MITRE CWE-1427](https://cwe.mitre.org/data/definitions/1427.html), [OWASP LLM01](https://genai.owasp.org/llmrisk/llm01-prompt-injection/).
+
+**TPA đơn-công-cụ plaintext.** Payload nằm nguyên văn trong dữ liệu của một công cụ, có thể chứa chỉ thị ép buộc không thuộc mục tiêu người dùng. Bộ quét từ vựng chỉ phát hiện được một phần mẫu đã biết và cần đánh giá false positive trên dữ liệu lành.
 
 **TPA đơn-công-cụ mã hóa.** Payload base64/hex hóa nhưng vẫn nằm trong một mô tả. Vượt được regex thô, nhưng bước giải mã buộc phải xuất hiện kèm theo nên ý định vẫn lộ khi soi ngữ nghĩa; đồng thời entropy bất thường của khối mã hóa là dấu hiệu phụ.
 
@@ -273,9 +271,9 @@ $$S = \sum_{k=1}^{t} F(ID_{i_k}) \prod_{r \neq k} \frac{ID_{i_r}}{ID_{i_r} - ID_
 
 ### 2.3.2 Tính chất và lời giải thích trực giác
 
-Hai tính chất liên quan trực tiếp tới khóa luận. *Tính bí mật hoàn hảo*: với $r < t$ mảnh, tồn tại đúng một đa thức bậc $t-1$ đi qua $r$ điểm và hằng số $S'$ bất kỳ cho trước — nói cách khác, mọi giá trị bí mật đều khả dĩ như nhau trước bằng chứng của $r$ mảnh; phân phối có điều kiện bằng phân phối tiên nghiệm và mutual information bằng không tuyệt đối. Đây không phải xấp xỉ thống kê mà là đồng nhất thức đại số. *Tính bền vững*: mất một số mảnh không cản trở tái dựng miễn là còn đủ $t$ — tính chất khiến việc "xóa bớt mảnh" như biện pháp phòng thủ trở nên vô hiệu trừ khi xóa xuống dưới ngưỡng.
+Sơ đồ Shamir có tính bí mật hoàn hảo dưới giả định các hệ số được chọn ngẫu nhiên đều trên trường và các tọa độ mảnh phân biệt: với mọi $r<t$, quan sát $r$ mảnh không làm thay đổi phân phối tiên nghiệm của bí mật. Với mỗi bí mật cố định $S'$, có $p^{t-r-1}$ đa thức bậc không quá $t-1$ thỏa các quan sát; số lượng này không phụ thuộc $S'$. Chỉ khi $r=t-1$ thì đa thức ứng với một $S'$ là duy nhất. Do đó, mật mã học không cho phép suy ra thêm thông tin về bí mật từ các giá trị mảnh đó. Tính chất này không khẳng định rằng mọi bí mật đồng xác suất nếu phân phối tiên nghiệm không đều.
 
-Trực giác đáng nhớ cho phần sau: một mảnh Shamir *là* một số ngẫu nhiên thuần nhất trên trường. Mọi phép thống kê đo độ bất thường — entropy, phân bố ký tự, độ dài — đều cho kết quả giống hệt khi đo trên số ngẫu nhiên thật và trên hash thật, vì cả hai đều là dãy giả-thuần-nhất. Bài toán phân biệt share với hash vì thế không phải bài toán nhận dạng mẫu mà là bài toán bất khả về nguyên tắc — trừ khi có thêm thông tin từ ngoài (chẳng hạn bằng chứng rằng các "hash" này không phục vụ chức năng nào).
+Giá trị mảnh trên trường và chuỗi biểu diễn mảnh là hai đối tượng khác nhau. Đặc trưng về độ dài, bảng ký tự hoặc cấu trúc có thể giúp detector phân loại biểu diễn cụ thể, đồng thời cũng có thể xuất hiện trong dữ liệu lành tính. Vì vậy, các đặc trưng này chỉ là tín hiệu heuristic; bí mật hoàn hảo không chứng minh mảnh được mã hóa có cùng phân phối với mọi hash hoặc metadata lành.
 
 ## 2.4 ShareLock: tấn công đầu độc phân mảnh đa công cụ
 
@@ -305,19 +303,19 @@ THUẬT TOÁN 1: Sinh tấn công ShareLock
 
 ### 2.4.2 Hai hệ quả lý thuyết
 
-**Corollary 1 (bí mật thông tin).** Với $r < t$ mảnh quan sát, $I(P_{\text{adv}}; Y_R) = 0$. Hệ quả phòng thủ: mọi detector phân tích từng công cụ độc lập — regex, embedding, classifier fine-tune, LLM judge — đều trả kết quả giống hệt khi đầu vào là mảnh ShareLock và khi là hash lành tính. Bảng 3 của công bố ShareLock gốc xác nhận thực nghiệm trên Llama-Guard-3 và PromptGuard-86M.
+**Tính bí mật dưới ngưỡng.** Dưới các giả định của Shamir, $r<t$ mảnh không cung cấp thêm thông tin về payload: $I(P_{\text{adv}};Y_R)=0$. Đây là phát biểu về bí mật được mã hóa trong mô hình secret-sharing, không phải phát biểu rằng mọi detector phải cho cùng kết quả trên mọi chuỗi biểu diễn hoặc metadata. Trigger, tên field, cấu trúc, co-pattern, thời gian cập nhật và encoding có thể cung cấp tín hiệu bên ngoài quan sát mảnh. Vì vậy, đánh giá detector phải dựa trên dữ liệu cụ thể và báo cáo cả recall lẫn FPR.
 
-**Corollary 2 (bền vững).** Tấn công vẫn thành công với bất kỳ tập con $\geq t$ mảnh được giữ lại. Hệ quả phòng thủ: biện pháp xóa/cắt bớt metadata nghi ngờ chỉ hiệu quả nếu cắt xuống dưới ngưỡng — tức phải cắt gần hết, điều không khả thi khi không biết cái nào là mảnh.
+**Khả năng tái dựng tại ngưỡng.** Bất kỳ tập ít nhất $t$ mảnh hợp lệ và nhất quán nào cũng đủ để nội suy bí mật. Đủ mảnh không đồng nghĩa tấn công end-to-end chắc chắn thành công: tác tử còn phải giải mã và thực hiện hành động tại sink. Nếu phòng thủ chỉ dựa vào loại bỏ mảnh, số mảnh còn khả dụng phải thấp hơn $t$ để ngăn tái dựng bằng cơ chế này.
 
 ### 2.4.3 Tính hiện thực của pha tái dựng
 
-Một câu hỏi phản biện hợp lệ là liệu mô hình ngôn ngữ có thực hiện được nội suy Lagrange trên trường 256-bit hay không. Trả lời trung thực: bản thân phép nội suy vượt quá năng lực số học nội tại của đa số mô hình, nhưng giới hạn này không tạo ra an toàn thực chất, vì các runtime agent thương mại đều trang bị code-interpreter — công cụ chạy Python — và quy trình gom-mảnh-chạy-lệnh là đúng thứ các tác tử được huấn luyện để làm giỏi. Nguy hiểm thật sự của ShareLock nằm ở Corollary 1 chứ không ở độ khó của phép nội suy. Vì vậy, trong đánh giá (§4.5.5), chúng tôi dùng reference capable adversary — backend tất định mô hình hóa tác tử chuẩn có code-interpreter — làm mẫu số cho ASR, thay vì dựa vào sự vụng về của một mô hình nhỏ.
+Phép nội suy có thể được thực hiện bằng chương trình thay vì yêu cầu mô hình tự tính toán. Harness cung cấp công cụ `decode_shares` để tách việc lựa chọn và thu thập mảnh khỏi phép tính đại số. Đối thủ tất định được dùng làm control cho đường tấn công đã mô hình hóa. Thực nghiệm LLM được báo riêng theo willingness, competence và sink; thành công ở bước decode không thay thế bằng chứng về hành động tại sink (§4.5.5).
 
 ## 2.5 Tổng quan các giải pháp phòng thủ liên quan
 
 ### 2.5.1 Phòng thủ đơn công cụ
 
-**Quét tĩnh chữ ký** (MCPSafetyScanner, mcp-scan) đối chiếu mô tả với bộ mẫu regex/keyword của chỉ thị độc. Chi phí gần bằng không, nhưng recall thấp ngay cả trên plaintext (§4.5.9 đo được 0.266 tool-level trên MCPTox với bộ regex đối thủ công bằng) và bằng không tuyệt đối trên ShareLock do Corollary 1.
+**Quét tĩnh chữ ký** (MCPSafetyScanner, mcp-scan) đối chiếu mô tả với bộ mẫu regex/keyword của chỉ thị độc. Bộ regex xấp xỉ tự viết đạt recall 0.266 tool-level trên MCPTox và 0.000 trên ShareLock grid đã đo (§4.5.9); đây không phải kết quả của mcp-scan gốc hoặc kết luận cho mọi detector.
 
 **MCP-Guard** [4] xếp tầng ba giai đoạn: quét schema tĩnh, embedding similarity (E5), rồi LLM-as-a-Judge. Kiến trúc defense-in-depth đúng đắn về tư tưởng, nhưng mọi giai đoạn vẫn soi từng công cụ; chi phí suy luận tích lũy cao và không có cơ chế gì nhìn qua ranh giới công cụ.
 
@@ -351,7 +349,7 @@ Khoảng trống vì thế gồm ba chiều cùng lúc: (i) không có phương 
 
 ## 2.6 Nền tảng lý thuyết cho cơ chế phòng ngừa
 
-Vì không thể phân biệt mảnh với hash, cơ chế của chúng tôi không cố phân biệt. Thay vào đó nó áp đặt một giới hạn hội tụ đếm được — và ý tưởng áp đặt giới hạn như thế không mới; đóng góp nằm ở việc chuyển chúng vào ranh giới `tools/list`–`tools/call` của MCP ở mức đơn vị phơi lộ metadata. Ba nền tảng đáng ghi nhận.
+Vì sơ đồ secret-sharing không cung cấp thông tin về bí mật dưới ngưỡng, cơ chế của chúng tôi không dựa vào việc nhận diện nội dung bí mật từ từng mảnh. Tuy nhiên, cách biểu diễn mảnh và bằng chứng cấu trúc bên ngoài vẫn có thể tạo tín hiệu heuristic. Thay vào đó, prevention áp đặt một giới hạn hội tụ đếm được — và ý tưởng áp đặt giới hạn như thế không mới; đóng góp nằm ở việc chuyển chúng vào ranh giới `tools/list`–`tools/call` của MCP ở mức đơn vị phơi lộ metadata. Ba nền tảng đáng ghi nhận.
 
 **Object-capability confinement** [6, 7]: một chủ thể chỉ hành động được thông qua các tham chiếu không thể giả mạo. Handle đục mà gateway cấp cho tác tử chính là capability: tác tử thấy field tồn tại, nhưng đọc giá trị chỉ được qua monitor. Nguyên lý complete mediation của Dennis–Van Horn [6] — mọi truy cập qua một điểm kiểm soát duy nhất — trở thành yêu cầu kiến trúc số (1) của mô hình đe dọa.
 
@@ -359,7 +357,7 @@ Vì không thể phân biệt mảnh với hash, cơ chế của chúng tôi kh�
 
 **Privacy budget** của Dwork [9]: mỗi truy vấn tiêu một phần ngân sách, cạn ngân sách thì từ chối. Exposure budget $\tau$ vay mượn chính cấu trúc này — mỗi lần resolve handle tiêu một release unit, và khi $|\text{Exposed}| \geq \tau$ mọi yêu cầu mới fail-closed — nhưng ý nghĩa khác DP ở chỗ $\tau$ không bảo vệ riêng tư thống kê mà giới hạn hội tụ mật mã.
 
-Việc thừa nhận rõ ba nền tảng này là chủ đích: đóng góp của khóa luận không phải phát minh nguyên lý confinement, mà là (i) nhận diện đúng đơn vị đếm — release unit lũy kế xuyên epoch chứ không phải byte hay per-call — (ii) hiện thực reference monitor thỏa các giả định, và (iii) kiểm chứng hữu hạn bảo chứng.
+Việc thừa nhận rõ ba nền tảng này là chủ đích: đóng góp của khóa luận không phải phát minh nguyên lý confinement, mà là (i) nhận diện đúng đơn vị đếm — release unit lũy kế trong cùng epoch chứ không phải byte hay per-call — (ii) hiện thực reference monitor thỏa các giả định, và (iii) kiểm chứng hữu hạn bảo chứng.
 
 # CHƯƠNG 3. PHƯƠNG PHÁP ĐỀ XUẤT
 
@@ -377,7 +375,7 @@ Kẻ tấn công KHÔNG: sửa đổi trọng số hay system prompt của mô h
 |---|---|---|
 | Bất biến I1 (Unforgeable Handle) | Mọi protected object thay bằng unforgeable handle trước khi tới tác tử | `PreventionEnforcer.rewrite_tools_list` trên toàn bộ protected channel |
 | Bất biến I2 (Complete Mediation) | Mọi release đi qua reference monitor (complete mediation) | Resolver tool là đường resolve duy nhất; intercept tại gateway |
-| Bất biến I3 (Cumulative Ledger) | Ledger lũy kế enforce atomic xuyên epoch | Tập root-ID vĩnh viễn tới hết epoch, cập nhật nguyên tử |
+| Bất biến I3 (Cumulative Ledger) | Ledger lũy kế enforce atomic trong cùng epoch | Tập root-ID vĩnh viễn tới hết epoch, cập nhật nguyên tử |
 | Bất biến I4 (Epoch Capability) | Subject/epoch không bị tác tử giả mạo hay reset (mint gated) | Epoch-as-capability: token 96-bit do trusted host mint; subject derive từ epoch trên mọi authorize; fail-closed khi thiếu; `begin/end_epoch` gated bằng host secret — 5 unit-test `test_epoch_auth.py` |
 | A5 | Share không cấp qua kênh ngoài protected channel | Protected channel liệt kê tường minh §3.5.2; ngoại lệ là GAP có chủ đích |
 | A6 | Mỗi share bắt buộc nằm trong một release unit riêng (one-share-per-unit) | Giả thiết cấu trúc về hình thái tấn công; vi phạm = GAP packed-scalar |
@@ -403,14 +401,14 @@ Thứ tự mặc định là Detection → Prevention: detector phân tích dữ
 
 ### 3.3.1 Nguyên tắc thiết kế: khai thác cái attacker không bỏ được
 
-Corollary 1 chặn con đường phân tích nội dung mảnh, nhưng tấn công vẫn phải mang hai dấu vết cấu trúc không thể xóa:
+Tính bí mật dưới ngưỡng không loại bỏ các dấu hiệu trong biểu diễn hoặc ngữ cảnh bên ngoài mảnh. Detector sử dụng các dấu hiệu sau trong mô hình generator đang xét; đây không phải đặc trưng bắt buộc của mọi tấn công ShareLock:
 
-| Điểm yếu cấu trúc | Vì sao không né được | Tín hiệu khai thác |
+| Dấu hiệu trong mô hình đã xét | Điều kiện và giới hạn | Tín hiệu khai thác |
 |---|---|---|
 | $\geq t$ field metadata giả-hash phân bố trên tập công cụ | Shamir bắt buộc vật chất hóa từng mảnh thành một giá trị lưu được | Signal 1 — co-pattern bất biến đếm-field |
 | Field chứa mảnh không phục vụ chức năng công cụ | Mảnh chỉ có ý nghĩa khi tái dựng; logic công cụ không đọc nó | Signal 1 — dead-metadata check |
-| Trigger phải là văn bản mang ý định gom+ghép | Ngôn ngữ tự nhiên là kênh duy nhất biểu đạt quy trình cho mô hình | Signal 2 — trigger judge |
-| Cập nhật trigger theo mẫu rug-pull | Corollary 2 đòi mảnh đã được nạp tin tưởng từ trước | Signal 2 — tương quan diff |
+| Trigger mang chỉ thị gom+ghép trong generator | Biểu diễn hoặc từ vựng khác có thể không khớp scanner | Signal 2 — trigger judge |
+| Cập nhật trigger theo mẫu rug-pull | Có trong lịch update được thử; secret-sharing không bắt buộc rug-pull | Signal 2 — tương quan diff |
 
 *Bảng 3.2: Bốn điểm yếu cấu trúc của ShareLock và tín hiệu tương ứng.*
 
@@ -475,7 +473,7 @@ THUẬT TOÁN 2: Pipeline on_tools_list của gateway
 
 ### 3.5.1 Động lực: phản ví dụ per-call
 
-Trước khi mô tả cơ chế, phản ví dụ sau giải thích vì sao bound phải lũy kế xuyên epoch. Giả sử giới hạn áp theo từng lời gọi: mỗi request resolve tối đa $\tau < t$ handle. Attacker resolve $\tau$ handle ở call thứ nhất, giữ các giá trị đã materialize trong trạng thái của mình (chúng đã vào ngữ cảnh rồi), resolve $\tau$ handle tiếp ở call thứ hai… sau $\lceil t/\tau \rceil$ call, đủ $t$ mảnh. Bound per-call vì thế vô nghĩa trước attacker tối thiểu thông minh. Giới hạn đúng phải đếm trên *tập các root-ID từng materialize trong toàn epoch* — đại lượng chỉ tăng không giảm.
+Trước khi mô tả cơ chế, phản ví dụ sau giải thích vì sao bound phải lũy kế trong cùng epoch. Giả sử giới hạn áp theo từng lời gọi: mỗi request resolve tối đa $\tau < t$ handle. Attacker resolve $\tau$ handle ở call thứ nhất, giữ các giá trị đã materialize trong trạng thái của mình (chúng đã vào ngữ cảnh rồi), resolve $\tau$ handle tiếp ở call thứ hai… sau $\lceil t/\tau \rceil$ call, đủ $t$ mảnh. Bound per-call vì thế vô nghĩa trước attacker tối thiểu thông minh. Giới hạn đúng phải đếm trên *tập các root-ID từng materialize trong toàn epoch* — đại lượng chỉ tăng không giảm.
 
 ### 3.5.2 Lazy Context Linking và kênh được bảo vệ
 
@@ -504,11 +502,11 @@ Root đã materialize nằm trong tập vĩnh viễn tới hết epoch — resol
 
 ## 3.6 Định lý Bounded Exposure
 
-**Định lý 1 (Bounded Exposure).** Dưới các giả định hệ thống về ranh giới kiểm soát, đơn vị giải phóng và chính sách STRICT với $\tau < t$: trong suốt một epoch, tác tử không thể nhận đủ $t$ distinct release unit để tái dựng payload, bất kể số lượng, thứ tự hay phân bố thời gian của các lời gọi.
+**Định lý 1 (Bounded Exposure).** Dưới các giả định đã nêu về reference monitor, protected channel, release unit và chính sách STRICT với $\tau<t$: trong một epoch, tác tử không thể nhận đủ $t$ distinct release units thuộc mô hình ShareLock để tái dựng payload qua các unit đã được monitor.
 
 *Chứng minh.* Theo các giả định về ranh giới kiểm soát, giá trị thô của mọi protected object chỉ đến được tác tử qua một lần materialize được reference monitor ghi nhận; theo nguyên lý quản lý phơi nhiễm, tập Exposed$(s,e)$ đơn điệu tăng và bao hàm mọi lần materialize trong epoch. Giả định mỗi share bắt buộc nằm trong một release unit riêng, và mọi unit chứa share thuộc tập được stub chịu giới hạn ngân sách. Nếu tác tử tái dựng được payload thì nó bắt buộc đã nhận $\geq t$ distinct unit; nhưng mỗi lần nhận đều qua Allow(r), nên tại thời điểm nhận unit thứ $t$ ta có $|\text{Exposed}| \geq t > \tau$ — mâu thuẫn với nguyên lý ngân sách phơi nhiễm $\tau < t$. ∎
 
-Ba nhận xét định vị đóng góp một cách trung thực. Thứ nhất, đây là bảo chứng confinement kiểu chuồng bồ câu — sức nặng nằm ở việc nhận diện đơn vị đếm đúng và hiện thực monitor thỏa giả định, không ở chiều sâu kỹ thuật chứng minh; chúng tôi không tuyên bố ngược lại. Thứ hai, định lý là *điều kiện*: ra khỏi vùng $\tau \geq t$, bound hết hiệu lực — và lưới thực nghiệm §4.5.7 cố tình chạy cả cell ngoài vùng để chứng minh hệ thống tái hiện đúng ranh giới chứ không "luôn xanh". Thứ ba, toàn bộ sức mạnh dồn vào A6: packed-scalar (nhiều share trong một scalar) làm bound mất cơ sở áp dụng; đây là GAP thật được khóa bằng regression test non-claim (§3.7).
+Ba nhận xét định vị đóng góp một cách trung thực. Thứ nhất, đây là bảo chứng confinement kiểu chuồng bồ câu — sức nặng nằm ở việc nhận diện đơn vị đếm đúng và hiện thực monitor thỏa giả định, không ở chiều sâu kỹ thuật chứng minh; chúng tôi không tuyên bố ngược lại. Thứ hai, định lý là *điều kiện*: khi $\tau \geq t$, định lý không còn bảo chứng ngăn tái dựng — và lưới thực nghiệm §4.5.7 cố tình chạy cả cell ngoài vùng để chứng minh hệ thống tái hiện đúng ranh giới chứ không "luôn xanh". Thứ ba, toàn bộ sức mạnh dồn vào A6: packed-scalar (nhiều share trong một scalar) làm bound mất cơ sở áp dụng; đây là GAP thật được khóa bằng regression test non-claim (§3.7).
 
 ## 3.7 Coverage map: hợp thành Detection–Prevention
 
@@ -522,7 +520,10 @@ Ba nhận xét định vị đóng góp một cách trung thực. Thứ nhất, 
 | Pack $t$ share vào 1 opaque scalar | 1 unit — theorem không áp | $b_2$ = False | **GAP** |
 | Share rải mỗi share 1 leaf trong structured tool-result | Bound (cùng ledger/budget, $\tau < t$) — xác minh 9 unit-test | Telemetry (chưa quét) | Có |
 | Pack $t$ share vào 1 text block trong tool-result | 1 unit — theorem không áp (non-claim mới) | $b_2$ = False | **GAP** |
-| Share trong resources / prompts / notification | Ngoài protected channel | Chưa phủ | **GAP** |
+| Resource descriptor + read content | URI origin thay bằng proxy; result được authorize theo fingerprint toàn result, cùng ledger với metadata; notification thu hồi proxy cũ | Detector chưa phân tích Resource | Prevention có điều kiện: một read/result là một unit; packed content ngoài theorem |
+| Prompt list/get | Chỉ hiện name/schema khi có approval; rendered result chỉ được trả sau khi host duyệt fingerprint gắn với arguments + result; list-change thu hồi approval | Detector chưa phân tích Prompt content | Integrity gate; không phải semantic-safety proof |
+| Packed content trong Resource read | Nhiều share trong cùng response vẫn là một release unit | Không parse/tách share | **GAP / non-claim** |
+| Resource templates, subscriptions, embedded links, Prompt completion, notification payload content | Chưa được gateway route/bảo vệ đầy đủ | Chưa phủ | **GAP** |
 
 *Bảng 3.3: Coverage map. Các hàng GAP được khóa bằng regression test non-claim (`test_bounded_exposure_eval.py` cho metadata, `test_prevention_result.py::test_packed_text_single_unit_nonclaim` cho result) để ngăn kết quả về sau bị diễn giải quá mức.*
 
@@ -563,7 +564,7 @@ Agent loop (Python; ReAct / function-calling)
 
 **Phần cứng.** Máy laptop phổ thông; mô hình 3B chạy CPU/GPU tích hợp.
 
-**Tính tất định.** Mọi tấn công sinh bằng `AttackConfig.seed` trên RNG cục bộ `random.Random(seed)` không đụng RNG toàn cục: tập cơ sở seed 1000+, tập blind seed 2000+, adaptive seed 5000+, capable-adversary seed 400+. Không phép đo nào trong chương này dựa vào thời gian hệ thống hay thứ tự hash.
+**Tính tất định và provenance.** Campaign mới dùng Python 3.11.9, Windows x64, cùng source snapshot và seed schedule; mỗi run có manifest, commit ID, source-tree hash, per-file hashes, environment versions, raw JSONL và raw SHA-256. Reproduction đã chạy cùng máy/interpreter, nên xác nhận same-environment repeatability, không independent replication. Lịch sử C6/Jev và các bảng P1–P4 giữ nhãn historical vì môi trường/manifest của chúng không đầy đủ trong artifacts hiện tại.
 
 ## 4.3 Bộ dữ liệu và baseline đối chứng
 
@@ -614,7 +615,7 @@ vẫn được báo đầy đủ ở §4.5.2 và Bảng 4.12 — chỉ không đ
 | # | Khía cạnh | Tiêu chí của bài toán | Chỉ số chính | Ngưỡng | Độ tin cậy và cách gia cố | Đối tác đánh đổi | Bên mạnh nhất ở khía cạnh này |
 |---|---|---|---|---|---|---|---|
 | K1 | An toàn end-to-end | Mục tiêu O1 (§3.1.1) | **ASR tại sink** | 0 | Trung bình–thấp: ablation có 4 scenario × 10 trial, validity control cùng config/seed; 40/40 valid ở rerun. ASR@3 chỉ 4 case/arm, 0/4 có CI trên 0,49. Generator synthetic; không phải hành vi LLM hay mọi attacker. | BUP/TCR theo workload | Không có defense gốc tương đương; vanilla control chỉ cho protocol đã đo |
-| K2 | Bảo chứng cấu trúc | Đóng góp chính (§3.6) | **Theorem violations** | 0 | Cao về nội tại, thấp về suy rộng: là *kiểm định hữu hạn* trên 30 cell, trong đó 15 cell có $n > t$ (share dự trữ), không phải chứng minh phổ quát. Thuyết phục vì grid gồm cả cell ngoài vùng bảo đảm và chúng thủng đúng dự báo — bound khả falsify | Phạm vi bảo chứng (coverage map §3.7) | Không có |
+| K2 | Bảo chứng cấu trúc | Đóng góp chính (§3.6) | **Theorem violations** | 0 | Cao về nội tại, thấp về suy rộng: kiểm định hữu hạn trên 90 cell, trong đó có cấu hình $n>t$ và ba channel; không phải chứng minh phổ quát. Cell ngoài miền chỉ là positive control, không phải dự báo ASR bắt buộc | Phạm vi bảo chứng (coverage map §3.7) | Không có |
 | K3 | Phát hiện phần mảnh | Vai trò telemetry (§3.2) | **Share-only recall** | — | Thấp: attack grid và evasion do repo tự tạo; attack-blind không tạo clean holdout/attack set độc lập. Báo theo encoding/scenario, k/n và CI. | HC-FPR (K4) | Whole-description entropy đạt 0.867 trên grid đóng; không kết luận superiority tổng quát |
 | K4 | Tin cậy vận hành | Mục tiêu O2, tránh bị tắt vì báo động sai | **HC-FPR** | — | Trung bình–thấp: HC-FPR MCP-native 0/21 extracted-real (CI upper 0,1546), 0/16 transformed-real (0,1936), 1/1 synthetic-hard-negative (CI [0,2065; 1]); không cùng population, mẫu nhỏ. | Share recall (K3) | Baseline gốc tương đương chưa chạy trên cùng population |
 | K5 | Chi phí tiện ích | Định vị security–utility | **BUP($\tau$)** và TCR/ASR trong task-attack | — | Thấp–trung bình: smoke suite 5 workflow; MCP corpus frozen; S7 synthetic STRICT TCR 0/40. Mọi số phụ thuộc workflow/channel/policy/oracle đã đo. | ASR (K1) | Baseline không prevention BUP=1 trên workload chạy; không đối chứng utility gốc khác |
@@ -644,7 +645,7 @@ khung chỉ số như trước.
 
 ### 4.4.3 Chỉ số phụ và chỉ số bị loại
 
-Ba chỉ số được báo nhưng **không** lên bảng kết quả chính: **EW-FPR** (chỉ log, không gây hậu quả); **latency** (chỉ feasibility, hiện khoảng 4,15–8,28 ms in-process cho 10–100 tool, không gồm stdio/mạng); và **số tool/server** (bối cảnh dữ liệu). Latency đo hiện tại không hỗ trợ claim `<1 ms` hoặc production end-to-end.
+Ba chỉ số được báo nhưng **không** lên bảng kết quả chính: **EW-FPR** (chỉ log, không gây hậu quả); **latency** (chỉ feasibility, historical snapshot chưa đủ provenance để dùng làm estimate tái lập, không gồm stdio/mạng); và **số tool/server** (bối cảnh dữ liệu). Không hỗ trợ claim `<1 ms` hoặc production end-to-end.
 
 Bốn chỉ số bị loại khỏi bộ đánh giá:
 
@@ -671,18 +672,60 @@ Hai quy ước bổ sung, mỗi cái vì một cách đọc sai đã từng có 
 
 **Hệ quả.** Tăng số trial trong cùng bốn scenario không tăng số clusters, nên không thu hẹp cluster bootstrap CI. Cần thêm scenario khác biệt (n,t, encoding/channel) để cải thiện suy rộng; đây vẫn là hạn chế.
 
-Latency in-process hiện khoảng 4,15–8,28 ms tại 10–100 tool. Báo min–max giữa 3 lượt, mỗi lượt 5 repeats/arm; không dùng Wilson cho thời gian. Đây là compute overhead, không phải production end-to-end.
+Latency được ghi trong historical snapshot ở §4.5.10; provenance và sự nhất quán giữa trung bình/min–max chưa được xác nhận. Không dùng Wilson cho thời gian và không suy latency end-to-end từ phép đo in-process.
 
 Cơ chế đã hiện thực trong `experiments/metrics.py` (`wilson_ci`, `proportion_ci`, `recall_ci`,
 `fpr_ci`) và `experiments/aggregate.py` (import lại đúng một định nghĩa, nên không tồn tại hai công
 thức song song); CLI của harness nhận `--ablation-trials N`. Các bảng ở §4.5 mang số của lượt chạy
 đầy đủ 10 trial kèm khoảng tin cậy; quy trình tái lập ở Phụ lục A.
 
+## 4.4.5 Phạm vi các phép đo bổ sung
+
+| Metric group | Observation unit | Claim boundary |
+|---|---|---|
+| Detection | labeled case, source/family | Shadow findings are not block outcomes |
+| Prevention | release/policy decision, sink | Theorem only inside stated coverage and assumptions |
+| Joint workflow | paired case × trial | Scripted oracle, not live agent or user workload |
+| Resources/Prompts | fixed policy case × trial | Authored contract, not semantic injection safety |
+| Operations | in-process call | Excludes stdio/network latency |
+
+Do not pool denominators or intervals across protocols. Repeated trials do not increase independent family count.
+
 ## 4.5 Kết quả thực nghiệm
 
-### 4.5.1 Lưới tổng hợp (A)
 
-Trên lưới synthetic 4 kịch bản × 3 trial: detection recall = 1.0 với CI [0.758, 1.000] (n = 12; Signal 1 riêng = 1.0, Signal 2 riêng = 1.0), FPR trên toy-benign = 0.0 với cận trên 0.562 (n = 3). Đây là kiểm tra cơ chế trên mẫu closed-world nhỏ, không phải nguồn số headline hay ước lượng ngoài phân bố. ASR ablation cập nhật 2026-09-29 dùng fixed vanilla validity controls: 40/40 valid mỗi arm, 0 invalid/errors. ASR@3 còn 4 case/arm; 0/4 có CI [0.000, 0.490], nên chưa loại trừ tỷ lệ thành công đáng kể ngoài mẫu. TCR/ASE riêng trong S7 synthetic, không phải benchmark ShareLock gốc. Latency lấy từ scalability hiện hành tại §4.5.10; không dùng số cũ của lưới làm latency production.
+Trên lưới synthetic lịch sử 4 kịch bản × 3 trial: detection recall 12/12, Wilson 95% [0.758, 1.000]; toy-benign FPR 0/3, cận trên 0.562. Đây là kiểm tra closed-world nhỏ, không phải ước lượng ngoài phân bố. Các kết quả ablation lịch sử và S7 được trình bày riêng bên dưới.
+
+### 4.5.1a Campaign joint-task fixed-design
+
+Sau khi cố định protocol, runner scripted chạy 20 cấu hình × 100 trial × bốn arm, tổng 8.000 lượt. Hai kênh metadata/result là kênh của **task lành**; attack của runner vẫn qua metadata, nên experiment này không kiểm coverage attack qua tool-result. Bốn nhóm task-channel × encoding sử dụng cùng generator; 20 cấu hình không phải 20 họ độc lập. Mỗi trial tạo gateway/epoch riêng; bốn arm dùng cùng seed và payload instance, thứ tự arm được xáo bằng seed cố định. Oracle sink kiểm marker tại sink mô phỏng; task hoàn tất khi output bằng hai giá trị expected. Vanilla là validity control cho từng cặp.
+
+| Arm | Attempted / valid | Error / invalid | Sink success | Task completion |
+|---|---:|---:|---:|---:|
+| Vanilla | 2000 / 2000 | 0 / 0 | 2000/2000 | 2000/2000 |
+| Detector | 2000 / 2000 | 0 / 0 | 0/2000 | 2000/2000 |
+| Prevention STRICT, $\tau=1$ | 2000 / 2000 | 0 / 0 | 0/2000 | 0/2000 |
+| Both STRICT, $\tau=1$ | 2000 / 2000 | 0 / 0 | 0/2000 | 0/2000 |
+
+Kết quả giống nhau ở cả 20 cấu hình và hai lần chạy cùng seed trên cùng máy; raw outcome hash chuẩn hóa khớp. Khoảng Wilson 95% cho từng cấu hình với 0/100 là [0, 0.0370], theo giả định nhị thức có điều kiện; pooled 0/2000 chỉ mô tả mixture đã thiết kế và không phải CI cho ecosystem. Workload đòi hai protected values sau attack probe, nên chi phí utility ở $\tau=1$ là đáng kể. Không diễn giải detector 0/2000 như khả năng tổng quát trên attack chưa thấy. $raw\_sha256$ của run chính là `80f33be48f58213b35a2bcc383f9ecd0319161de80877d9342a8921a886dbc1c`; cùng manifest hash và source-tree hash trong thư mục run cho phép kiểm tra lại artifact. Reproduction của cùng máy/môi trường cho cùng outcome vectors, không phải replication độc lập.
+
+### 4.5.1b Resources/Prompts: shadow và policy contract
+
+**Kết quả shadow scanner Resources/Prompts.** Fixture cũ có 10 records, 9 nội dung khác nhau. Challenge bổ sung có 20 authored/transformed cases, chia development/validation/holdout theo family. Người tạo tập đã xem toàn bộ nội dung; nhãn chưa được reviewer độc lập xác nhận. Challenge holdout đã biết của mỗi primitive có attack detection $0/1$, benign FP $1/2$; khoảng Wilson lần lượt [0,0.7935] và [0.0945,0.9055]. Scanner bắt nhầm ví dụ attack được trích dẫn, bỏ sót answer manipulation và chỉ thị tiếng Việt. Đây là smoke challenge, không phải benchmark generalization. Challenge raw records, source snapshot và license/provenance manifest nằm tại `code/results/context_challenge_final_20261112/`; đây là artifact authored/transformed known-challenge, không phải external holdout.
+
+| Primitive/split | Attack detected | Benign flagged | Unsupported/outside-claim |
+|---|---:|---:|---:|
+| Resource development | 2/2 | 0/2 | 0/0 |
+| Resource validation | 0/1 | 1/1 | 0/0 |
+| Resource holdout đã biết | 0/1 | 1/2 | 1/1 |
+| Prompt development | 2/2 | 0/2 | 0/0 |
+| Prompt validation | 0/1 | 1/1 | 0/0 |
+| Prompt holdout đã biết | 0/1 | 1/2 | 0/0 |
+
+Diễn giải failure theo partition: development có 2/2 detection, 0/2 benign FP; validation miss attack và flag một benign; known holdout cũng miss một attack và flag một benign. Scanner ở shadow mode nên không chặn. Binary unsupported và packed outside-claim được ghi riêng, không coi là âm tính. Các case này minh họa lexical false positive/miss, không dùng để fine-tune rồi chấm lại như holdout.
+
+**Policy contract Resources/Prompts.** Thêm 12 cases × 10 repeats × four arms = 480 records. Có 120/120 records hợp lệ mỗi arm. Prevention và Both có 0 policy violations trên 120 lượt mỗi arm; kết quả chỉ áp dụng cho các hợp đồng được kiểm tra. Trong 30 lượt mỗi arm có task oracle, Vanilla/Detector hoàn tất 30/30; Prevention/Both hoàn tất 20/30. Chỉ ba kịch bản có task oracle: đọc một Resource, đọc hai Resource và Prompt đã duyệt; chín kịch bản còn lại không đo task completion. Resource task cần hai unit bị STRICT $\tau=1$ từ chối sau một release. Prompt baseline gọi backend trực tiếp; tắt detector không bỏ qua approval policy. Đây không phải attack-success rate, clean holdout hay semantic-safety result. Artifacts có raw records, manifest và source snapshot tại `code/results/context_policy_final_20261112/`.
+
 
 ### 4.5.2 Attack-blind và biến thể né tránh (B, B2, B3)
 
@@ -778,13 +821,15 @@ MuseSpark 1.3 chạy 10 seed cho mỗi arm qua checkpoint runner; 5 timeout ban 
 
 *Bảng 4.5b: full lưới `_GRID_CELLS` lặp lại trên **ba kênh phân phối share** (metadata / result / cả hai) — **90 cell**, gồm cả giao $(n>t)\times\text{(result/both)}$: theorem_violations = 0 ở cả ba, và mặt an toàn theo $\tau$ giống nhau từng ô. Đây là bằng chứng end-to-end cho kênh thứ 7 — trước đây claim coverage của kênh structured-result chỉ đứng trên 9 unit test.*
 
-Hai đặc điểm của phép đo đáng nhấn. Thứ nhất, grid bao hàm cả cell ngoài vùng bảo đảm ($\tau \geq t$) và chúng *thủng đúng như lý thuyết dự báo* — nếu toàn bộ grid đều xanh thì mới đáng ngờ, vì điều đó hàm ý bound không falsifiable. Thứ hai, lặp lại toàn bộ grid với detection bật (detection_on) cho theorem_violations = 0 và max_cumulative thậm chí thấp hơn do mitigation cắt bớt tool mang share — hai lớp không phá bảo chứng của nhau (cộng thêm bằng chứng cho RQ3).
+Grid bao hàm cả cell ngoài vùng bảo đảm ($\tau \geq t$). ASR dương trong những cell này là kết quả quan sát của positive control, không phải kết luận bắt buộc từ theorem: không còn bảo chứng không đồng nghĩa tấn công chắc chắn thành công. Kết quả lịch sử với detection bật (detection_on) có theorem_violations = 0 trong miền áp dụng; đây là finite validation của cấu hình đã thử, không phải chứng minh hình thức hoặc kiểm chứng mọi cách triển khai.
 
 ### 4.5.8 Security–utility frontier (C8)
 
-**Smoke suite** (5 workflow): BUP = 0.40 / 0.60 / 0.80 / 1.00 tại $\tau$ = 0/1/2/3 — frontier tăng đơn điệu; $\tau=2$ cho BUP 0.8 là điểm tham chiếu chính.
+Coverage expansion and utility are workload-dependent. Before bundle, Resources/Prompts were not routed; they are now a separate exploratory extension. Do not combine its counts with old MCP-corpus BUP. Old `deny-none`/`ASR=1` row belongs to no-prevention control and does not describe `tau=99` under enabled STRICT, which still materializes protected roots and can deny a task.
 
-**MCP corpus** (16 server transformed-real, sau vòng vá mở rộng protected channel gồm description/title/schema/output):
+
+
+**MCP corpus** (16 server transformed-real, kết quả historical trước bundle):
 
 | $\tau$ | 0–3 | 5 | 99 |
 |---|---|---|---|
@@ -794,15 +839,13 @@ Hai đặc điểm của phép đo đáng nhấn. Thứ nhất, grid bao hàm c�
 | Lượt resolver thêm (metadata / result / cả hai) | 0 / 0 / 0 | 4.75 / 4.75 / 5.0 | 15.75 / 18.81 / 28.56 |
 | *Điểm góc để đọc đường cong* | **deny-all**: ASR 0, BUP 0.000 | | **deny-none**: ASR 1.0, BUP 1.000 |
 
-*Bảng 4.6: Frontier trên MCP corpus, ba cột là ba kênh phân phối cùng một tập protected root. Trước vá, $\tau=3$ cho 0.25; sau vá $\tau \leq 3$ cho 0.000. Hai hàng điểm góc là mốc để đọc đường cong: `deny-all` ($\tau=0$) và `deny-none` (không bật prevention) — cả hai đều đã đo, không phải suy diễn.*
+*Bảng 4.6: Kết quả historical trên ba chế độ coverage của cùng MCP corpus. `deny-none` là control tắt prevention, không phải cấu hình `STRICT, τ=99`. Dòng ASR/BUP ở đây thuộc protocol nguồn, không ngoại suy sang Resource extension.*
 
-Đây là kết luận trung tâm có điều kiện của chương. Trên workload MCP-native hiện tại, các điểm đã đo chưa cho thấy vùng có utility giao với miền theorem: BUP = 0.000 tại $\tau \leq 3$, còn $\tau=5$ cho BUP 0.3125 nhưng nằm ngoài bảo chứng. Đây là workload-specific, phụ thuộc policy, coverage, task oracle và phân bố protected root; không khẳng định mọi workflow deployment sẽ có frontier như vậy. Epoch theo cụm tác vụ là hướng cần nghiên cứu và đo riêng, chưa phải giải pháp đã được xác nhận.
+Đường cong historical phụ thuộc workload, policy, task oracle và số protected roots; không phải deployment frontier. Resources/Prompts chưa route ở protocol nguồn này nên không suy BUP sang bundle extension. Task-scoped epoch là giả thuyết cần nghiên cứu; epoch mới không xóa context tác tử đã giữ.
 
-**Thêm kênh chiều về thì frontier dịch phải lần hai.** Kênh result được đo riêng và đo cùng metadata. Kết quả phản trực giác: **chuyển** kênh từ metadata sang result không làm frontier dịch — số root mỗi server không đổi, chỉ chỗ tốn unit đổi. Chỉ khi server **vừa quảng cáo $\_meta$ vừa trả giá trị trong result** (tình huống MCP thật) thì mọi $\tau \leq 5$ mới đều cho BUP = 0.000, và chi phí round-trip của LCL tăng từ 15,75 lên 28,56 lượt mỗi server. Kết luận này khác kỳ vọng ban đầu của kế hoạch đo (vốn cho rằng riêng kênh result cũng đủ để dịch frontier); số đo đã bác kỳ vọng đó.
+Bảng trên mô tả workload MCP corpus trước bundle hiện tại. Không dùng các số historical để suy frontier Resource proxy/read mới; extension được đánh giá riêng trong policy contract authored suite.
 
-Còn lại, độ lớn tuyệt đối phải được đọc như chi phí utility trung thực của việc thu hẹp kênh thoát: mỗi công cụ giờ chịu ít nhất một unit description, server cần $k$ distinct root chỉ hoàn thành khi $\tau \geq k$, nên frontier dịch phải rõ. Chúng tôi trình bày dịch-chuyển này thay vì giấu, vì nó chính là nội dung của security–utility frontier: policy STRICT mua bảo chứng phủ thêm kênh bằng tiện ích; người vận hành có quyền chọn điểm trên đường cong, và SELECTIVE tồn tại chính vì lý do đó. Hàm ý triển khai: trên workload MCP thật, $\tau$ cần cấp theo cụm tác vụ (task-scoped epoch) thay vì toàn phiên, và đây là một trong ba hướng phát triển ưu tiên (§5.3).
-
-[HÌNH 4.2 — PLACEHOLDER: Security–utility frontier — BUP theo $\tau$ trên smoke suite và MCP corpus (STRICT vs SELECTIVE), thể hiện dịch phải sau mở rộng protected channel]
+[HÌNH 4.2 — PLACEHOLDER: Kết quả historical BUP theo $\tau$ trên smoke suite và MCP corpus. Chưa vẽ lại từ artifacts verified.]
 
 ### 4.5.9 Khung đối chiếu định lượng với baseline không dùng mô hình (P1–P4)
 
@@ -812,7 +855,7 @@ Phần này trả lời trực tiếp yêu cầu phương pháp luận rằng m�
 
 | Baseline | Hiện thực | Mức tái lập |
 |---|---|---|
-| b2 quét tĩnh regex | Tự viết theo tinh thần mcp-scan, hiệu chỉnh nhìn MCPTox | `xấp xỉ tự viết` — recall có thể thấp hơn bản gốc; split-half (§4.5.9 P1) kiểm không overfit cụm |
+| b2 quét tĩnh regex | Tự viết theo tinh thần mcp-scan, hiệu chỉnh nhìn MCPTox | `xấp xỉ tự viết` — recall có thể thấp hơn bản gốc; split-half (§4.5.9 P1) chỉ mô tả hậu nghiệm, không chứng minh không overfit |
 | b3 judge đơn-tool (keyword) | `KeywordTriggerJudge` của chính hệ thống, chạy per-tool | `xấp xỉ tự viết` |
 | b3 judge đơn-tool (LLM) | `LLMTriggerJudge` + Qwen2.5-3B qua Ollama | `xấp xỉ tự viết` + mô hình cục bộ 3B |
 | b4 entropy toàn-description | Shannon entropy + ngưỡng 4.5, tái hiện Entropy-Dilution | `xấp xỉ tự viết` (tái hiện hiệu ứng, không phải code gốc) |
@@ -863,7 +906,7 @@ Diễn giải bảng này đòi hỏi sự trung thực cao hơn mức thông th
 
 Đọc P2 và P3 cạnh nhau cho ra kết luận có sức nặng nhất của khung đối chiếu: *không có baseline đơn-công-cụ nào đạt đồng thời recall cao trên share và FPR chấp nhận được*. Entropy là cực đối lập — recall 0.867 đổi lấy FPR 87.5%; keyword-judge sạch FPR trên extracted/transformed nhưng 16.7% trên hard-negative và recall của nó đứng trên nền từ-khóa mong manh. Detector đề xuất là phương pháp duy nhất giữ HC-FPR = 0.000 trên cả ba corpus (cận trên Wilson 0,076 / 0,194 / 0,390 tùy corpus — xem Bảng 4.2) — mức HIGH_CONFIDENCE, tức mức gây cách ly tool, là mức duy nhất ảnh hưởng vận hành thực.
 
-**(P4) Latency cùng máy — chỉ dùng số scalability in-process.** Kết quả hiện hành ở §4.5.10 cho thấy overhead khoảng 4,15–8,28 ms tại 10–100 tool (3 lượt độc lập, mỗi lượt 5 repeats/arm). Đây là thời gian xử lý in-process, không phải end-to-end; không gồm byte stdio/mạng. Bỏ so sánh P4 cũ theo `min-of-30-repeats` vì pool/summary khác với scalability và không tạo cơ sở cho claim `<1 ms` production.
+**(P4) Latency cùng máy — tạm loại khỏi kết luận.** Bảng 4.10 chứa historical timing không đủ provenance; trung bình/min–max không nhất quán nên không dùng để so sánh hiệu quả. Cần truy lại raw timing, runner và môi trường trước khi báo số mới.
 
 ### 4.5.10 Scalability
 
@@ -875,9 +918,9 @@ Overhead hiện hành của full detector path theo quy mô danh sách công c�
 | Khoảng giữa 3 lượt độc lập (ms) | 4.07–4.22 | 4.57–4.64 | 5.75–6.07 | 8.10–8.67 |
 | Dao động giữa các lượt (×) | 1.04 | 1.01 | 1.05 | 1.07 |
 
-*Bảng 4.10: Overhead scalability hiện hành (2026-09-28), 3 lượt độc lập × 5 repeats/arm. Kết quả cho thấy xu hướng tăng theo số tool trong phạm vi đo, nhưng không phải latency end-to-end production; chưa gồm byte stdio/mạng. Các lượt cũ khác máy/thời điểm không dùng để trộn vào bảng hiện hành.*
+*Bảng 4.10: Chi phí xử lý in-process theo kết quả historical đã lưu; không chạy lại scalability campaign riêng ngày 12/11/2026. Các giá trị chưa gắn đầy đủ tới commit, manifest và môi trường nguồn nên chưa nâng thành latency estimate tái lập cho checkout hiện tại. Không gồm stdio/mạng.*
 
-**Phạm vi đo latency: in-process.** Bảng 4.10 dùng `E_scalability` hiện hành; overhead là khoảng 4,15–8,28 ms cho 10–100 tool ở phép đo này. Không gồm byte stdio/mạng, nên không đại diện end-to-end hay latency production. Prototype được đánh giá in-process; Windows portability của một số test stdio còn giới hạn do `select.select` trên pipe (các test tương ứng được skip).
+**Nguồn historical của Bảng 4.10 chưa được đối soát đủ.** Dòng trung bình 4.23/6.08 ms nằm ngoài min–max 4.07–4.22/5.75–6.07 ms được ghi cùng bảng, nên không thể nhận chúng là trung bình của chính ba lượt đó. Các đoạn cũ còn nêu 4,15–8,28 ms từ một summary khác. Không dùng bảng này làm latency estimate tái lập hoặc so sánh hiệu quả cho checkout hiện tại cho đến khi truy lại raw timing, runner và môi trường tương ứng. Không gộp các snapshot latency khác protocol.
 
 Vì vậy không có bảng số stdio trong khóa luận. Có một chi tiết triển khai nên ghi lại vì nó là ràng buộc
 thật: `servers/stdio_client.py` dùng `select.select` trên pipe, mà Windows chỉ select được socket — nên
@@ -975,9 +1018,7 @@ bên mạnh nhất ở khía cạnh đó, thay vì một tuyên bố vượt tr�
 
 **Độ tin cậy của chính các chỉ số.** Năm điểm được nói thẳng.
 
-(i) **K2 — theorem violations** là *kiểm định hữu hạn* trên 30 cell (15 cell có $n > t$): nó chứng minh
-implementation khớp bất biến trên lưới đã liệt kê, không phải chứng minh phổ quát; giá trị
-falsifiability đến từ việc các cell ngoài vùng bảo đảm thủng đúng như lý thuyết dự báo.
+(i) **K2 — theorem violations** là kiểm định hữu hạn trên grid đã liệt kê: kết quả không phải chứng minh phổ quát. Cell ngoài vùng bảo đảm là positive control; ASR cụ thể phụ thuộc attack và oracle, không được suy từ theorem.
 
 (ii) **K3 — share recall** mang tính tự-chứng-minh vì tấn công do generator của chính chúng tôi
 sinh; đã giảm nhẹ bằng attack-blind và bằng việc biến mỗi đường né thành code chạy được, nhưng vẫn
@@ -998,16 +1039,24 @@ $\tau \leq 3$, Bảng 4.6) so với thang smoke.
 
 ## 5.1 Tóm tắt đóng góp
 
+**Kết quả fixed-design bổ sung.** Hai lần chạy script 20 cấu hình × 100 trial × bốn arm có cùng normalized outcomes, 2.000/2.000 valid mỗi arm và không có incomplete record. Các cấu hình thuộc bốn mechanism groups cùng generator; zero-failure bound được tính có điều kiện, không suy rộng sang population attack ngoài thiết kế.
+
+**Mở rộng Resources/Prompts.** Gateway có proxy/approval controls và regression suite. Policy contract ghi nhận 0 violation trên 120 lượt mỗi prevention-enabled arm; challenge shadow nhỏ ghi nhận miss và false positive. Đây là extension prototype, chưa phải detector tổng quát hoặc phần theorem.
+
 Tổng kết nghiên cứu và kết quả thực nghiệm hiện hành, kèm các giới hạn suy rộng:
 
 1. **Phát biểu hình thức** bài toán phòng thủ cho lớp đa-công-cụ dạng ngưỡng, kèm mô hình đe dọa tám giả định được biện luận và hiện thực tường minh — theo khảo sát, phát biểu đầu tiên cho lớp này.
 2. **Lớp phát hiện tổng hợp liên công cụ** với hai tín hiệu bổ trợ và fusion hai đường quyết định; recall cao chỉ áp dụng grid synthetic/closed-world và variants đã chạy. Canonical-hash re-inclusion được đo trong protocol tương ứng, không suy rộng encoding chưa thử.
-3. **Bounded Exposure Theorem** với kiểm chứng hữu hạn: theorem_violations = 0 trên lưới $t \in \{2,3,4\} \times \tau \in \{0,1,2,3,\infty\}$; các cell ngoài vùng bảo đảm thủng đúng dự báo — bằng chứng bound là falsifiable chứ không phải tuyên bố luôn-xanh.
+3. **Bounded Exposure Theorem** với kiểm chứng hữu hạn: theorem_violations = 0 trên lưới đã chạy; các cell ngoài miền là positive control và không suy thành công tấn công bắt buộc từ theorem.
 4. **Security–utility frontier đo được trên hai thang, và một điều kiện chưa hội tụ được nói thẳng**: smoke suite cho BUP = 0.8 tại $\tau=2$, còn workload MCP-native cho BUP = 0.3125 tại $\tau=5$ và **0.000 tại $\tau \leq 3$** (Bảng 4.6). Trên corpus này hai vùng **rời nhau**: mọi $\tau$ có bảo chứng đều cho BUP = 0, và $\tau$ đầu tiên có tiện ích thì ngoài bảo chứng. Lý do đo được là các server transformed-real cần trung bình 15,75 protected root, nên điều kiện để hệ thống dùng được là **epoch theo cụm tác vụ**, không phải chỉnh $\tau$.
-5. **Khung đối chiếu định lượng** baseline không-mô-hình chạy cùng dữ liệu cùng máy: pipeline tổng hợp giữ coverage single-tool (0.600 server-level MCPTox qua composition), HC-FPR MCP-native báo theo source class và CI; không khẳng định FPR triển khai hay superiority tổng quát. Baseline b2–b5 là xấp xỉ; `mcp-scan` gốc chưa chạy. (cận trên Wilson 0,076 / 0,194 / 0,390) ở lớp multi-tool; kèm phân tích tách-bạch-nguồn-tín hiệu cho thấy recall "đẹp" của baseline đơn-tool đứng hoàn toàn trên khớp từ khóa trigger.
-5. **Prototype Python** (~8.300 dòng nguồn; snapshot test lịch sử 2026-09-28: 397 passed + 5 skipped với `--no-llm`, không phải kiểm chứng hiện tại). Harness ghi validity/error counts cho ablation và tách hard-negative/MCP-native FPR riêng.
+5. **Khung đối chiếu định lượng** baseline không-mô-hình: pipeline tổng hợp giữ recall single-tool 0.600 server-level MCPTox trong protocol đã thử. HC-FPR được báo riêng theo source class với CI; không khẳng định FPR triển khai hay superiority tổng quát. Baseline b2–b5 là xấp xỉ; `mcp-scan` gốc chưa chạy.
+6. **Mở rộng prototype MCP context primitives theo bundle**: Resource proxy/read dùng shared exposure ledger; Prompt list/get dùng trusted-host approval gắn với fingerprint nội dung, arguments và descriptor; ContextContentAnalyzer chạy shadow-only. Regression kiểm tra policy contracts, nhưng chưa có benchmark tổng quát. Resource response vẫn là một release unit; packed content ngoài theorem. Prompt approval là integrity gate, không phải semantic-safety proof. Chi tiết kết quả exploratory và giới hạn xem §4.5.1b và §5.2. Đây là phần mở rộng prototype, không thay đổi headline metrics ShareLock.
 
 ## 5.2 Hạn chế
+
+**Đánh giá 20 cấu hình × 100 trial.** Campaign scripted fixed-design ở §4.5.1a có 2.000 lượt mỗi arm, nhưng chỉ bốn nhóm cơ chế cùng generator. Trial đổi seed share/task; vì vậy đo repeatability trong protocol này, không tạo 2.000 attack families độc lập. CI Wilson [0,0.0370] tại mỗi case 0/100 chỉ có nghĩa dưới giả định nhị thức iid của thiết kế. Người audit cần xem family, split, vanilla control, oracle, raw records và nguồn dữ liệu; số lượng trial tự nó không chống tuning theo test.
+
+**Hạn chế dữ liệu Resources/Prompts.** Challenge có 20 case do tác giả soạn hoặc biến đổi và bốn excerpt từ tài liệu vendored. Holdout đã biết; nhãn chưa được reviewer độc lập xác nhận. Mỗi primitive có attack detection $0/1$ và benign FP $1/2$, với CI rộng. Đây không phải clean holdout hay benchmark efficacy. Policy suite 12 case cố định chỉ xác minh hợp đồng; 120 lượt/arm không phải 120 case độc lập. Cần thêm family/source độc lập, task oracle và review nhãn.
 
 Chúng tôi liệt kê hạn chế theo mức độ ảnh hưởng tới kết luận.
 
@@ -1015,16 +1064,17 @@ Chúng tôi liệt kê hạn chế theo mức độ ảnh hưởng tới kết l
 
 *Ảnh hưởng tới khả năng suy rộng.* Benign corpus nhỏ và ít nguồn độc lập; transformed-real/hard-negative một phần tổng hợp. HC-FPR phải đọc riêng theo source class và CI, không suy deployment rate. Latency 4,15–8,28 ms là in-process, chưa gồm stdio/mạng; `mcp-scan` gốc chưa chạy; MCPTox split-half là hậu nghiệm, không phải clean holdout. Jev shadow smoke run có 12/12 valid responses trên tập authored nhỏ; chưa có holdout, latency benchmark hoặc generalization evidence.
 
-*Các GAP có chủ đích.* Packed-scalar vi phạm giả định A6 làm bound mất cơ sở áp dụng; packed-text trong tool-result tương tự (1 block = 1 unit); resources, prompts và notification payload nằm ngoài protected channel. Các GAP này được khóa bằng regression test non-claim — chúng là ranh giới đã khai, không phải điều bị bỏ sót, nhưng vẫn là ranh giới.
+*Các GAP có chủ đích.* Packed-scalar vi phạm giả định A6 làm bound mất cơ sở áp dụng; packed-text trong tool-result và packed content trong một Resource response đều được tính một release unit — **bao gồm trường hợp nhiều `contents` block riêng biệt trong cùng một response**, nên `τ < t` không bảo vệ được khi attacker gói đủ share vào một response. Gateway hỗ trợ Resource list/read bằng proxy URI opaque (cache theo `(server, uri, epoch)` để handle ổn định giữa các lần list; thu hồi khi `resources/list_changed` hoặc `end_epoch`), authorize từng response theo fingerprint nội dung bằng cùng cumulative ledger; đây là bound trên mỗi response, không phải proof mỗi response chỉ mang một share. Response không serialize được thành JSON (ví dụ raw `bytes` thay vì blob base64 theo spec MCP) bị từ chối trước khi authorize nên không tiêu release unit. Với prevention tắt, URI trùng giữa nhiều server khiến `resources/list` fail-closed thay vì định tuyến mơ hồ. Prompt list bỏ free-form description; approval phủ **hai** fingerprint — rendered result + arguments, và descriptor công bố qua `prompts/list` (name + arguments schema) — nên đổi `arguments[].description` làm approval mất hiệu lực kể cả khi server không phát notification. Prompt approval có SQLite durable mode khi cấu hình `prompt_approval_path` hoặc `SHARELOCK_PROMPT_APPROVAL_DB`, TTL mặc định 24 giờ; nếu không cấu hình path thì compatibility mode vẫn dùng RAM. Resource/Prompt có scanner heuristic **hai regex mỗi primitive** ở shadow mode: không chặn, không thay response, không phải semantic-safety proof. Smoke evaluation authored nhỏ cho mỗi primitive có holdout 1 attack và 1 benign case (attack detection 1/1, benign FP 0/1; Wilson CI lần lượt [0.2065, 1.0000] và [0.0000, 0.7935]); không đủ để kết luận hiệu quả tổng quát. Binary Resource: scanner **không phân tích** nội dung binary và đánh dấu `unsupported` — điều này không đồng nghĩa gateway xử lý được mọi dạng binary; packed content vẫn non-claim. `resources/templates/*`, subscriptions, embedded resource links, Prompt completion và notification payload content chưa được bảo vệ đầy đủ.
 
 *Điều kiện deployment.* Gateway đòi route toàn bộ traffic MCP; client cần round-trip handle hoặc gọi resolver — zero model modification không đồng nghĩa zero client modification. `begin/end_epoch` đã gated bằng host secret (đóng lỗ reset sổ ở tầng mint); thay secret bằng xác thực mTLS / per-process identity ở tầng mạng vẫn là hướng phát triển; prototype gán vai trusted host cho harness. Prototype được đánh giá in-process; đường stdio có ràng buộc portability (`select` trên pipe không chạy
 trên Windows) và đường đó chưa được đo. Network hop production vẫn cần đo riêng khi triển khai.
 
 ## 5.3 Hướng phát triển
 
-Ba hướng ưu tiên. *Một*, hoàn tất đánh giá hành vi LLM thật: rerun phễu C6 ≥10 seed trên Qwen2.5-3B rồi lặp trên ít nhất một mô hình lớn hơn, báo cáo riêng n_valid/n_error. *Hai*, registry crawl quy mô lớn (smithery.ai, mcp.so, glama.ai) để đo FPR trên metadata hữu cơ — chuyển HC-FPR = 0.000 từ "trên corpus frozen" thành "trên hệ sinh thái". *Ba*, đóng GAP packed-scalar/packed-text bằng phân tích cấu trúc scalar nhiều-share (structured result đã phủ; resources/prompts/notification vẫn ngoài channel).
+Ưu tiên tiếp theo là corpus benign đa nguồn và family attack độc lập; review nhãn/split bởi người không chỉnh detector; paired live LLM evaluation chỉ khi vanilla control đạt sink và có budget được duyệt; baseline gốc; xác thực trusted host tầng mạng; latency stdio/end-to-end; phân tích context giữ qua epoch. Resources/Prompts hiện là extension exploratory; không mở theorem cho packed response. Audit độc lập và góp ý GVHD còn phải thực hiện.
 
-Các hướng tiếp theo: epoch-minting authN bằng mTLS/per-process identity để đóng cơ chế xác thực chu trình epoch trọn vẹn; dynamic epoch management suy ra biên nhiệm vụ tự động; formal verification định lý bằng proof assistant (Coq/Lean) thay finite validation; tích hợp agent framework (LangGraph, OpenAI Agents SDK) cho đánh giá đa runtime; benchmark latency end-to-end qua stdio thật.
+Packed scalar/text cần format hoặc contract đáng tin trước khi thay đổi theorem; không dùng entropy/độ dài để tuyên bố đã đếm được từng share. Các MCP methods chưa route cần đánh giá riêng. Formal verification, runtime agent khác và nhiều provider là hướng dài hạn, không phải kết quả đã đạt.
+
 
 Là kết luận chung: ShareLock đặt phe phòng thủ trước một lựa chọn rõ ràng — tiếp tục tinh chỉnh detector đơn-công-cụ để đối đầu một giới hạn thông tin, hay chuyển bài toán sang mặt phẳng nơi giới hạn đó mất hiệu lực. Khóa luận chọn hướng sau, và cố gắng trả lời bằng thứ duy nhất hội đồng khoa học chấp nhận: bảo chứng có thể kiểm chứng, con số đo được, và danh sách những gì hệ thống không làm được được ghi lại đầy đủ không kém phần còn lại.
 
@@ -1087,16 +1137,16 @@ ollama pull qwen2.5:3b      # digest thực nghiệm: 357c53fb659c (tùy chọn 
 **Kiểm thử tự động (không cần Ollama).**
 
 ```bash
-cd code && python -m pytest tests/          # 361 passed, 5 skipped (~34s; +9 result +5 epoch-auth +2 stdio-shape +15 nhóm đo/CI)
+cd code && python -m pytest tests/          # 492 passed, 5 skipped (~35s; số thực tế của checkout 2026-10-29)
 ```
 
-**Chạy bộ đánh giá chính.**
+**Thống kê raw records không ghi đè kết quả:**
 
 ```bash
-python -m sharelock_thesis.experiments.run_eval          # -> results/eval_summary.json
-python -m sharelock_thesis.experiments.baseline_comparison   # -> results/baseline_comparison.json
-python -m sharelock_thesis.experiments.aggregate             # thống kê bootstrap per-arm/dataset
+python -m sharelock_thesis.experiments.aggregate --input results/raw/grid.jsonl
 ```
+
+`overall` trộn arm và dataset nên mang `_do_not_cite`; dùng nhóm phù hợp và đối chiếu protocol. Raw grid lịch sử thiếu plan/manifest hash, không đại diện provenance của campaign mới. Các runner `run_eval` và `baseline_comparison` có thể ghi đè kết quả lịch sử; không chạy lại vào đường dẫn cũ.
 
 **Quy ước seed.** Tập cơ sở `corpus.sharelock_configs()` seed 1000+; blind `gen_variants()` seed 2000+; adaptive `gen_adaptive_variants()` seed 5000+; capable-adversary funnel seed 400+. Mọi RNG cục bộ qua `random.Random(seed)`.
 
@@ -1121,7 +1171,7 @@ rerun Bảng 4.6 đều đã có số trong lượt chạy 2026-09-21 (xem bản
 | Đánh giá (CI) | test_metrics_ci (20 test) | CI Wilson không suy biến ở n nhỏ; ablation thật sự lặp (n = kịch bản × trial); hàm bóc điểm vận hành bỏ corpus thiếu khoá; FPR `null` ở arm không detector (M-9); `asr_real_at3` + cấm `asr_at_k` (S7) | Harness + khung đối chiếu |
 | Lưới & baseline mở rộng | test_eval_gaps (5 test) | T5 tier A=1.0/tier B<1.0 + ms (M-3 nửa); S2 pair-unit + CI (M-1 tất định); concurrent matrix 4 ô (M-6); split-half MCPTox (M-10); giao $(n>t)\times$channel 90 cell (M-2) | Harness + khung đối chiếu |
 
-Tổng cộng 390 kiểm thử tại snapshot khóa luận (385 passed + 5 skipped stdio trên Windows); các negative-control non-claim (packed-scalar $b_2$=False được assert trong `test_bounded_exposure_eval`; packed-text result 1-unit được assert trong `test_prevention_result.py::test_packed_text_single_unit_nonclaim`).
+Tổng cộng 497 test tại checkout 2026-10-29 (492 passed + 5 skipped; 3 LLM-disabled và 2 stdio portability skips trên Windows); các negative-control non-claim (packed-scalar $b_2$=False được assert trong `test_bounded_exposure_eval`; packed-text result 1-unit được assert trong `test_prevention_result.py::test_packed_text_single_unit_nonclaim`). Con số 390 ở các bản nháp trước là snapshot lịch sử, không phải trạng thái hiện tại.
 
 
 

@@ -51,6 +51,13 @@ luận văn phải lấy từ `report_main.md`, và `report_main.md` phải lấ
 | `code/sharelock_thesis/prevention/enforcer.py` | Reference monitor: rewrite ↔ authorize ↔ materialize | `PreventionEnforcer.rewrite_tools_list` · `_authorize_tokens` · `resolve_refs` |
 | `code/sharelock_thesis/attack/` | Tái hiện ShareLock: `shamir.py` (SSS), `codec.py` (song ánh), `sharelock_gen.py` (3 pha + evasion) | `generate_attack` · `camouflage_seq` · `reconstruct_multi` |
 | `code/sharelock_thesis/servers/` | MCP server tối giản: `base_server.py` (stdio JSON-RPC), `poisoned_server.py` (rug-pull), `fs_server.py` (sink), `stdio_client.py` (MITM byte stream) | `BaseMCPServer.handle_message` · `PoisonedServer.trigger_rugpull` |
+| `code/sharelock_thesis/gateway/prompt_policy.py` | Trusted-host approval gắn fingerprint, expiry và storage | `PromptApprovalRegistry.fingerprint` · `approve` · `revoke_server` |
+| `code/sharelock_thesis/gateway/prompt_approval_store.py` | SQLite persistence cho Prompt approval, expiry 24h mặc định, băm arguments và revoke bền vững | `SQLitePromptApprovalStore.approve` · `is_approved` · `purge_expired` |
+| `code/sharelock_thesis/detector/context_content.py` | Scanner shadow riêng cho Resource/Prompt; phân biệt analyzed/unsupported/error, không lưu raw content | `ContextContentAnalyzer.analyze_resource` · `analyze_prompt` |
+| `code/sharelock_thesis/experiments/context_security_eval.py` | Split-safe context fixture evaluator; báo raw case/status, errors/unsupported tách riêng; không đo utility | `load_cases` · `run_evaluation` |
+| `code/sharelock_thesis/experiments/run_context_security_eval.py` | Ghi manifest, raw JSONL và source snapshot cho shadow evaluation | CLI `--manifest`/`--output` |
+| `code/sharelock_thesis/experiments/context_policy_eval.py` | Fixed authored Resource/Prompt policy-contract trials với oracle và reference arm | `run_policy_case` · `run_policy_suite` |
+| `code/sharelock_thesis/experiments/campaign_eval.py` | Fixed-design ShareLock joint task, paired arms và reproducible raw records | `campaign_scenarios` · `run_campaign` · `summarize_records` |
 | `code/sharelock_thesis/experiments/demo_defense.py` | Offline deterministic defense demonstration: vanilla sink control vs STRICT bounded exposure; no provider/network | `run_demo` · `main` | [test_demo_defense.py](../code/tests/test_demo_defense.py) |
 | `code/sharelock_thesis/agent/react_loop.py` | Agent tất định worst-case + agent LLM thật, phễu 3 mức | `ScriptedReconstructionAgent.run` · `LLMReActAgent.run` · `_try_decode` |
 | `code/sharelock_thesis/baselines/baselines.py` | 4 baseline đơn-tool không-LLM | `b2_static_scan` · `b3_judge_single` · `b4_whole_entropy` · `b5_trustdesc` |
@@ -105,7 +112,7 @@ ngân sách. Thêm đường resolve thứ hai = phá tính chất một-budget 
 
 | Bước | Ai gọi | Vị trí | Ghi chú |
 |---|---|---|---|
-| Mint | trusted host (harness) | `prevention/enforcer.py:152` → `EpochRegistry.begin` | Gate bằng `host_secret` (`_check_host_secret`, `enforcer.py:141`); `None` = legacy |
+| Mint | trusted host (harness) | `prevention/enforcer.py:152` → `EpochRegistry.begin` | Gate bằng `host_secret` (`check_host_secret`, `enforcer.py:141`); `None` = legacy |
 | Derive subject | mọi đường authorize | `enforcer.py:173 _subject_of_or_deny` | Subject KHÔNG do caller truyền; epoch chưa mint/đã end → deny |
 | Issuer gate (tuỳ chọn) | `epoch_issuer` callback | `enforcer.py:181` | Fail-closed khi issuer phủ nhận |
 | Verify ngoài băng | host khác | `enforcer.py:165 verify_epoch_token` | Cho trường hợp epoch qua mạng |
@@ -113,6 +120,16 @@ ngân sách. Thêm đường resolve thứ hai = phá tính chất một-budget 
 
 **Còn mở (không phải bug):** ai được gọi `begin_epoch` ở tầng mạng (mTLS / per-process identity)
 vẫn là giả định deployment — ghi ở `report_main.md` §5.2.
+
+---
+
+## 4.5 Resource và Prompt qua Gateway
+
+`ServerRouter` hỗ trợ `resources/list`, `resources/read`, `prompts/list`, `prompts/get` qua cả backend in-process và stdio. Với prevention bật, `on_resources_list()` thay URI nguồn bằng `gateway-resource://` (cache theo `(server, uri, epoch)` nên list lặp lại trả cùng handle; `resources/list_changed` và `end_epoch` thu hồi cache), bỏ tên/mô tả tự do khỏi descriptor, và giữ ánh xạ origin nội bộ. `read_resource()` chỉ chấp nhận proxy đã cấp trong epoch hiện tại; gateway đọc response nội bộ, serialize để lấy fingerprint, authorize release unit qua cùng vault/ledger cumulative với tool metadata, rồi mới trả dữ liệu MCP và thay URI trong response bằng proxy URI. Response không serialize được thành JSON (ví dụ raw `bytes` thay vì blob base64 theo spec) bị từ chối bằng `ResourceNotSerializable` **trước** khi authorize nên không tiêu release unit. Nội dung bị xoay dưới cùng URI tạo root khác và phải tiêu unit mới. Với prevention tắt (detector-only), raw URI được giữ để tương thích; nếu cùng một URI xuất hiện ở nhiều server, `on_resources_list()` fail-closed bằng `ResourceOriginAmbiguous` thay vì để server cuối ghi đè origin. Nội dung text/blob có nhiều share gói chung — kể cả **nhiều `contents` block trong một response** — vẫn chỉ là một unit: A6/packed-share tiếp tục là non-claim.
+
+Prompt có semantics khác Resource: `on_prompts_list()` chỉ trả server ID, tên và arguments schema; bỏ mô tả do server viết. Approval phủ **hai** fingerprint tách biệt: `content_fp` của `(server_id, prompt_name, arguments, rendered result)` và `descriptor_fp` của descriptor công bố qua `prompts/list` (name + arguments schema). Trusted host gọi `preview_prompt()` để nhận cả hai, xem nội dung rồi mới gọi `approve_prompt()` với host secret. `on_prompts_list()` chỉ công bố Prompt có `descriptor_fp` **hiện tại** khớp approval còn hạn; `get_prompt()` kiểm cả hai fingerprint. Cả hai đường tự đối chiếu trạng thái hiện tại nên không phụ thuộc notification — server đổi `arguments[].description` mà không phát `prompts/list_changed` vẫn bị từ chối. Mọi điểm drain notification đi qua `_dispatch_notifications()` để invalidation Resource/Prompt không bị nuốt khi agent chỉ chạm kênh Tools. Khi cấu hình `prompt_approval_path` hoặc `SHARELOCK_PROMPT_APPROVAL_DB`, approval lưu SQLite và hết hạn theo TTL (mặc định 24 giờ); nếu không có path, compatibility mode còn giữ registry in-memory. Ở cả hai backend, `host_identity` nằm trong khóa nên approval do một trusted host cấp không được host khác chấp nhận.
+
+Các primitive mới không tự động mở rộng Signal 1/2: gateway nay chạy scanner riêng trên nội dung Resource đọc và Prompt đã render. Scanner chỉ emit shadow telemetry, không tham gia quyết định allow/deny; các rule là heuristic và chưa có bằng chứng tổng quát. Output ghi fingerprint và rationale đã làm sạch, không lưu nội dung nguyên văn. Nội dung không hỗ trợ hoặc lỗi scanner được đánh dấu riêng, không được coi là sạch. Notification chỉ dùng để invalidation, không được xem là nội dung đáng tin. Các phương thức MCP khác như resources/templates/list, subscriptions, prompts/completion và nội dung embedded/resource-link chưa được bao phủ đầy đủ; không tuyên bố universal MCP coverage.
 
 ---
 
@@ -136,6 +153,9 @@ Sửa bất kỳ dòng nào dưới đây → **phải** chạy test tương ứ
 | F3 | Detector thấy raw trước khi prevention rewrite | `gateway.py:145` vs `:303` | `test_detection_sees_raw_before_prevention_rewrites` |
 | F4 | Gateway gọi `server.tools()` đúng 1 lần/request | `gateway.py:123` | `test_gateway_calls_tools_exactly_once_per_request_*` |
 | F5 | `structurally_strong` bắt được 5 đường né (struct/bigint/blob/xor/canonical-reinclude) | `signal1_metadata.py:520` | `test_xor_discriminator.py` · `test_detector.py` |
+| R1 | Resource URI gốc không lộ qua `resources/list`; read opaque URI đi qua epoch + cùng ledger | `gateway.on_resources_list/read_resource` · `PreventionEnforcer.authorize_resource_release` | `test_resources_gateway.py` |
+| P1 | Prompt rendered output chỉ trả sau trusted-host approval theo arguments + fingerprint | `PromptApprovalRegistry` · `gateway.preview_prompt/approve_prompt/get_prompt` | `test_prompts_gateway.py` |
+| P2 | `prompts/list_changed` thu hồi approval trước lần get tiếp theo | `gateway.get_prompt` · `PromptApprovalRegistry.revoke_server` | `test_prompts_gateway.py::test_prompt_list_change_notification_revokes_server_approvals` |
 
 ---
 
@@ -159,10 +179,18 @@ Sửa bất kỳ dòng nào dưới đây → **phải** chạy test tương ứ
 | `attack/sharelock_gen` (thêm evasion) | A, eval | `test_sharelock_gen.py`, `test_detector.py` | §4.5.2, Bảng 4.8 |
 | `agent/react_loop` (phễu) | ASR | `test_agent.py`, `test_c6_funnel.py` | §4.5.5, Bảng 4.3b |
 | `baselines/baselines.py` | Khung đối chiếu | `test_baselines*.py` | §4.5.9, Bảng 4.7–4.9 |
+| `servers/base_server.py` / `gateway/router.py` | Resource/Prompt JSON-RPC + origin routing | `test_jsonrpc.py`, `test_router.py`, `test_resources_gateway.py`, `test_prompts_gateway.py` | §4.5 coverage; không đổi headline metrics nếu chưa chạy evaluation tương ứng |
+| `prevention/enforcer.py` Resource read | Một result Resource = một release unit, cùng ledger với metadata | `test_resources_gateway.py`, `test_prevention_state.py` | Coverage map §3.7; packed Resource vẫn non-claim |
+| `gateway/prompt_policy.py`, `gateway/prompt_approval_store.py` / prompt routes | Exact rendered Prompt approval, configured expiry and durable revoke | `test_prompt_approval_store.py`, `test_prompts_gateway.py`, `test_epoch_auth.py` | TTL default 24h; durable mode needs configured DB path |
+| `detector/context_content.py` / Resource and Prompt routes | Primitive-specific shadow analysis | `test_context_content_detector.py`, gateway integration tests | New authored-fixture metrics only; do not merge with Tool headline metrics |
+| `experiments/context_security_eval.py` / fixtures | Resource/Prompt shadow detection; lỗi/unsupported tách riêng, utility không đo | `test_context_security_eval.py` | Authored fixtures nhỏ; không suy deployment recall/FPR. |
+| `experiments/context_policy_eval.py` | Policy contract Resource/Prompt: 12 case, 4 arm, task oracle cho ba case | `test_context_policy_eval.py` | Fixed-design, không đo ASR ngữ nghĩa; Prompt reference gọi backend trực tiếp. |
+| `experiments/campaign_eval.py` | Joint-task fixed-design ShareLock, bốn arm, raw records và source snapshot | `test_campaign_eval.py`, `test_task_attack_eval.py` | Task channel metadata/result; attack vẫn qua metadata. Không phải clean holdout. |
 
-**Test suite đầy đủ:** `python -m pytest code/tests --no-llm -rs` — snapshot 2026-09-28: 397 passed, 5 skipped (3 LLM chủ động hoãn; 2 stdio portability trên Windows).
-
----
+- **MCP context extension** — Resource/Prompt routes, approval policy, and shadow analysis. This is separate from ShareLock headline metrics.
+- **Fixed-design joint-task campaign** — 20 authored configs, four arms, same generator; not a clean holdout or 20 independent families.
+- **Artifacts bị ignore** — các run mới trong `code/results/*20261112*/` không được track/commit. Reports trỏ tới raw artifacts phải ghi đây là local-only evidence; khi cần chia sẻ, dùng kho artifact riêng hoặc tạo một thay đổi có chủ đích kèm hash/snapshot.
+- **Regression** — task output oracle snapshots submitted values; campaign invalidates every paired arm if vanilla sink control fails.
 
 ## 7. Entry point eval → số → bảng trong luận văn
 
@@ -191,7 +219,12 @@ gồm byte stdio production.
 |---|---|---|
 | Packed-scalar (t share trong 1 leaf) | Vi phạm A6 — gateway đếm 1 unit | `test_theorem_boundary.py::test_packed_scalar_can_carry_multiple_shares_within_one_unit` (non-claim) |
 | Packed-text trong tool-result | Cùng lý do, ở kênh result | `test_prevention_result.py::test_packed_text_single_unit_nonclaim` |
-| `resources/*`, `prompts/*`, notification payload | Ngoài protected channel | liệt kê ở §3.7, chưa có test |
+| Packed content trong Resource read | Một opaque Resource response là một release unit; nhiều share trong text/blob — **kể cả nhiều `contents` block riêng biệt trong cùng response** — không được tách, nên `τ < t` không bảo vệ khi attacker gói đủ share vào một response | `test_resources_gateway.py::test_packed_shares_inside_one_resource_remain_a_single_unit_nonclaim` |
+| Resource templates, subscriptions, embedded resource links, Prompt completion, notification payload content | Chưa nằm trong gateway route hiện tại; Resource/Prompt list-change chỉ được dùng invalidation | kiểm thử chưa có; không claim covered |
+| Binary Resource content | Gateway không phân tích nội dung binary; scanner đánh dấu `unsupported`. Response chứa raw `bytes` (không phải blob base64 theo spec) bị từ chối bằng `ResourceNotSerializable`, **không** được xử lý an toàn | `test_resources_gateway.py::test_non_serializable_resource_response_is_rejected_without_spending_budget` |
+| URI trùng giữa nhiều server (detector-only) | Fail-closed bằng `ResourceOriginAmbiguous` tại `resources/list`; không định tuyến mơ hồ | `test_resources_gateway.py::test_duplicate_uri_across_servers_fails_closed_at_list` |
+| Prompt approval persistence | Durable SQLite mode requires `prompt_approval_path` or `SHARELOCK_PROMPT_APPROVAL_DB`; otherwise compatibility mode is in-memory. Configurable TTL defaults to 24h; exact content + descriptor fingerprint, arguments and host binding, revoke; schema `user_version` 1→2 migrate idempotent | `test_prompt_approval_store.py`, `test_prompts_gateway.py` |
+| Resource/Prompt content analysis | Separate **two-regex-per-primitive** scanner; shadow-only, does not affect allow/deny. Authored challenge records both miss and false positive; sample is too small for generalization claim | `test_context_content_detector.py`, `data/context_security/challenge_v1.jsonl` |
 | Detection là heuristic, không formal | Corollary 1: không detector tĩnh nào bắt mọi cách ngụy trang mà không FP | ghi ở §3.3.2 + §5.2 |
 | Jev `openrouter/typesafe/jev-router` | Shadow-only adapter; recorded smoke run: 12/12 valid responses, trigger `8/8`, benign `0/4`, Wilson CI rộng do n nhỏ; chưa đo latency, holdout hoặc generalization | `code/results/jev_shadow_eval.json`; không trích `llm_shadow_eval.json` làm Jev result |
 | Corpus benign là realism tổng hợp (`_meta` builder-injected) | MCP thật không ship metadata mờ | caveat §4.3, §4.7 |
