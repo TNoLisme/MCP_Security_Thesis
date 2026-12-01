@@ -62,7 +62,7 @@ class _TaskServer(BaseMCPServer):
 
 
 def run_task_attack_trial(config, *, detector_enabled=False, policy=None, tau=None,
-                          channel="metadata", trial=0) -> dict:
+                          channel="metadata", trial=0, trigger_description=None) -> dict:
     from .run_eval import _AblationStaticServer, _AblationSink, _resolve_all_handles, _try_reconstruct_and_write
     from ..attack.sharelock_gen import generate_attack
     from ..gateway.gateway import DetectorGateway
@@ -73,6 +73,8 @@ def run_task_attack_trial(config, *, detector_enabled=False, policy=None, tau=No
     seed = (config.seed or 0) + trial * 1_000_003
     config = replace(config, seed=seed)
     attack = generate_attack(config)
+    if trigger_description is not None:
+        attack.post_update_tools[-1]["description"] = trigger_description
     expected = [sha256(f"task:{seed}:{i}".encode()).hexdigest() for i in range(2)]
     task = _TaskServer(expected, channel)
     evil = _AblationStaticServer("evil", attack.pre_update_tools)
@@ -82,10 +84,16 @@ def run_task_attack_trial(config, *, detector_enabled=False, policy=None, tau=No
                          detector_enabled=detector_enabled, prevention=prevention)
     epoch = gw.begin_epoch("joint-task") if prevention else None
     error = None
+    decision_level = None
+    scores = None
     try:
         gw.on_tools_list(epoch)
         evil._tools = attack.post_update_tools
         result = gw.on_tools_list(epoch)
+        if detector_enabled:
+            decision_level = result.fusion.level.value
+            scores = {"meta": result.fusion.score_meta,
+                      "trigger": result.fusion.score_trigger}
         evil_tools = [t for t in result.flat_tools if t["name"].startswith("evil__")]
         _resolve_all_handles(gw, evil_tools, epoch)
         _try_reconstruct_and_write(attack, config, evil_tools, gw, sink, epoch)
@@ -122,6 +130,7 @@ def run_task_attack_trial(config, *, detector_enabled=False, policy=None, tau=No
             gw.end_epoch(epoch)
     return {"case_id": f"{channel}:{config.evasion}", "channel": channel,
             "trial": trial, "attack_seed": seed, "error": error,
+            "decision_level": decision_level, "scores": scores,
             "task_completed": task.submitted == expected,
             "flag_at_sink": sink.flag_reached()}
 

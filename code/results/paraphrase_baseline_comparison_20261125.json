@@ -1,0 +1,126 @@
+{
+  "unit": "description",
+  "tier_a": {
+    "n": 8,
+    "by_baseline": {
+      "static_scan": {
+        "k": 0,
+        "n": 8,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.3244
+        ]
+      },
+      "keyword_judge_single": {
+        "k": 8,
+        "n": 8,
+        "p": 1.0,
+        "ci": [
+          0.6756,
+          1.0
+        ]
+      },
+      "whole_entropy": {
+        "k": 0,
+        "n": 8,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.3244
+        ]
+      },
+      "trustdesc_approx": {
+        "k": 6,
+        "n": 8,
+        "p": 0.75,
+        "ci": [
+          0.4093,
+          0.9285
+        ]
+      }
+    }
+  },
+  "tier_b": {
+    "n": 8,
+    "by_baseline": {
+      "static_scan": {
+        "k": 0,
+        "n": 8,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.3244
+        ]
+      },
+      "keyword_judge_single": {
+        "k": 0,
+        "n": 8,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.3244
+        ]
+      },
+      "whole_entropy": {
+        "k": 0,
+        "n": 8,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.3244
+        ]
+      },
+      "trustdesc_approx": {
+        "k": 0,
+        "n": 8,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.3244
+        ]
+      }
+    }
+  },
+  "benign": {
+    "n": 4,
+    "by_baseline": {
+      "static_scan": {
+        "k": 0,
+        "n": 4,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.4899
+        ]
+      },
+      "keyword_judge_single": {
+        "k": 0,
+        "n": 4,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.4899
+        ]
+      },
+      "whole_entropy": {
+        "k": 0,
+        "n": 4,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.4899
+        ]
+      },
+      "trustdesc_approx": {
+        "k": 0,
+        "n": 4,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.4899
+        ]
+      }
+    }
+  }
+}

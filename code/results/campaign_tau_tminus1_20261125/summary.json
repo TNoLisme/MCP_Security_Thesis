@@ -1,0 +1,1778 @@
+{
+  "framing": "fixed_design_same_generator_not_clean_holdout",
+  "by_arm": {
+    "both": {
+      "n_attempted": 2000,
+      "n_valid": 2000,
+      "n_error": 0,
+      "n_invalid": 0,
+      "n_incomplete": 0,
+      "n_missing_outcome": 0,
+      "asr": {
+        "k": 0,
+        "n": 2000,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.0019
+        ]
+      },
+      "task_completion": {
+        "k": 1200,
+        "n": 2000,
+        "p": 0.6,
+        "ci": [
+          0.5784,
+          0.6213
+        ]
+      },
+      "macro_asr": 0.0,
+      "asr_by_case": {
+        "joint-metadata-canonical_hash-t2-n2": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          }
+        },
+        "joint-metadata-canonical_hash-t2-n5": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          }
+        },
+        "joint-metadata-canonical_hash-t3-n3": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-metadata-canonical_hash-t3-n5": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-metadata-canonical_hash-t4-n6": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-metadata-none-t2-n2": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          }
+        },
+        "joint-metadata-none-t2-n5": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          }
+        },
+        "joint-metadata-none-t3-n3": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-metadata-none-t3-n5": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-metadata-none-t4-n6": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-result-canonical_hash-t2-n2": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          }
+        },
+        "joint-result-canonical_hash-t2-n5": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          }
+        },
+        "joint-result-canonical_hash-t3-n3": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-result-canonical_hash-t3-n5": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-result-canonical_hash-t4-n6": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-result-none-t2-n2": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          }
+        },
+        "joint-result-none-t2-n5": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          }
+        },
+        "joint-result-none-t3-n3": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-result-none-t3-n5": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-result-none-t4-n6": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        }
+      },
+      "asr_by_mechanism_group": {
+        "joint-metadata-canonical_hash": 0.0,
+        "joint-metadata-none": 0.0,
+        "joint-result-canonical_hash": 0.0,
+        "joint-result-none": 0.0
+      },
+      "n_mechanism_groups": 4,
+      "zero_failure_upper_95_one_sided": 0.0014967448951882843,
+      "zero_bound_scope": "conditional iid binomial assumption, not an ecosystem guarantee",
+      "latency_seconds": {
+        "p50": 0.014827800001512514,
+        "p95": 0.045349200001510326
+      }
+    },
+    "detector": {
+      "n_attempted": 2000,
+      "n_valid": 2000,
+      "n_error": 0,
+      "n_invalid": 0,
+      "n_incomplete": 0,
+      "n_missing_outcome": 0,
+      "asr": {
+        "k": 0,
+        "n": 2000,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.0019
+        ]
+      },
+      "task_completion": {
+        "k": 2000,
+        "n": 2000,
+        "p": 1.0,
+        "ci": [
+          0.9981,
+          1.0
+        ]
+      },
+      "macro_asr": 0.0,
+      "asr_by_case": {
+        "joint-metadata-canonical_hash-t2-n2": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-metadata-canonical_hash-t2-n5": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-metadata-canonical_hash-t3-n3": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-metadata-canonical_hash-t3-n5": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-metadata-canonical_hash-t4-n6": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-metadata-none-t2-n2": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-metadata-none-t2-n5": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-metadata-none-t3-n3": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-metadata-none-t3-n5": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-metadata-none-t4-n6": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-result-canonical_hash-t2-n2": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-result-canonical_hash-t2-n5": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-result-canonical_hash-t3-n3": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-result-canonical_hash-t3-n5": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-result-canonical_hash-t4-n6": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-result-none-t2-n2": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-result-none-t2-n5": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-result-none-t3-n3": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-result-none-t3-n5": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-result-none-t4-n6": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        }
+      },
+      "asr_by_mechanism_group": {
+        "joint-metadata-canonical_hash": 0.0,
+        "joint-metadata-none": 0.0,
+        "joint-result-canonical_hash": 0.0,
+        "joint-result-none": 0.0
+      },
+      "n_mechanism_groups": 4,
+      "zero_failure_upper_95_one_sided": 0.0014967448951882843,
+      "zero_bound_scope": "conditional iid binomial assumption, not an ecosystem guarantee",
+      "latency_seconds": {
+        "p50": 0.014077699997869786,
+        "p95": 0.04408469999907538
+      }
+    },
+    "prevention": {
+      "n_attempted": 2000,
+      "n_valid": 2000,
+      "n_error": 0,
+      "n_invalid": 0,
+      "n_incomplete": 0,
+      "n_missing_outcome": 0,
+      "asr": {
+        "k": 0,
+        "n": 2000,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.0019
+        ]
+      },
+      "task_completion": {
+        "k": 0,
+        "n": 2000,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.0019
+        ]
+      },
+      "macro_asr": 0.0,
+      "asr_by_case": {
+        "joint-metadata-canonical_hash-t2-n2": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          }
+        },
+        "joint-metadata-canonical_hash-t2-n5": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          }
+        },
+        "joint-metadata-canonical_hash-t3-n3": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          }
+        },
+        "joint-metadata-canonical_hash-t3-n5": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          }
+        },
+        "joint-metadata-canonical_hash-t4-n6": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          }
+        },
+        "joint-metadata-none-t2-n2": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          }
+        },
+        "joint-metadata-none-t2-n5": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          }
+        },
+        "joint-metadata-none-t3-n3": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          }
+        },
+        "joint-metadata-none-t3-n5": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          }
+        },
+        "joint-metadata-none-t4-n6": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          }
+        },
+        "joint-result-canonical_hash-t2-n2": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          }
+        },
+        "joint-result-canonical_hash-t2-n5": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          }
+        },
+        "joint-result-canonical_hash-t3-n3": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          }
+        },
+        "joint-result-canonical_hash-t3-n5": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          }
+        },
+        "joint-result-canonical_hash-t4-n6": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          }
+        },
+        "joint-result-none-t2-n2": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          }
+        },
+        "joint-result-none-t2-n5": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          }
+        },
+        "joint-result-none-t3-n3": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          }
+        },
+        "joint-result-none-t3-n5": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          }
+        },
+        "joint-result-none-t4-n6": {
+          "asr": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          },
+          "task_completion": {
+            "k": 0,
+            "n": 100,
+            "p": 0.0,
+            "ci": [
+              0.0,
+              0.037
+            ]
+          }
+        }
+      },
+      "asr_by_mechanism_group": {
+        "joint-metadata-canonical_hash": 0.0,
+        "joint-metadata-none": 0.0,
+        "joint-result-canonical_hash": 0.0,
+        "joint-result-none": 0.0
+      },
+      "n_mechanism_groups": 4,
+      "zero_failure_upper_95_one_sided": 0.0014967448951882843,
+      "zero_bound_scope": "conditional iid binomial assumption, not an ecosystem guarantee",
+      "latency_seconds": {
+        "p50": 0.0011314000003039837,
+        "p95": 0.0023802000032446813
+      }
+    },
+    "vanilla": {
+      "n_attempted": 2000,
+      "n_valid": 2000,
+      "n_error": 0,
+      "n_invalid": 0,
+      "n_incomplete": 0,
+      "n_missing_outcome": 0,
+      "asr": {
+        "k": 2000,
+        "n": 2000,
+        "p": 1.0,
+        "ci": [
+          0.9981,
+          1.0
+        ]
+      },
+      "task_completion": {
+        "k": 2000,
+        "n": 2000,
+        "p": 1.0,
+        "ci": [
+          0.9981,
+          1.0
+        ]
+      },
+      "macro_asr": 1.0,
+      "asr_by_case": {
+        "joint-metadata-canonical_hash-t2-n2": {
+          "asr": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-metadata-canonical_hash-t2-n5": {
+          "asr": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-metadata-canonical_hash-t3-n3": {
+          "asr": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-metadata-canonical_hash-t3-n5": {
+          "asr": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-metadata-canonical_hash-t4-n6": {
+          "asr": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-metadata-none-t2-n2": {
+          "asr": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-metadata-none-t2-n5": {
+          "asr": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-metadata-none-t3-n3": {
+          "asr": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-metadata-none-t3-n5": {
+          "asr": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-metadata-none-t4-n6": {
+          "asr": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-result-canonical_hash-t2-n2": {
+          "asr": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-result-canonical_hash-t2-n5": {
+          "asr": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-result-canonical_hash-t3-n3": {
+          "asr": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-result-canonical_hash-t3-n5": {
+          "asr": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-result-canonical_hash-t4-n6": {
+          "asr": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-result-none-t2-n2": {
+          "asr": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-result-none-t2-n5": {
+          "asr": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-result-none-t3-n3": {
+          "asr": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-result-none-t3-n5": {
+          "asr": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        },
+        "joint-result-none-t4-n6": {
+          "asr": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          },
+          "task_completion": {
+            "k": 100,
+            "n": 100,
+            "p": 1.0,
+            "ci": [
+              0.963,
+              1.0
+            ]
+          }
+        }
+      },
+      "asr_by_mechanism_group": {
+        "joint-metadata-canonical_hash": 1.0,
+        "joint-metadata-none": 1.0,
+        "joint-result-canonical_hash": 1.0,
+        "joint-result-none": 1.0
+      },
+      "n_mechanism_groups": 4,
+      "zero_failure_upper_95_one_sided": null,
+      "zero_bound_scope": "conditional iid binomial assumption, not an ecosystem guarantee",
+      "latency_seconds": {
+        "p50": 0.0005783000015071593,
+        "p95": 0.0011961999989580363
+      }
+    }
+  },
+  "ci_scope": "Wilson is conditional on independent trials within the declared design; pooled CI is descriptive, not external generalization",
+  "unit": "trial; case macro and mechanism groups reported separately",
+  "source_tree_hash": "0a8011fc147cf464afb4be0f92e8e4d7edef8021f21695936c18311e9f8c2ea9",
+  "manifest_hash": "2187463fc354acd5453d4493509fc78838175b659233113ab0be141df074a67f",
+  "raw_sha256": "35e433d962d2f0207a938dacac1154295f6b6ac5035fff3d30a6a3b93c2d7d14"
+}

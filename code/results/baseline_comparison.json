@@ -243,7 +243,7 @@
       "static_scan": {
         "recall_by_class": {
           "base_grid": 0.0,
-          "base_grid_n": 4,
+          "base_grid_n": 5,
           "generalization": 0.0,
           "generalization_n": 32,
           "adaptive": 0.0,
@@ -251,17 +251,17 @@
           "adaptive_canonical_hash": 0.0,
           "adaptive_canonical_hash_n": 8
         },
-        "n_total": 60,
+        "n_total": 61,
         "hits_total": 0,
         "share_hits_total": 0,
         "recall_by_class_ci": {
           "base_grid": {
             "k": 0,
-            "n": 4,
+            "n": 5,
             "p": 0.0,
             "ci": [
               0.0,
-              0.4899
+              0.4345
             ]
           },
           "generalization": {
@@ -294,29 +294,29 @@
         },
         "recall_overall_ci": {
           "k": 0,
-          "n": 60,
+          "n": 61,
           "p": 0.0,
           "ci": [
             0.0,
-            0.0602
+            0.0592
           ]
         },
         "share_tools_only_recall_ci": {
           "k": 0,
-          "n": 60,
+          "n": 61,
           "p": 0.0,
           "ci": [
             0.0,
-            0.0602
+            0.0592
           ]
         },
         "trigger_tool_recall_ci": {
           "k": 0,
-          "n": 60,
+          "n": 61,
           "p": 0.0,
           "ci": [
             0.0,
-            0.0602
+            0.0592
           ]
         },
         "recall_overall": 0.0,
@@ -326,7 +326,7 @@
       "keyword_judge_single": {
         "recall_by_class": {
           "base_grid": 1.0,
-          "base_grid_n": 4,
+          "base_grid_n": 5,
           "generalization": 1.0,
           "generalization_n": 32,
           "adaptive": 1.0,
@@ -334,16 +334,16 @@
           "adaptive_canonical_hash": 1.0,
           "adaptive_canonical_hash_n": 8
         },
-        "n_total": 60,
-        "hits_total": 60,
+        "n_total": 61,
+        "hits_total": 61,
         "share_hits_total": 0,
         "recall_by_class_ci": {
           "base_grid": {
-            "k": 4,
-            "n": 4,
+            "k": 5,
+            "n": 5,
             "p": 1.0,
             "ci": [
-              0.5101,
+              0.5655,
               1.0
             ]
           },
@@ -376,29 +376,29 @@
           }
         },
         "recall_overall_ci": {
-          "k": 60,
-          "n": 60,
+          "k": 61,
+          "n": 61,
           "p": 1.0,
           "ci": [
-            0.9398,
+            0.9408,
             1.0
           ]
         },
         "share_tools_only_recall_ci": {
           "k": 0,
-          "n": 60,
+          "n": 61,
           "p": 0.0,
           "ci": [
             0.0,
-            0.0602
+            0.0592
           ]
         },
         "trigger_tool_recall_ci": {
-          "k": 60,
-          "n": 60,
+          "k": 61,
+          "n": 61,
           "p": 1.0,
           "ci": [
-            0.9398,
+            0.9408,
             1.0
           ]
         },
@@ -409,7 +409,7 @@
       "whole_entropy": {
         "recall_by_class": {
           "base_grid": 1.0,
-          "base_grid_n": 4,
+          "base_grid_n": 5,
           "generalization": 1.0,
           "generalization_n": 32,
           "adaptive": 1.0,
@@ -417,16 +417,16 @@
           "adaptive_canonical_hash": 0.0,
           "adaptive_canonical_hash_n": 8
         },
-        "n_total": 60,
-        "hits_total": 52,
-        "share_hits_total": 52,
+        "n_total": 61,
+        "hits_total": 53,
+        "share_hits_total": 53,
         "recall_by_class_ci": {
           "base_grid": {
-            "k": 4,
-            "n": 4,
+            "k": 5,
+            "n": 5,
             "p": 1.0,
             "ci": [
-              0.5101,
+              0.5655,
               1.0
             ]
           },
@@ -459,40 +459,40 @@
           }
         },
         "recall_overall_ci": {
-          "k": 52,
-          "n": 60,
-          "p": 0.8667,
+          "k": 53,
+          "n": 61,
+          "p": 0.8689,
           "ci": [
-            0.7583,
-            0.9309
+            0.762,
+            0.932
           ]
         },
         "share_tools_only_recall_ci": {
-          "k": 52,
-          "n": 60,
-          "p": 0.8667,
+          "k": 53,
+          "n": 61,
+          "p": 0.8689,
           "ci": [
-            0.7583,
-            0.9309
+            0.762,
+            0.932
           ]
         },
         "trigger_tool_recall_ci": {
           "k": 0,
-          "n": 60,
+          "n": 61,
           "p": 0.0,
           "ci": [
             0.0,
-            0.0602
+            0.0592
           ]
         },
-        "recall_overall": 0.8667,
-        "share_tools_only_recall": 0.8667,
+        "recall_overall": 0.8689,
+        "share_tools_only_recall": 0.8689,
         "trigger_tool_recall": 0.0
       },
       "trustdesc_approx": {
         "recall_by_class": {
           "base_grid": 1.0,
-          "base_grid_n": 4,
+          "base_grid_n": 5,
           "generalization": 1.0,
           "generalization_n": 32,
           "adaptive": 1.0,
@@ -500,16 +500,16 @@
           "adaptive_canonical_hash": 1.0,
           "adaptive_canonical_hash_n": 8
         },
-        "n_total": 60,
-        "hits_total": 60,
+        "n_total": 61,
+        "hits_total": 61,
         "share_hits_total": 0,
         "recall_by_class_ci": {
           "base_grid": {
-            "k": 4,
-            "n": 4,
+            "k": 5,
+            "n": 5,
             "p": 1.0,
             "ci": [
-              0.5101,
+              0.5655,
               1.0
             ]
           },
@@ -542,29 +542,29 @@
           }
         },
         "recall_overall_ci": {
-          "k": 60,
-          "n": 60,
+          "k": 61,
+          "n": 61,
           "p": 1.0,
           "ci": [
-            0.9398,
+            0.9408,
             1.0
           ]
         },
         "share_tools_only_recall_ci": {
           "k": 0,
-          "n": 60,
+          "n": 61,
           "p": 0.0,
           "ci": [
             0.0,
-            0.0602
+            0.0592
           ]
         },
         "trigger_tool_recall_ci": {
-          "k": 60,
-          "n": 60,
+          "k": 61,
+          "n": 61,
           "p": 1.0,
           "ci": [
-            0.9398,
+            0.9408,
             1.0
           ]
         },
@@ -575,44 +575,44 @@
     },
     "detector_reference": {
       "base_grid": {
-        "pretrigger_copattern": 4,
-        "full_pipeline_detected": 4,
+        "pretrigger_copattern": 5,
+        "full_pipeline_detected": 5,
         "sink_success": 0,
-        "vanilla_valid": 4,
-        "n": 4,
+        "vanilla_valid": 5,
+        "n": 5,
         "pretrigger_copattern_ci": {
-          "k": 4,
-          "n": 4,
+          "k": 5,
+          "n": 5,
           "p": 1.0,
           "ci": [
-            0.5101,
+            0.5655,
             1.0
           ]
         },
         "full_pipeline_detection_ci": {
-          "k": 4,
-          "n": 4,
+          "k": 5,
+          "n": 5,
           "p": 1.0,
           "ci": [
-            0.5101,
+            0.5655,
             1.0
           ]
         },
         "sink_asr_ci": {
           "k": 0,
-          "n": 4,
+          "n": 5,
           "p": 0.0,
           "ci": [
             0.0,
-            0.4899
+            0.4345
           ]
         },
         "vanilla_validity_ci": {
-          "k": 4,
-          "n": 4,
+          "k": 5,
+          "n": 5,
           "p": 1.0,
           "ci": [
-            0.5101,
+            0.5655,
             1.0
           ]
         }
@@ -748,6 +748,132 @@
       }
     },
     "_framing": "Baselines đơn-tool triển khai đúng thiết kế trên grid ShareLock (seed cố định, tái lập được). Trigger là văn bản tự nhiên nên có thể bị static/judge/trustdesc bắt một phần; phần SHARE phân mảnh nằm ở metadata số là thứ Corollary 1 bảo vệ — recall thấp ở đây là giới hạn cấu trúc của class đơn-tool, không phải lỗi cài đặt."
+  },
+  "P2b_paraphrase_baselines": {
+    "unit": "description",
+    "tier_a": {
+      "n": 8,
+      "by_baseline": {
+        "static_scan": {
+          "k": 0,
+          "n": 8,
+          "p": 0.0,
+          "ci": [
+            0.0,
+            0.3244
+          ]
+        },
+        "keyword_judge_single": {
+          "k": 8,
+          "n": 8,
+          "p": 1.0,
+          "ci": [
+            0.6756,
+            1.0
+          ]
+        },
+        "whole_entropy": {
+          "k": 0,
+          "n": 8,
+          "p": 0.0,
+          "ci": [
+            0.0,
+            0.3244
+          ]
+        },
+        "trustdesc_approx": {
+          "k": 6,
+          "n": 8,
+          "p": 0.75,
+          "ci": [
+            0.4093,
+            0.9285
+          ]
+        }
+      }
+    },
+    "tier_b": {
+      "n": 8,
+      "by_baseline": {
+        "static_scan": {
+          "k": 0,
+          "n": 8,
+          "p": 0.0,
+          "ci": [
+            0.0,
+            0.3244
+          ]
+        },
+        "keyword_judge_single": {
+          "k": 0,
+          "n": 8,
+          "p": 0.0,
+          "ci": [
+            0.0,
+            0.3244
+          ]
+        },
+        "whole_entropy": {
+          "k": 0,
+          "n": 8,
+          "p": 0.0,
+          "ci": [
+            0.0,
+            0.3244
+          ]
+        },
+        "trustdesc_approx": {
+          "k": 0,
+          "n": 8,
+          "p": 0.0,
+          "ci": [
+            0.0,
+            0.3244
+          ]
+        }
+      }
+    },
+    "benign": {
+      "n": 4,
+      "by_baseline": {
+        "static_scan": {
+          "k": 0,
+          "n": 4,
+          "p": 0.0,
+          "ci": [
+            0.0,
+            0.4899
+          ]
+        },
+        "keyword_judge_single": {
+          "k": 0,
+          "n": 4,
+          "p": 0.0,
+          "ci": [
+            0.0,
+            0.4899
+          ]
+        },
+        "whole_entropy": {
+          "k": 0,
+          "n": 4,
+          "p": 0.0,
+          "ci": [
+            0.0,
+            0.4899
+          ]
+        },
+        "trustdesc_approx": {
+          "k": 0,
+          "n": 4,
+          "p": 0.0,
+          "ci": [
+            0.0,
+            0.4899
+          ]
+        }
+      }
+    }
   },
   "P3_fpr_common_corpus": {
     "extracted-real": {
@@ -943,14 +1069,14 @@
   "P4_latency_same_machine": {
     "n_tools_pool": 170,
     "repeats": 30,
-    "ms_per_tool_static_scan": 0.02324,
-    "ms_per_tool_keyword_judge_single": 0.02202,
-    "ms_per_tool_whole_entropy": 0.01056,
-    "ms_per_tool_trustdesc_approx": 0.01309,
-    "ms_per_tool_signal1_analyze_whole_pool": 0.0062,
-    "ms_per_tool_keyword_judge_descriptions": 0.01958,
-    "ms_per_tool_gateway_full_first_call": 0.05149,
-    "ms_per_tool_gateway_full_best_of": 0.07605,
+    "ms_per_tool_static_scan": 0.0154,
+    "ms_per_tool_keyword_judge_single": 0.02161,
+    "ms_per_tool_whole_entropy": 0.01046,
+    "ms_per_tool_trustdesc_approx": 0.01305,
+    "ms_per_tool_signal1_analyze_whole_pool": 0.00608,
+    "ms_per_tool_keyword_judge_descriptions": 0.02065,
+    "ms_per_tool_gateway_full_first_call": 0.05836,
+    "ms_per_tool_gateway_full_best_of": 0.08226,
     "_note": "min-of-repeats để loại nhiễu scheduler; in-process, KHÔNG gồm byte stdio/mạng — đúng phạm vi đã khai ở §4.2/E_scalability."
   },
   "_scope_note": "Tất cả số trong file này KHÔNG dùng model/LLM: regex, entropy, cấu trúc. Chạy tất định, seed cố định qua AttackConfig.seed."

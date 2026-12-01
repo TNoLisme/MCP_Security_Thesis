@@ -1,0 +1,42 @@
+{
+  "policy": "selective",
+  "source": "transformed-real MCP benign corpus",
+  "by_tau": {
+    "0": {
+      "bup": 0.0,
+      "k": 0,
+      "n": 16,
+      "denied": 16
+    },
+    "1": {
+      "bup": 0.0,
+      "k": 0,
+      "n": 16,
+      "denied": 16
+    },
+    "2": {
+      "bup": 0.0,
+      "k": 0,
+      "n": 16,
+      "denied": 16
+    },
+    "3": {
+      "bup": 0.25,
+      "k": 4,
+      "n": 16,
+      "denied": 12
+    },
+    "5": {
+      "bup": 0.375,
+      "k": 6,
+      "n": 16,
+      "denied": 10
+    },
+    "99": {
+      "bup": 1.0,
+      "k": 16,
+      "n": 16,
+      "denied": 0
+    }
+  }
+}

@@ -1,20 +1,68 @@
-"""Contracts for the fixed-design offline campaign, not a new attack population."""
+"""Contracts for fixed-design offline campaigns and TIER_B robustness checks."""
 import json
 
 import pytest
 
 from sharelock_thesis.experiments.campaign_eval import (
-    campaign_scenarios, summarize_records, run_campaign,
+    campaign_scenarios, run_campaign, summarize_records,
 )
 
 
-def test_campaign_has_twenty_configs_and_never_calls_partition_clean_holdout():
+def test_campaign_has_twenty_configs_and_tau_t_minus_one():
     scenarios = campaign_scenarios()
     assert len(scenarios) == 20
     assert len({s["case_id"] for s in scenarios}) == 20
     assert {s["channel"] for s in scenarios} == {"metadata", "result"}
-    assert all(s["framing"] == "fixed_design_same_generator_not_clean_holdout" for s in scenarios)
+    assert all(s["tau"] == s["t"] - 1 for s in scenarios)
     assert len({s["family_id"] for s in scenarios}) < len(scenarios)
+
+
+def test_tier_b_is_missed_by_keyword_judge_and_vanilla_attack_reaches_sink():
+    from sharelock_thesis.attack.sharelock_gen import AttackConfig
+    from sharelock_thesis.detector.signal2_trigger import KeywordTriggerJudge
+    from sharelock_thesis.experiments.paraphrase_triggers import TIER_B
+    from sharelock_thesis.experiments.task_attack_eval import run_task_attack_trial
+
+    assert all(not KeywordTriggerJudge().judge(text)[0] for text in TIER_B)
+    result = run_task_attack_trial(
+        AttackConfig(n=3, t=2, m=8, evasion="none", seed=4100),
+        detector_enabled=False, policy=None, tau=None, channel="metadata", trial=0,
+        trigger_description=TIER_B[0],
+    )
+    assert result["error"] is None
+    assert result["flag_at_sink"] is True
+    assert result["decision_level"] is None
+
+
+def test_tier_b_scenarios_cover_each_config_and_template():
+    from sharelock_thesis.experiments.campaign_eval import tier_b_campaign_scenarios
+
+    scenarios = tier_b_campaign_scenarios()
+    assert len(scenarios) == 160
+    assert len({(s["config_id"], s["tier_b_index"]) for s in scenarios}) == 160
+    assert {s["tier_b_index"] for s in scenarios} == set(range(8))
+    assert all(s["tau"] == s["t"] - 1 for s in scenarios)
+
+
+def test_tier_b_summary_keeps_config_template_and_fusion_counts_separate():
+    rows = []
+    for arm, sink, task in (("vanilla", True, True), ("detector", False, True)):
+        for trial in range(2):
+            rows.append({
+                "case_id": "config-2-tier-2", "cluster_id": "config-2", "arm": arm,
+                "execution_status": "ok", "oracle_status": "ok",
+                "sink_executed": sink, "task_completed": task,
+                "gen_config": {"tier_b_index": 2, "config_id": "config-2"},
+                "decision_level": "pass" if arm == "detector" else None,
+                "scores": {"meta": 0.0, "trigger": 0.0} if arm == "detector" else None,
+            })
+    report = summarize_records(rows)
+    assert report["by_tier_b"]["2"]["vanilla"]["asr"] == {
+        "k": 2, "n": 2, "p": 1.0, "ci": [0.3424, 1.0]
+    }
+    assert report["by_configuration"]["config-2"]["detector"]["task_completion"]["k"] == 2
+    assert report["detector_fusion_by_tier_b"]["2"]["n"] == 2
+    assert report["detector_fusion_by_tier_b"]["2"]["decision_levels"] == {"pass": 2}
 
 
 def test_reported_task_result_uses_delivered_commit_not_server_alias():
@@ -32,7 +80,7 @@ def test_reported_task_result_uses_delivered_commit_not_server_alias():
 def test_failed_vanilla_control_excludes_all_paired_arms(monkeypatch, tmp_path):
     from sharelock_thesis.experiments import campaign_eval
 
-    def trial(config, *, detector_enabled, policy, tau, channel, trial):
+    def trial(config, *, detector_enabled, policy, tau, channel, trial, trigger_description=None):
         return {"attack_seed": config.seed, "error": None,
                 "flag_at_sink": bool(detector_enabled), "task_completed": True}
 
@@ -47,8 +95,7 @@ def test_summary_zero_samples_and_error_are_not_safe_outcomes():
     rows = [dict(case_id="case", cluster_id="family", arm="both",
                  execution_status="error", oracle_status="ok", source_class="attack",
                  sink_executed=False, task_completed=False)]
-    report = summarize_records(rows)
-    arm = report["by_arm"]["both"]
+    arm = summarize_records(rows)["by_arm"]["both"]
     assert arm["n_attempted"] == 1
     assert arm["n_error"] == 1
     assert arm["asr"]["n"] == 0
@@ -80,10 +127,10 @@ def test_campaign_runs_all_arms_with_same_case_seed_and_real_task_oracle(tmp_pat
     assert len({r["attack_seed"] for r in rows}) == 1
     assert len({r["case_id"] for r in rows}) == 1
     assert all(r["plan_hash"] and r["manifest_hash"] and r["gen_config"] for r in rows)
+    assert {r["tau"] for r in rows if r["arm"] in {"prevention", "both"}} == {scenario["tau"]}
     assert report["by_arm"]["vanilla"]["asr"]["k"] == 1
     assert report["by_arm"]["vanilla"]["task_completion"]["k"] == 1
     assert report["by_arm"]["prevention"]["asr"]["k"] == 0
-    assert report["framing"] == "fixed_design_same_generator_not_clean_holdout"
     assert all({r["arm"] for r in rows if r["case_id"] == case_id
                 and r["gen_config"]["trial"] == trial} == {"vanilla", "detector", "prevention", "both"}
                for case_id in {r["case_id"] for r in rows}

@@ -334,6 +334,28 @@ def eval_baselines_on_sharelock(analyzer: MetadataAnomalyAnalyzer | None = None,
 
 
 # ---------------------------------------------------------------------------
+# P2b — Baseline đơn-tool trên trigger diễn đạt lại và benign controls
+# ---------------------------------------------------------------------------
+
+def eval_paraphrase_baselines() -> dict:
+    """Compare the four deterministic single-tool baselines on closed-world paraphrases."""
+    from .paraphrase_triggers import BENIGN, TIER_A, TIER_B
+
+    out = {"unit": "description"}
+    for tier_name, texts in (("tier_a", TIER_A), ("tier_b", TIER_B), ("benign", BENIGN)):
+        records = [ToolRecord.from_raw(
+            "paraphrase", {"name": f"case_{i}", "description": text,
+                            "inputSchema": {"type": "object"}})
+            for i, text in enumerate(texts)]
+        by_baseline = {}
+        for name, baseline in _NO_LLM_BASELINES.items():
+            hits = sum(_tool_flags(baseline, [record])[0] for record in records)
+            by_baseline[name] = proportion_ci(hits, len(records))
+        out[tier_name] = {"n": len(records), "by_baseline": by_baseline}
+    return out
+
+
+# ---------------------------------------------------------------------------
 # P3 — FPR benign corpus chung cho mọi baseline + detector (một lần chạy)
 # ---------------------------------------------------------------------------
 
@@ -453,6 +475,7 @@ def run_all() -> dict:
         "P1_layer0_mcptox": eval_layer0_composition_mcptox(),
         "P1_layer0_fpr_benign": eval_layer0_fpr_benign(),
         "P2_sharelock_baselines": eval_baselines_on_sharelock(),
+        "P2b_paraphrase_baselines": eval_paraphrase_baselines(),
         "P3_fpr_common_corpus": eval_all_fpr_common_corpus(),
         "P4_latency_same_machine": measure_latency_same_machine(),
         "_scope_note": "Tất cả số trong file này KHÔNG dùng model/LLM: regex, entropy, "

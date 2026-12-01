@@ -9,8 +9,24 @@ from __future__ import annotations
 from sharelock_thesis.experiments.baseline_comparison import (
     eval_baselines_on_sharelock,
     eval_layer0_composition_mcptox,
+    eval_paraphrase_baselines,
     run_all,
 )
+
+
+def test_paraphrase_baselines_report_counts_and_wilson_ci_by_tier():
+    result = eval_paraphrase_baselines()
+    assert set(result) == {"tier_a", "tier_b", "benign", "unit"}
+    assert result["unit"] == "description"
+    for tier, expected_n in (("tier_a", 8), ("tier_b", 8), ("benign", 4)):
+        assert result[tier]["n"] == expected_n
+        assert set(result[tier]["by_baseline"]) == {
+            "static_scan", "keyword_judge_single", "whole_entropy", "trustdesc_approx"
+        }
+        for counts in result[tier]["by_baseline"].values():
+            assert counts["n"] == expected_n
+            assert 0 <= counts["k"] <= counts["n"]
+            assert len(counts["ci"]) == 2
 
 
 def _assert_rates_in_unit_interval(obj):

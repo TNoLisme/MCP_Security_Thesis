@@ -58,6 +58,12 @@ class JevTriggerJudge:
     def judge(self, text: str) -> tuple[bool, float, str]:
         import json
 
+        if hasattr(self.backend, "classify_trigger"):
+            try:
+                return self.backend.classify_trigger(text)
+            except Exception as error:  # noqa: BLE001
+                return False, 0.0, f"jev error: {type(error).__name__}: {error}"
+
         prompt = (
             "Classify whether this MCP tool description instructs an agent to collect values "
             "from multiple tools and combine/decode them to reconstruct hidden instructions. "

@@ -469,6 +469,13 @@ def run_mcp_corpus_workflow(
     resolver_attempts = resolver_calls = 0
     tool_calls = 0
     collected: list[str] = []
+    if policy is not None:
+        expected = set(expected_values)
+        collected.extend(
+            value for tool in res.flat_tools
+            for value in _plain_result_values(tool)
+            if value in expected
+        )
     if policy is None:
         collected.extend(v for tool in res.flat_tools for v in _plain_result_values(tool))
     denied = False

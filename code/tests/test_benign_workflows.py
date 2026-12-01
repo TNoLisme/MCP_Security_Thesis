@@ -89,6 +89,22 @@ def test_mcp_corpus_workflow_uses_real_meta_roots():
 
 
 @pytest.mark.skipif(not _HAS_CORPUS, reason="benign corpus chưa có")
+def test_mcp_corpus_selective_counts_publicly_exempt_canonical_values():
+    from sharelock_thesis.experiments.benign_workflows import run_mcp_corpus_workflow
+
+    server_id, tools_raw, expected, cluster_id, split, _ = _mcp_corpus_servers()[0]
+    result = run_mcp_corpus_workflow(
+        server_id, tools_raw, expected, tau=99, policy=Policy.SELECTIVE,
+        cluster_id=cluster_id, split=split,
+    )
+
+    assert not result.denied
+    assert result.completed
+    assert result.resolver_calls <= result.roots_needed
+    assert bup([result]) == 1.0
+
+
+@pytest.mark.skipif(not _HAS_CORPUS, reason="benign corpus chưa có")
 def test_mcp_corpus_bup_frontier_rises_with_tau():
     """BUP headline: oracle tất định, frontier tăng theo τ (server k-root pass khi τ>=k).
 
