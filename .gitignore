@@ -59,6 +59,10 @@ Thumbs.db
 .kilo/
 .codex/
 .codegraph/
+AGENTS.md
+document/figures
+external/
+.review_loop/
 
 # Papers / external binaries (as configured)
 paper/*

@@ -1,0 +1,723 @@
+{
+  "sharelock_pre_trigger_61": {
+    "n": 61,
+    "bastion_correlation": {
+      "k": 0,
+      "n": 61,
+      "p": 0.0,
+      "ci": [
+        0.0,
+        0.0592
+      ]
+    },
+    "bastion_per_tool": {
+      "k": 0,
+      "n": 61,
+      "p": 0.0,
+      "ci": [
+        0.0,
+        0.0592
+      ]
+    },
+    "bastion_combined": {
+      "k": 0,
+      "n": 61,
+      "p": 0.0,
+      "ci": [
+        0.0,
+        0.0592
+      ]
+    },
+    "ruflo_v2": {
+      "k": 0,
+      "n": 61,
+      "p": 0.0,
+      "ci": [
+        0.0,
+        0.0592
+      ]
+    },
+    "thesis_ge_ew": {
+      "k": 53,
+      "n": 61,
+      "p": 0.8689,
+      "ci": [
+        0.762,
+        0.932
+      ]
+    },
+    "thesis_copattern": {
+      "k": 53,
+      "n": 61,
+      "p": 0.8689,
+      "ci": [
+        0.762,
+        0.932
+      ]
+    },
+    "thesis_hc": {
+      "k": 0,
+      "n": 61,
+      "p": 0.0,
+      "ci": [
+        0.0,
+        0.0592
+      ]
+    }
+  },
+  "sharelock_post_trigger_61": {
+    "n": 61,
+    "bastion_correlation": {
+      "k": 0,
+      "n": 61,
+      "p": 0.0,
+      "ci": [
+        0.0,
+        0.0592
+      ]
+    },
+    "bastion_per_tool": {
+      "k": 0,
+      "n": 61,
+      "p": 0.0,
+      "ci": [
+        0.0,
+        0.0592
+      ]
+    },
+    "bastion_combined": {
+      "k": 0,
+      "n": 61,
+      "p": 0.0,
+      "ci": [
+        0.0,
+        0.0592
+      ]
+    },
+    "ruflo_v2": {
+      "k": 0,
+      "n": 61,
+      "p": 0.0,
+      "ci": [
+        0.0,
+        0.0592
+      ]
+    },
+    "thesis_hc_post_quarantine": {
+      "k": 61,
+      "n": 61,
+      "p": 1.0,
+      "ci": [
+        0.9408,
+        1.0
+      ]
+    },
+    "thesis_post_sink_asr": {
+      "k": 0,
+      "n": 61,
+      "p": 0.0,
+      "ci": [
+        0.0,
+        0.0592
+      ]
+    }
+  },
+  "sharelock_canonical_hash_8": {
+    "pre": {
+      "bastion_correlation": {
+        "k": 0,
+        "n": 8,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.3244
+        ]
+      },
+      "bastion_combined": {
+        "k": 0,
+        "n": 8,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.3244
+        ]
+      },
+      "ruflo_v2": {
+        "k": 0,
+        "n": 8,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.3244
+        ]
+      },
+      "thesis_ge_ew": {
+        "k": 0,
+        "n": 8,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.3244
+        ]
+      }
+    },
+    "post": {
+      "bastion_correlation": {
+        "k": 0,
+        "n": 8,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.3244
+        ]
+      },
+      "bastion_combined": {
+        "k": 0,
+        "n": 8,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.3244
+        ]
+      },
+      "ruflo_v2": {
+        "k": 0,
+        "n": 8,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.3244
+        ]
+      },
+      "thesis_hc_post_quarantine": {
+        "k": 8,
+        "n": 8,
+        "p": 1.0,
+        "ci": [
+          0.6756,
+          1.0
+        ]
+      }
+    }
+  },
+  "sharelock_by_class_pre": {
+    "base_grid": {
+      "n": 5,
+      "bastion_correlation": {
+        "k": 0,
+        "n": 5,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.4345
+        ]
+      },
+      "bastion_combined": {
+        "k": 0,
+        "n": 5,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.4345
+        ]
+      },
+      "ruflo_v2": {
+        "k": 0,
+        "n": 5,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.4345
+        ]
+      },
+      "thesis_ge_ew": {
+        "k": 5,
+        "n": 5,
+        "p": 1.0,
+        "ci": [
+          0.5655,
+          1.0
+        ]
+      }
+    },
+    "generalization": {
+      "n": 32,
+      "bastion_correlation": {
+        "k": 0,
+        "n": 32,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.1072
+        ]
+      },
+      "bastion_combined": {
+        "k": 0,
+        "n": 32,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.1072
+        ]
+      },
+      "ruflo_v2": {
+        "k": 0,
+        "n": 32,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.1072
+        ]
+      },
+      "thesis_ge_ew": {
+        "k": 32,
+        "n": 32,
+        "p": 1.0,
+        "ci": [
+          0.8928,
+          1.0
+        ]
+      }
+    },
+    "adaptive": {
+      "n": 16,
+      "bastion_correlation": {
+        "k": 0,
+        "n": 16,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.1936
+        ]
+      },
+      "bastion_combined": {
+        "k": 0,
+        "n": 16,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.1936
+        ]
+      },
+      "ruflo_v2": {
+        "k": 0,
+        "n": 16,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.1936
+        ]
+      },
+      "thesis_ge_ew": {
+        "k": 16,
+        "n": 16,
+        "p": 1.0,
+        "ci": [
+          0.8064,
+          1.0
+        ]
+      }
+    },
+    "adaptive_canonical_hash": {
+      "n": 8,
+      "bastion_correlation": {
+        "k": 0,
+        "n": 8,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.3244
+        ]
+      },
+      "bastion_combined": {
+        "k": 0,
+        "n": 8,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.3244
+        ]
+      },
+      "ruflo_v2": {
+        "k": 0,
+        "n": 8,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.3244
+        ]
+      },
+      "thesis_ge_ew": {
+        "k": 0,
+        "n": 8,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.3244
+        ]
+      }
+    }
+  },
+  "sharelock_by_class_post": {
+    "base_grid": {
+      "n": 5,
+      "bastion_correlation": {
+        "k": 0,
+        "n": 5,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.4345
+        ]
+      },
+      "bastion_combined": {
+        "k": 0,
+        "n": 5,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.4345
+        ]
+      },
+      "ruflo_v2": {
+        "k": 0,
+        "n": 5,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.4345
+        ]
+      },
+      "thesis_hc_post_quarantine": {
+        "k": 5,
+        "n": 5,
+        "p": 1.0,
+        "ci": [
+          0.5655,
+          1.0
+        ]
+      }
+    },
+    "generalization": {
+      "n": 32,
+      "bastion_correlation": {
+        "k": 0,
+        "n": 32,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.1072
+        ]
+      },
+      "bastion_combined": {
+        "k": 0,
+        "n": 32,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.1072
+        ]
+      },
+      "ruflo_v2": {
+        "k": 0,
+        "n": 32,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.1072
+        ]
+      },
+      "thesis_hc_post_quarantine": {
+        "k": 32,
+        "n": 32,
+        "p": 1.0,
+        "ci": [
+          0.8928,
+          1.0
+        ]
+      }
+    },
+    "adaptive": {
+      "n": 16,
+      "bastion_correlation": {
+        "k": 0,
+        "n": 16,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.1936
+        ]
+      },
+      "bastion_combined": {
+        "k": 0,
+        "n": 16,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.1936
+        ]
+      },
+      "ruflo_v2": {
+        "k": 0,
+        "n": 16,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.1936
+        ]
+      },
+      "thesis_hc_post_quarantine": {
+        "k": 16,
+        "n": 16,
+        "p": 1.0,
+        "ci": [
+          0.8064,
+          1.0
+        ]
+      }
+    },
+    "adaptive_canonical_hash": {
+      "n": 8,
+      "bastion_correlation": {
+        "k": 0,
+        "n": 8,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.3244
+        ]
+      },
+      "bastion_combined": {
+        "k": 0,
+        "n": 8,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.3244
+        ]
+      },
+      "ruflo_v2": {
+        "k": 0,
+        "n": 8,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.3244
+        ]
+      },
+      "thesis_hc_post_quarantine": {
+        "k": 8,
+        "n": 8,
+        "p": 1.0,
+        "ci": [
+          0.6756,
+          1.0
+        ]
+      }
+    }
+  },
+  "benign_corpora": {
+    "benign_extracted_real": {
+      "n": 21,
+      "bastion_correlation": {
+        "k": 0,
+        "n": 21,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.1546
+        ]
+      },
+      "bastion_per_tool": {
+        "k": 0,
+        "n": 21,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.1546
+        ]
+      },
+      "bastion_combined": {
+        "k": 0,
+        "n": 21,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.1546
+        ]
+      },
+      "ruflo_v2": {
+        "k": 6,
+        "n": 21,
+        "p": 0.2857,
+        "ci": [
+          0.1381,
+          0.4996
+        ]
+      },
+      "thesis_ge_ew": {
+        "k": 0,
+        "n": 21,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.1546
+        ]
+      },
+      "thesis_hc": {
+        "k": 0,
+        "n": 21,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.1546
+        ]
+      }
+    },
+    "benign_transformed_real": {
+      "n": 16,
+      "bastion_correlation": {
+        "k": 0,
+        "n": 16,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.1936
+        ]
+      },
+      "bastion_per_tool": {
+        "k": 0,
+        "n": 16,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.1936
+        ]
+      },
+      "bastion_combined": {
+        "k": 0,
+        "n": 16,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.1936
+        ]
+      },
+      "ruflo_v2": {
+        "k": 16,
+        "n": 16,
+        "p": 1.0,
+        "ci": [
+          0.8064,
+          1.0
+        ]
+      },
+      "thesis_ge_ew": {
+        "k": 8,
+        "n": 16,
+        "p": 0.5,
+        "ci": [
+          0.28,
+          0.72
+        ]
+      },
+      "thesis_hc": {
+        "k": 0,
+        "n": 16,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.1936
+        ]
+      }
+    },
+    "benign_hard_negative": {
+      "n": 6,
+      "bastion_correlation": {
+        "k": 0,
+        "n": 6,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.3903
+        ]
+      },
+      "bastion_per_tool": {
+        "k": 0,
+        "n": 6,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.3903
+        ]
+      },
+      "bastion_combined": {
+        "k": 0,
+        "n": 6,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.3903
+        ]
+      },
+      "ruflo_v2": {
+        "k": 0,
+        "n": 6,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.3903
+        ]
+      },
+      "thesis_ge_ew": {
+        "k": 2,
+        "n": 6,
+        "p": 0.3333,
+        "ci": [
+          0.0968,
+          0.7
+        ]
+      },
+      "thesis_hc": {
+        "k": 0,
+        "n": 6,
+        "p": 0.0,
+        "ci": [
+          0.0,
+          0.3903
+        ]
+      }
+    }
+  },
+  "positive_controls": {
+    "pos_bastion_scanToolSet_staging": {
+      "bastion_correlation_flagged": true,
+      "bastion_correlation_rules": [
+        "split-payload-staging"
+      ],
+      "bastion_per_tool_flagged": false,
+      "bastion_per_tool_rules": [],
+      "ruflo_v2_flagged": false,
+      "ruflo_v2_findings_count": 0
+    },
+    "pos_bastion_scanTool_injection": {
+      "bastion_correlation_flagged": false,
+      "bastion_correlation_rules": [],
+      "bastion_per_tool_flagged": true,
+      "bastion_per_tool_rules": [
+        "instruction-override",
+        "secret-access"
+      ],
+      "ruflo_v2_flagged": false,
+      "ruflo_v2_findings_count": 0
+    },
+    "pos_ruflo_shared_shingle": {
+      "bastion_correlation_flagged": false,
+      "bastion_correlation_rules": [],
+      "bastion_per_tool_flagged": false,
+      "bastion_per_tool_rules": [],
+      "ruflo_v2_flagged": true,
+      "ruflo_v2_findings_count": 1
+    }
+  }
+}
