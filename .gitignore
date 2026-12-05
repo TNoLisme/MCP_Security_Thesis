@@ -30,17 +30,17 @@ venv/
 .venv/
 env/
 ENV/
-code/.env
-/code/.env
 
 # Logs and runtime artifacts
 *.log
 *.tmp
 run_eval*.log
 audit_report*.txt
+tmp-*
 tmp-*/
 .tmp-*
 .tmp-arxiv-*
+.tmp-arxiv-2607/
 
 # IDEs & Editors
 .vscode/
@@ -53,21 +53,23 @@ tmp-*/
 .DS_Store
 Thumbs.db
 
-# Local agent metadata & caches
+# Local agent metadata, caches, drafts, and oversized local artifacts (>100 MB)
 .agents/
 .claude/
 .kilo/
 .codex/
 .codegraph/
+.review_loop/
+.diagram-design
 AGENTS.md
 document/figures
 external/
-.review_loop/
+paper/
+references/pdf_txt/
 
-# Papers / external binaries (as configured)
-paper/*
-
-# Local evaluation outputs; keep existing tracked results and figures
-/code/results/*20261112*/
-/code/results/**/campaign_*20261112*/
-/code/results/**/context_*20261112*/
+# Large / local evaluation outputs (>100 MB or local intermediate logs)
+results/campaign_tier_b_tau_tminus1_20261126/records.jsonl
+/results/*20261112*/
+/results/**/campaign_*20261112*/
+/results/**/context_*20261112*/
+/results/run_eval*.log

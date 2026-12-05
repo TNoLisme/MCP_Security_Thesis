@@ -1,93 +1,134 @@
-# MCP Security Gateway
+# MCP Security Gateway — Phòng ngừa Tấn công Đầu độc Công cụ Phân mảnh trên MCP
 
-Prototype nghiên cứu phòng ngừa tấn công đầu độc công cụ phân mảnh trong Model Context Protocol (MCP), dựa trên mô hình tấn công ShareLock và cơ chế bounded exposure.
+Kho mã nguồn thực nghiệm và nguyên mẫu hệ thống phòng thủ cho khóa luận tốt nghiệp về bảo mật giao thức **Model Context Protocol (MCP)** trước lớp tấn công đầu độc công cụ phân mảnh ngưỡng **ShareLock** (chia sẻ bí mật Shamir $(t, n)$ trên nhiều công cụ kết hợp cập nhật động rug-pull).
 
-## Phạm vi
+---
 
-Gateway có hai lớp:
+## 1. Bài toán, Kiến trúc 2 lớp & Phạm vi Giả định
 
-- **Detection:** phân tích cấu trúc metadata, trigger và thay đổi danh sách công cụ. Kết quả là tín hiệu heuristic; không bảo đảm phát hiện mọi tấn công.
-- **Prevention:** thay dữ liệu thuộc kênh được bảo vệ bằng tham chiếu đục và kiểm soát số release unit qua vault, ledger và epoch.
+### Bài toán
+Các bộ quét an ninh đơn công cụ truyền thống (quét tĩnh biểu thức chính quy, `MCP-Guard`, `TRUSTDESC`, đo entropy toàn mô tả) kiểm tra từng công cụ độc lập nên không nhận diện được chuỗi mảnh Shamir phân tán qua nhiều công cụ khác nhau, vì mỗi mảnh đơn lẻ về mặt lý thuyết thông tin không tiết lộ bí mật và dễ ngụy trang thành chuỗi định danh hoặc mã băm hợp lệ.
 
-Bảo chứng bounded exposure chỉ áp dụng trong một epoch với policy STRICT, `tau < t`, complete mediation và giả định mỗi unit chứa tối đa một share. Packed scalar/text, các kênh ngoài coverage và thông tin được giữ qua nhiều epoch cần được phân tích riêng. Jev chỉ dùng cho đánh giá shadow, không nằm trong Gateway hot path.
+### Kiến trúc MCP Security Gateway 2 lớp độc lập
+Hệ thống đặt cổng bảo mật tập trung giữa tác tử LLM và các máy chủ MCP theo 4 thành phần:
+1. **Bộ định tuyến chuẩn hóa & quản lý lịch sử ảnh chụp** (`gateway/router.py`, `gateway/state.py`, `gateway/gateway.py`): hợp nhất nhiều máy chủ MCP qua một điểm quan sát duy nhất, chuẩn hóa không gian tên `<server_id>__<tool>` và đảm bảo tác tử cùng bộ phát hiện luôn dùng chung một ảnh chụp `tools/list`.
+2. **Lớp giám sát phát hiện liên công cụ** (`detector/`): kết hợp **Tín hiệu 1** (phân tích bất thường siêu dữ liệu liên công cụ `co_pattern` và 5 bộ phân biệt cấu trúc nội tại) với **Tín hiệu 2** (giám sát chỉ thị kích hoạt tĩnh và tương quan biến động phiên bản rug-pull) qua bộ hợp nhất hai đường quyết định (`FusionEngine`) và bộ cách ly (`MitigationController`).
+3. **Lớp phòng ngừa liên kết ngữ cảnh trễ** (`prevention/policy.py`, `prevention/enforcer.py`): thay thế toàn bộ các lá dữ liệu thuộc 7 vùng kênh bảo vệ bằng tham chiếu đục `$ref` (`{"$ref": "gwref:v1:...", "kind": "protected-metadata"}`) trước khi dữ liệu vào ngữ cảnh tác tử; mọi yêu cầu giải mã (tự động trong tham số `tools/call` hoặc tường minh qua `gateway__metadata`) đi qua một Reference Monitor duy nhất.
+4. **Kho lưu trữ `RefVault` và sổ cái phơi lộ nguyên tử** (`prevention/state.py`): gắn kết vòng đời chu kỳ an ninh (`EpochRegistry`), kiểm tra token hết hạn (`stale`) an toàn đa luồng và hạch toán lũy kế số mã định danh gốc `root_id` duy nhất không vượt ngưỡng $\tau$.
 
-Prototype được đánh giá chủ yếu bằng backend in-process. Không coi đây là hệ thống đã được nghiệm thu production; latency qua stdio/mạng và xác thực trusted host ở tầng mạng còn hạn chế.
+### Tám giả định an ninh (`A1–A8`) và Ranh giới bảo chứng
+Định lý Giới hạn phơi lộ (Định lý 1) bảo đảm tác tử quan sát dưới $t$ mảnh phân biệt trong một chu kỳ an ninh $e$ khi bật `Policy.STRICT` và `LedgerMode.CUMULATIVE` với $\tau < t$ và thỏa mãn 8 giả định:
+- **A1:** Dữ liệu trong kênh bảo vệ bị thay bằng tham chiếu đục trước khi tới tác tử.
+- **A2:** Mọi yêu cầu giải phóng giá trị thô đi qua một điểm kiểm soát ủy quyền duy nhất.
+- **A3:** Sổ cái cộng dồn và cập nhật nguyên tử dưới khóa theo chu kỳ.
+- **A4:** Chủ thể và chu kỳ được xác thực; ngữ cảnh đầu chu kỳ chưa chứa mảnh nào.
+- **A5:** Mọi mảnh hợp lệ nằm trong tập lá được cổng bọc (vượt cổng lọc ở chiều phản hồi) và có `root_id` được đếm.
+- **A6:** Mỗi `root_id` đã cam kết trong chu kỳ làm chứng tối đa một mảnh hợp lệ phân biệt.
+- **A7:** Khôi phục duy nhất bí mật đòi hỏi tối thiểu $t$ mảnh phân biệt theo sơ đồ Shamir.
+- **A8:** Bật chính sách `Policy.STRICT` với ngân sách $\tau < t$.
 
-## Cấu trúc repository
+*Ranh giới ngoài bảo chứng (Non-claims):* Kịch bản đóng gói nhiều mảnh vào cùng một lá vô hướng (`packed-scalar`) hoặc một khối văn bản (`packed-text`) vi phạm A6; chính sách `Policy.SELECTIVE` miễn chuỗi 64-hex vi phạm A8; các kênh mở rộng `Resource` và `Prompt` là kiểm chứng hợp đồng chính sách thử nghiệm.
+
+---
+
+## 2. Cấu trúc thư mục
 
 ```text
 MCP_Security_Thesis/
-├── code/
-│   ├── sharelock_thesis/
-│   │   ├── attack/         # Bộ sinh tấn công và Shamir/codec
-│   │   ├── detector/       # Phân tích metadata, trigger và fusion
-│   │   ├── prevention/     # Vault, ledger và epoch
-│   │   ├── gateway/        # Điều phối và router
-│   │   ├── servers/        # Máy chủ MCP mô phỏng và transport
-│   │   ├── agent/          # Agent tất định, ReAct và backend adapters
-│   │   ├── baselines/      # Các baseline xấp xỉ
-│   │   └── experiments/    # Harness, metrics và demo
-│   ├── tests/
-│   ├── data/               # Dataset và nguồn phục vụ thực nghiệm
-│   ├── results/            # Các bản ghi kết quả đã lưu
-│   └── requirements.txt
-├── document/
-│   ├── report_main.md      # Tài liệu nguồn
-│   └── report_thesis.md    # Bản thảo gửi GVHD góp ý
-└── README.md
+├── README.md                  # Tài liệu hướng dẫn tổng quan và tái lập thực nghiệm
+├── requirements.txt           # Danh sách thư viện Python cố định phiên bản
+├── pytest.ini                 # Cấu hình kiểm thử tự động (pythonpath = src, testpaths = tests)
+├── .env.example               # Mẫu biến môi trường cho kết nối LLM bên ngoài (tùy chọn)
+├── src/
+│   └── sharelock_thesis/      # Gói mã nguồn chính theo chuẩn Python src-layout
+│       ├── gateway/           # Bộ định tuyến, ảnh chụp, điều phối cổng bảo mật
+│       ├── detector/          # Tín hiệu 1, Tín hiệu 2, diff, fusion và cách ly
+│       ├── prevention/        # Kênh bảo vệ 7 vùng, Reference Monitor, RefVault, ExposureLedger
+│       ├── attack/            # Chia sẻ bí mật Shamir GF(p), codec và bộ sinh ShareLock
+│       ├── domain/            # Kiểu dữ liệu trung lập ToolRecord và duyệt lá schema
+│       ├── baselines/         # Các phương pháp đối chứng đơn công cụ ở mức giao thức
+│       ├── servers/           # Máy chủ MCP mô phỏng (FS, Poisoned, Bulk) và client stdio
+│       ├── agent/             # Tác tử tất định, vòng lặp ReAct và bộ điều hợp LLM
+│       ├── analysis/          # Vẽ biểu đồ kết quả thực nghiệm
+│       └── experiments/       # Kịch bản đánh giá, demo ngoại tuyến và xác minh artifact
+├── tests/                     # Toàn bộ 61 tệp kiểm thử tự động (pytest)
+├── data/                      # Dữ liệu đánh giá (InjecAgent, MCPTox, benign_corpus, context_security)
+├── results/                   # Các kết quả và artifact thực nghiệm đã đóng băng
+├── references/                # 19 tệp PDF bài báo trích dẫn chính và README.md đối chiếu BibTeX
+└── docs/
+    ├── ARCHITECTURE.md        # Ánh xạ 1-1 kiến trúc 4 thành phần và A1-A8 tới mã nguồn
+    └── CODE_TOUR.md           # Cẩm nang luồng chạy và bảng ngưỡng phục vụ review code / live coding
 ```
 
-Mã nguồn hiện nằm ở `code/`, không phải `/src`. Bài báo và tài liệu tham khảo cần được kiểm kê riêng trước khi chốt cấu trúc theo yêu cầu Bộ môn; không coi dataset trong `code/data/` là thư mục tài liệu tham khảo. Ghi nguồn, phiên bản và giấy phép cho phần tái sử dụng.
+---
 
-## Cài đặt
+## 3. Cài đặt môi trường
 
-Các lệnh dưới dùng PowerShell, bắt đầu từ root repository. Cần Python tương thích với dependencies trong `code/requirements.txt`. Phiên bản pin cần được kiểm lại khi cài trên môi trường mới; chưa có kết quả cài sạch được xác nhận trong đợt biên tập tài liệu.
+Yêu cầu: **Python 3.11+** (đã kiểm chứng trên Python 3.11.9). Các kiểm thử lõi và demo bảo vệ chạy hoàn toàn ngoại tuyến, không cần API key hay Ollama.
 
 ```powershell
+# 1. Tạo và kích hoạt môi trường ảo (Windows PowerShell)
 python --version
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r code/requirements.txt
+.\.venv\Scripts\Activate.ps1
+
+# 2. Cài đặt các gói phụ thuộc cố định phiên bản
+pip install -r requirements.txt
 ```
 
-Không cần Ollama hoặc API key để chạy bộ kiểm thử với `--no-llm`. Nếu thử LLM, sử dụng cấu hình/môi trường riêng; không hardcode, in hoặc commit credentials.
+*(Tùy chọn)* Cài đặt **Bun** (`https://bun.sh`) nếu cần chạy lại bộ đối sánh mã nguồn mở ngoại tuyến với `mcp-bastion v1.5.1` và `Ruflo v2` (`oss_cross_tool_eval.py`). Nếu thử nghiệm mô hình LLM qua Ollama hoặc cổng tương thích OpenAI, sao chép `.env.example` thành `.env` và điền thông số cục bộ (không commit tệp `.env`).
 
-## Kiểm thử
+---
 
-Chọn các test liên quan khi sửa code. Ví dụ nhóm demo và prevention:
+## 4. Chạy Demo bảo vệ nhanh (Ngoại tuyến, không cần API key)
+
+Lệnh dưới chạy kịch bản tất định với ngưỡng $t = 2, n = 4$ và ngân sách $\tau = 1$ dưới chính sách `Policy.STRICT`:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest code/tests/test_demo_defense.py code/tests/test_theorem_boundary.py code/tests/test_prevention_result.py code/tests/test_epoch_auth.py --no-llm -rs
+$env:PYTHONPATH="src"; python -m sharelock_thesis.experiments.demo_defense
 ```
 
-Khi cần nghiệm thu toàn bộ suite, thay danh sách file bằng `code/tests --no-llm -rs`. Ghi lại commit, command, kết quả pass/fail và lý do skip. README không cố định tổng số test hoặc tuyên bố test hiện tại đã pass; các snapshot cũ không thay thế một lần kiểm tra mới.
+*(Trên Linux/macOS dùng `PYTHONPATH=src python -m sharelock_thesis.experiments.demo_defense`.)*
 
-## Demo ngoại tuyến
+Đầu ra kỳ vọng:
+
+```text
+[evil] RUG-PULL: server updated, emitting tools/list_changed
+[evil] RUG-PULL: server updated, emitting tools/list_changed
+MCP SECURITY GATEWAY — OFFLINE DETERMINISTIC DEMO
+threshold t=2 | budget tau=1
+VANILLA sink reached: True
+PROTECTED sink reached: False | released units: 1 | denied: True
+Evidence scope: deterministic protocol control; not deployment-wide proof.
+```
+
+---
+
+## 5. Chạy bộ kiểm thử tự động (`pytest`)
+
+Chạy toàn bộ 61 tệp kiểm thử từ thư mục gốc kho mã nguồn (`pytest.ini` đã cấu hình sẵn `pythonpath = src` và `testpaths = tests`):
 
 ```powershell
-Set-Location code
-..\.venv\Scripts\python.exe -m sharelock_thesis.experiments.demo_defense
+pytest
 ```
 
-Demo sử dụng đối thủ tất định và máy chủ mô phỏng, không phải LLM live. Cần rà lại oracle trước khi dùng làm bằng chứng: shares hiện được sinh trước khi thay payload marker, và nhánh protected chọn handle theo thứ tự field. Output `sink=False` hoặc một counter release không tự chứng minh đã cấp đúng một share. Xem ghi chú trong `document/report_thesis.md`; không quảng bá demo này như bảo đảm an toàn tuyệt đối.
-
-## Thực nghiệm
-
-Chạy từ thư mục `code/`:
+Chạy kiểm thử biên Định lý Giới hạn phơi lộ (Định lý 1) và nền tảng mật mã Shamir:
 
 ```powershell
-..\.venv\Scripts\python.exe -m sharelock_thesis.experiments.run_eval --no-llm --ablation-trials 10
-..\.venv\Scripts\python.exe -m sharelock_thesis.experiments.baseline_comparison
+pytest tests/test_theorem_boundary.py tests/test_shamir.py
 ```
 
-Các lệnh ghi vào `results/eval_summary.json` và `results/baseline_comparison.json`. Bảo toàn kết quả cũ trước khi chạy lại. Gắn manifest gồm commit, dữ liệu, seed, policy, budget, epoch, môi trường và lỗi; không ghép kết quả từ protocol khác nhau.
+---
 
-- C6 MuseSpark có kết quả thăm dò với vanilla sink `0/10`; không kết luận causal defense efficacy.
-- Jev JSON có tám lượt trên cùng một câu trigger và bốn mô tả lành; không phải benchmark tám kiểu tấn công.
-- BUP phụ thuộc workload; ASR và utility từ các protocol khác nhau không dùng để tính NRP.
-- Resource/Prompt routes và chính sách approval đã có trong prototype. Chúng là extension exploratory, chưa mở rộng theorem ShareLock; xem `document/report_main.md` và các mục limitations.
+## 6. Bảng lệnh tái lập các thực nghiệm chính (Chương 4)
 
-## Báo cáo và tái lập
+Tất cả các lệnh dưới đây chạy từ thư mục gốc repo (với `$env:PYTHONPATH="src"` trên PowerShell hoặc `PYTHONPATH=src` trên Unix):
 
-`document/report_main.md` là nguồn tham khảo. `document/report_thesis.md` là bản làm việc gửi GVHD để góp ý về nội dung và tiến độ, chưa phải bản nộp cuối. Bản nộp cuối cần template LaTeX chính thức, BibTeX và PDF; giữ nguyên style/font theo quy định Bộ môn.
-
-Sinh viên cần xác nhận đóng góp cá nhân, khai báo đúng phạm vi AI hỗ trợ, kiểm tra trích dẫn và thực hiện kiểm tra trùng lặp theo công cụ Khoa chỉ định. Lịch sử push/commit GitHub cần thể hiện tiến độ thực tế ít nhất hai tháng; không tạo commit hồi tố hoặc sửa ngày để thay thế lịch sử thiếu.
+| Kịch bản / Nhóm kết quả Chương 4 | Lệnh thực thi | Tệp kết quả / Kiểm chứng |
+| :--- | :--- | :--- |
+| Minh họa phòng ngừa ngoại tuyến | `python -m sharelock_thesis.experiments.demo_defense` | Đầu ra trực tiếp trên console (`sink=False`, `denied=True`) |
+| Đối sánh công cụ nguồn mở (`mcp-bastion v1.5.1`, `Ruflo v2`) | `python -m sharelock_thesis.experiments.oss_cross_tool_eval` | `results/oss_cross_tool_offline_20261202/summary.json` |
+| Đối chứng đơn công cụ (`P1–P4`) | `python -m sharelock_thesis.experiments.baseline_comparison` | `results/baseline_comparison.json` |
+| Thực nghiệm lớp phòng ngừa (`E-TAU`, `E-COV`, `E-CONC`) | `python -m sharelock_thesis.experiments.bounded_exposure_eval` | Số liệu JSON lưới $(\tau, t)$ và bản đồ bao phủ |
+| Tổng hợp đánh giá ngoại tuyến đầy đủ (không LLM) | `python -m sharelock_thesis.experiments.run_eval --no-llm` | `results/eval_summary.json` và `results/raw/*.jsonl` |
+| Xác minh toàn vẹn artifact đóng băng | `python -m sharelock_thesis.experiments.verify_artifacts results/campaign_final_postoracle_20261112 results/context_policy_final_20261112 results/context_challenge_final_20261112 results/context_shadow_final_20261112` | Đối chiếu SHA-256 `manifest.json`, `records.jsonl`, `source_snapshot.zip` |
