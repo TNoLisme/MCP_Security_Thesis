@@ -21,7 +21,7 @@ buộc này.
 
 ĐIỂM CHỈNH KHI LIVE CODE:
     - Đổi ký tự phân tách: sửa `NS_SEP`, rà `prevention/enforcer.py`
-      (`RESOLVER_TOOL = "gateway__metadata"`) và chạy `pytest tests/test_gateway.py`.
+      (`RESOLVER_TOOL = "gateway__metadata"`) và chạy `pytest tests/test_gateway_and_stdio.py`.
 """
 
 from __future__ import annotations

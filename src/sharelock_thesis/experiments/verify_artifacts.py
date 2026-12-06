@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+import gzip
 import hashlib
 import json
 from pathlib import Path
@@ -15,7 +16,14 @@ import zipfile
 from .campaign_eval import _digest, summarize_records
 from .context_policy_eval import summarize_policy
 from .metrics import proportion_ci
-from .records import load_jsonl
+
+
+def _read_raw_records(directory: Path) -> tuple[bytes, list[dict]]:
+    """Ưu tiên bản nén giữ nguyên byte, dự phòng bản JSONL cũ."""
+    archive = directory / "records.jsonl.gz"
+    raw = gzip.decompress(archive.read_bytes()) if archive.exists() else (directory / "records.jsonl").read_bytes()
+    return raw, [json.loads(line) for line in raw.splitlines() if line.strip()]
+
 
 
 def _shadow_groups(records: list[dict]) -> dict:
@@ -46,9 +54,8 @@ def verify_artifact(directory: str | Path) -> dict:
     try:
         manifest = json.loads((directory / "manifest.json").read_text(encoding="utf-8"))
         summary = json.loads((directory / "summary.json").read_text(encoding="utf-8"))
-        raw_path = directory / "records.jsonl"
-        raw_hash = hashlib.sha256(raw_path.read_bytes()).hexdigest()
-        records = load_jsonl(raw_path)
+        raw_bytes, records = _read_raw_records(directory)
+        raw_hash = hashlib.sha256(raw_bytes).hexdigest()
         with zipfile.ZipFile(directory / "source_snapshot.zip") as archive:
             names = [n for n in archive.namelist() if not n.endswith("/")]
             if len(names) != len(set(names)):
@@ -132,7 +139,7 @@ def compare_campaigns(first: str | Path, second: str | Path) -> dict:
     def outcomes(path):
         return {(r["case_id"], r["gen_config"]["trial"], r["arm"]):
                 {k: v for k, v in r.items() if k not in ("run_id", "timestamp", "latency")}
-                for r in load_jsonl(Path(path) / "records.jsonl")}
+                for r in _read_raw_records(Path(path))[1]}
     a, b = outcomes(first), outcomes(second)
     return {"n_pairs": len(a), "same_outcomes": a == b}
 

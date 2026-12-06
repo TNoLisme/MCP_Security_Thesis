@@ -471,6 +471,7 @@ def main() -> int:
 
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    raise SystemExit("Kết quả đã đóng băng; dùng tools/check_results.py để đối chiếu.")
     summary = run_all()
     out_path = Path(__file__).resolve().parents[3] / "results" / "baseline_comparison.json"
     out_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")

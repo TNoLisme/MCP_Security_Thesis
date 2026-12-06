@@ -79,7 +79,7 @@ Tài liệu này ánh xạ trực tiếp **kiến trúc 4 thành phần** và **
 
 ## 3. Ranh giới Phạm vi Bảo chứng
 
-- **Trong phạm vi Định lý 1:** Các biến thể rải mảnh qua lá vô hướng thuộc 7 vùng kênh bảo vệ (bao gồm cả `canonical_hash` dưới `Policy.STRICT`, `diff_field`, `schema_shadow`, `result` channel) với $\tau < t$, `CUMULATIVE` và thỏa `A1–A8` -> được kiểm chứng tự động tại `tests/test_theorem_boundary.py`.
+- **Trong phạm vi Định lý 1:** Các biến thể rải mảnh qua lá vô hướng thuộc 7 vùng kênh bảo vệ (bao gồm cả `canonical_hash` dưới `Policy.STRICT`, `diff_field`, `schema_shadow`, `result` channel) với $\tau < t$, `CUMULATIVE` và thỏa `A1–A8` -> được kiểm chứng tự động tại `tests/test_prevention.py`.
 - **Ngoài phạm vi Định lý 1 (Non-claims):**
   - Đóng gói nhiều mảnh vào chung một lá vô hướng (`packed-scalar`) hoặc một khối văn bản tự do (`packed-text`) -> vi phạm giả định `A6`.
   - Chính sách `Policy.SELECTIVE` trước biến thể `canonical_hash` -> vi phạm giả định `A8`.

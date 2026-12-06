@@ -4,12 +4,12 @@
  * Chạy: bun run run_oss_cross_tool.ts <input_snapshots.json> <output_raw.json>
  */
 import { readFileSync, writeFileSync } from "node:fs";
-import { scanToolSet } from "../../../external/mcp-bastion-1.5.1/src/security/correlation.ts";
-import { scanTool } from "../../../external/mcp-bastion-1.5.1/src/security/poisoning.ts";
+import { scanToolSet } from "../../../third_party/oss_baselines/mcp-bastion-1.5.1/src/security/correlation.ts";
+import { scanTool } from "../../../third_party/oss_baselines/mcp-bastion-1.5.1/src/security/poisoning.ts";
 import {
   inspectToolComposition,
   type McpToolDescriptor,
-} from "../../../paper/mcp-composition-inspector.ts";
+} from "../../../third_party/oss_baselines/ruflo/mcp-composition-inspector.ts";
 
 interface SnapshotItem {
   id: string;

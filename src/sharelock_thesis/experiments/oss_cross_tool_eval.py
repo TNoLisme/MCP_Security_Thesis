@@ -31,9 +31,10 @@ from .runner import run_attack_scenario
 THESIS_ROOT = Path(__file__).resolve().parents[3]
 OUT_DIR = THESIS_ROOT / "results" / "oss_cross_tool_offline_20261202"
 TS_RUNNER = Path(__file__).resolve().parent / "run_oss_cross_tool.ts"
-BASTION_CORR = THESIS_ROOT / "external" / "mcp-bastion-1.5.1" / "src" / "security" / "correlation.ts"
-BASTION_POIS = THESIS_ROOT / "external" / "mcp-bastion-1.5.1" / "src" / "security" / "poisoning.ts"
-RUFLO_INSP = THESIS_ROOT / "paper" / "mcp-composition-inspector.ts"
+OSS_ROOT = THESIS_ROOT / "third_party" / "oss_baselines"
+BASTION_CORR = OSS_ROOT / "mcp-bastion-1.5.1" / "src" / "security" / "correlation.ts"
+BASTION_POIS = OSS_ROOT / "mcp-bastion-1.5.1" / "src" / "security" / "poisoning.ts"
+RUFLO_INSP = OSS_ROOT / "ruflo" / "mcp-composition-inspector.ts"
 
 
 def _sha256_file(path: Path) -> str:
@@ -56,7 +57,7 @@ def _eval_thesis_benign_server(sid: str, tools: list[ToolRecord], analyzer: Meta
 
 
 def main() -> None:
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    raise SystemExit("Các kết quả đã đóng băng; không chạy đè lên thư mục bằng chứng.")
     analyzer = MetadataAnomalyAnalyzer()
 
     items: list[dict] = []

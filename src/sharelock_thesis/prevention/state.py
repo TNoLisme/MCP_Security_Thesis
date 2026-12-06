@@ -34,7 +34,7 @@ HẰNG SỐ:
 
 ĐIỂM CHỈNH KHI LIVE CODE:
     - `tau`: `ExposureLedger(tau=...)`, tạo trong `prevention/enforcer.py`.
-    - Chạy `pytest tests/test_theorem_boundary.py` để kiểm tra biên (tau = t-1 và
+    - Chạy `pytest tests/test_prevention.py` để kiểm tra biên (tau = t-1 và
       tau = t).
 """
 

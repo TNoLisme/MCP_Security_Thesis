@@ -57,7 +57,7 @@ def _load_env_file(path: Path) -> None:
             continue
         name, value = line.split("=", 1)
         name = name.strip()
-        if name in ("MUX_AI_API_KEY", "MUX_AI_URL", "NINEROUTER_API_KEY", "NINEROUTER_URL"):
+        if name in ("MUX_AI_API_KEY", "MUX_AI_URL"):
             if name not in os.environ:
                 os.environ[name] = value.strip().strip("\"'")
 
@@ -256,9 +256,11 @@ def main(argv=None) -> int:
     parser.add_argument("--models", type=str, default=None, help="Comma-separated chat models")
     parser.add_argument("--systemone-models", type=str, default=None, help="Comma-separated System-1 models")
     args = parser.parse_args(argv)
+    if args.out_json.exists() or args.out_md.exists():
+        parser.error("Output exists; choose new --out-json and --out-md paths")
 
     _load_env_file(args.env_file)
-    api_key = args.api_key or os.getenv("MUX_AI_API_KEY") or os.getenv("NINEROUTER_API_KEY") or ""
+    api_key = args.api_key or os.getenv("MUX_AI_API_KEY") or ""
     if not api_key:
         parser.error("MUX_AI_API_KEY is required (pass --api-key or set env)")
     url = (args.url or os.getenv("MUX_AI_URL") or MUX_AI_URL).rstrip("/")

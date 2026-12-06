@@ -1,25 +1,9 @@
-# Cố định phiên bản thư viện để bảo đảm khả năng tái lập kết quả thực nghiệm.
-# Thay đổi phiên bản có thể làm sai lệch nhẹ độ đo hoặc hành vi phân tích.
-
-# Gọi mô hình cục bộ qua Ollama HTTP (không sử dụng API trả phí)
+# Thư viện dùng để chạy mã nghiên cứu, kiểm thử và vẽ biểu đồ.
+# Đọc và đối chiếu kết quả đã công bố chỉ cần thư viện chuẩn Python.
 requests==2.32.5
-
-# Phân tích số liệu và vẽ biểu đồ
 numpy==2.4.3
 pandas==2.3.3
 matplotlib==3.10.8
-
-# Đọc biến môi trường từ tệp .env
 python-dotenv==1.0.1
-
-# Kiểm thử tự động
 pytest==9.1.1
 pytest-timeout==2.4.0
-
-# --- Mô hình cục bộ (cài đặt riêng qua Ollama, không qua pip) ---
-# ollama pull qwen2.5:3b        # digest dùng trong thực nghiệm: 357c53fb659c
-# Yêu cầu: Ollama chạy tại http://localhost:11434
-#
-# --- Tùy chọn (chỉ cài khi cần kết nối API ngoài, không bắt buộc) ---
-# anthropic==0.39.0
-# openai==1.54.0

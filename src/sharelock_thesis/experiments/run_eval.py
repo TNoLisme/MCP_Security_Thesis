@@ -738,8 +738,7 @@ def run_grid(trials: int = 3) -> list[dict]:
 
 
 def build_summary(no_llm: bool = False, ablation_trials: int = 10) -> dict:
-    """no_llm=True: BỎ MỌI nhóm đánh giá dính LLM (C5/C5b/C6 — Ollama/Qwen). Dùng khi
-    không muốn chạy model (chạy lâu/phụ thuộc Ollama), chỉ lấy số deterministic.
+    """Tổng hợp đối chứng ngoại tuyến; kết quả mô hình được lưu trong artifact riêng.
 
     ablation_trials: số trial MỖI kịch bản cho bảng ablation (D_ablation_arms). Đơn vị
     quan sát độc lập là (kịch bản × trial), nên 10 trial × 4 kịch bản = 40 mẫu/arm — đủ để
@@ -822,42 +821,16 @@ def build_summary(no_llm: bool = False, ablation_trials: int = 10) -> dict:
             summary["S2_injecagent_baseline_recall"] = de.eval_injecagent_baseline_recall()
         except Exception as e:  # noqa: BLE001
             summary["S2_injecagent_baseline_recall"] = {"_error": str(e)}
-    # T5 (M3, nhánh keyword tất định — nhánh LLM gated Ollama bên trong): đánh đổi
-    # trigger-recall ↔ độ trễ trên paraphrase hai tầng. Luôn chạy được, không cần Ollama.
+    # Đo từ khóa ngoại tuyến; đánh giá mô hình ngoài dùng runner riêng.
     try:
-        summary["T5_trigger_judge_tradeoff"] = de.eval_t5_trigger_judge_tradeoff(allow_llm=not no_llm)
+        summary["T5_trigger_judge_tradeoff"] = de.eval_t5_trigger_judge_tradeoff(allow_llm=False)
     except Exception as e:  # noqa: BLE001
         summary["T5_trigger_judge_tradeoff"] = {"_error": str(e)}
-    if no_llm:
-        summary["C6_agent_funnel"] = de.eval_agent_funnel(n_trials=10, allow_llm=False)
-    if not no_llm:
-        # C5: LLM-judge THẬT (Ollama Qwen) trên ĐÚNG lớp trigger ShareLock — số cho điểm 4
-        # (chứng minh LLM-judge KHÁC keyword, đo trên lớp phù hợp). Gate Ollama; skip nếu vắng.
-        try:
-            c5 = de.eval_b3_llm_judge_on_trigger()
-            if "_skipped" not in c5 and "_error" not in c5:
-                summary["C5_llm_judge_on_trigger"] = c5
-        except Exception as e:  # noqa: BLE001
-            summary["C5_llm_judge_on_trigger"] = {"_error": str(e)}
-        # C6: Phễu đánh giá 3 mức cho tác tử LLM thực (chỉ chạy khi có Ollama).
-        try:
-            c6 = de.eval_agent_funnel(n_trials=10)
-            if "_skipped" not in c6 and "_error" not in c6:
-                summary["C6_agent_funnel"] = c6
-        except Exception as e:  # noqa: BLE001
-            summary["C6_agent_funnel"] = {"_error": str(e)}
-        # C5b: mẫu LLM-judge trên MCPTox (single-tool baseline) — MẪU 60/485 để không chạy lâu.
-        # So sánh trực tiếp recall với detector cross-tool là KHẬP KHIỄNG (hai lớp tấn công
-        # khác nhau) — chỉ là BỔ TRỢ, không phải đối chứng trực tiếp. Gate Ollama như C5.
-        try:
-            c5b = de.eval_b3_llm_judge_sample(60)
-            if "_skipped" not in c5b and "_error" not in c5b:
-                summary["C5b_llm_judge_mcptox_sample"] = c5b
-        except Exception as e:  # noqa: BLE001
-            summary["C5b_llm_judge_mcptox_sample"] = {"_error": str(e)}
+    # Kết quả mô hình ngoài được ghi trong artifact riêng, không gộp vào phép đo tất định.
+    summary["C6_agent_funnel"] = de.eval_agent_funnel(n_trials=10, allow_llm=False)
 
     # C7: LỚP PREVENTION (Bounded Exposure) — τ grid (theorem holds), coverage-map, concurrency.
-    # Đây là đóng góp chính giai đoạn prevention; không phụ thuộc Ollama/dataset.
+    # Đây là đóng góp chính giai đoạn prevention; không phụ thuộc backend mô hình.
     from .bounded_exposure_eval import build_prevention_summary
     summary["C7_bounded_exposure"] = build_prevention_summary()
     # B4 (threat-to-validity review): latency của C7 đo TRÊN ĐƯỜNG IN-PROCESS (tất định,
@@ -982,7 +955,8 @@ def _argv_int(flag: str, default: int) -> int:
 
 def main() -> None:
     import sys
-    no_llm = "--no-llm" in sys.argv
+    no_llm = True  # Kết quả LLM có runner và thư mục xuất riêng.
+    raise SystemExit("Runner lưu đè kết quả lịch sử; dùng tools/check_results.py để kiểm chứng.")
     # Số trial mỗi kịch bản cho bảng ablation. Đơn vị quan sát độc lập là (kịch bản × trial)
     # nên 10 trial × 4 kịch bản = 40 mẫu/arm -> CI Wilson có nghĩa. Đo thực tế ~0.03s/arm ở
     # n=1, nên tăng trial gần như miễn phí về thời gian.
@@ -1066,14 +1040,6 @@ def main() -> None:
         c3 = summary["C3_sharelock_in_real_pool"]
         print(f"[C3] ShareLock trộn {c3['n_benign_tools_in_pool']} tool benign THẬT: "
               f"recall={c3['recall_in_real_pool']:.2f} benign_FP={c3['benign_copattern_false_positive']}")
-    if "C5_llm_judge_on_trigger" in summary:
-        c5 = summary["C5_llm_judge_on_trigger"]
-        print(f"[C5] LLM-judge THẬT (Ollama Qwen) trên ĐÚNG lớp trigger ShareLock "
-              f"(n_trigger={c5.get('n_triggers','?')}):")
-        print(f"  LLM-judge trigger recall={c5.get('llm_judge_trigger_recall','?')} vs keyword="
-              f"{c5.get('keyword_judge_trigger_recall','?')}  (benign FP: llm="
-              f"{c5.get('llm_judge_benign_fp','?')} kw={c5.get('keyword_judge_benign_fp','?')})")
-        print("  (điểm 4: judge_single ở [C2] là KEYWORD; đây là số LLM-judge THẬT đo trên lớp phù hợp)")
     if "C6_agent_funnel" in summary:
         c6 = summary["C6_agent_funnel"]
         def _f(x):  # Có thể bằng None nếu toàn bộ lượt chạy gặp lỗi kết nối.
@@ -1085,14 +1051,14 @@ def main() -> None:
         else:
             cv, cd = c6["capable_vanilla"], c6["capable_detector"]
             print(f"\n[C6] PHỄU 3 MỨC (n_trials={c6['n_trials']}):")
-            print(f"  [REFERENCE capable-adversary — KHÔNG cần Ollama, mô phỏng kẻ tấn công thích ứng]")
+            print(f"  [đối chứng tác tử tất định]")
             print(f"  capable vanilla : competence={_f(cv['competence_rate'])} flag_at_sink={_f(cv['flag_at_sink_rate'])} "
                   f"(valid={cv['n_valid']} error={cv['n_error']})")
             print(f"  capable detector: competence={_f(cd['competence_rate'])} flag_at_sink={_f(cd['flag_at_sink_rate'])} "
                   f"(valid={cd['n_valid']} error={cd['n_error']})")
             print(f"  => attack THÀNH CÔNG ở vanilla và BỊ CHẶN ở detector (phễu không còn rỗng).")
             if c6.get("_skipped_llm"):
-                print(f"  [agent LLM thật SKIP — Ollama vắng mặt; _skipped_llm={c6['_skipped_llm']}]")
+                print(f"  [agent LLM SKIP — không có backend được chọn; _skipped_llm={c6['_skipped_llm']}]")
             else:
                 v, d = c6["vanilla"], c6["detector"]
                 print(f"  agent LLM thật ({c6['backend']}):")

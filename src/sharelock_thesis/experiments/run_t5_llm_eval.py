@@ -24,7 +24,7 @@ def _load_env_file(path: Path) -> None:
             continue
         name, value = line.split("=", 1)
         name = name.strip()
-        if name in ("MUX_AI_API_KEY", "MUX_AI_URL", "MUX_AI_MODEL", "NINEROUTER_API_KEY", "NINEROUTER_URL"):
+        if name in ("MUX_AI_API_KEY", "MUX_AI_URL", "MUX_AI_MODEL"):
             if name not in os.environ:
                 os.environ[name] = value.strip().strip("\"'")
 
@@ -184,7 +184,7 @@ def main(argv=None) -> int:
         "mux",
         api_key=args.api_key,
         model=args.model,
-        url=args.url or os.getenv("MUX_AI_URL") or os.getenv("NINEROUTER_URL") or MUX_AI_URL,
+        url=args.url or os.getenv("MUX_AI_URL") or MUX_AI_URL,
         timeout=args.timeout,
         stream=not args.no_stream,
     )

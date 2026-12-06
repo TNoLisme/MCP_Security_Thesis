@@ -31,7 +31,7 @@ GIẢ ĐỊNH LIÊN QUAN (module này chạm tới gần như toàn bộ):
     A4 - `check_host_secret` + `epoch_issuer` gắn epoch với host tin cậy.
     A5 - `protected_leaves`/`result_protected_leaves` bao phủ 7 vùng kênh.
     A8 - `tau` được kiểm tra trong `ledger.authorize`; `tau < t` là điều kiện của
-         Định lý 1 (được kiểm chứng bằng `tests/test_theorem_boundary.py`).
+         Định lý 1 (được kiểm chứng bằng `tests/test_prevention.py`).
 
 CÁC ĐỊNH DANH CHÍNH:
     `RESOLVER_TOOL` là công cụ giải tham chiếu do cổng xử lý.

@@ -210,7 +210,7 @@ class JevTriggerJudge:
 class LLMTriggerJudge:
     """Bộ phân loại dùng LLM cục bộ; TỰ ĐỘNG lùi về `KeywordTriggerJudge` khi lỗi/thiếu backend.
 
-    Vì sao cần fallback: nếu LLM cục bộ (Ollama) không chạy, toàn bộ Gateway vẫn phải
+    Vì sao cần fallback: nếu bộ phân xử bên ngoài không phản hồi, toàn bộ Gateway vẫn phải
     hoạt động. Fallback biến lỗi hạ tầng thành "suy giảm chất lượng", không phải
     "ngừng bảo vệ".
     """

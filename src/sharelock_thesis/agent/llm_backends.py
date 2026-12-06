@@ -1,11 +1,4 @@
-"""Bộ điều hợp các mô hình ngôn ngữ (LLM backends) phục vụ đánh giá và vòng lặp ReAct.
-
-Cung cấp giao thức `LLMBackend` gồm `chat(prompt)` và `chat_with_tools(messages, tools)`
-cùng các cài đặt:
-  - `OllamaBackend`: gọi mô hình cục bộ qua Ollama HTTP (`localhost:11434`).
-  - `NineRouterBackend`, `MuxAIBackend`, `SystemOneBackend`: kết nối endpoint tương thích OpenAI / System-1.
-  - `SimulateBackend`, `CapableAdversaryBackend`: tác tử tất định ngoại tuyến (chi phí 0).
-"""
+"""Backend tất định cho kiểm thử; adapter HTTP cho phép đo qua API bên ngoài."""
 
 from __future__ import annotations
 
@@ -16,38 +9,19 @@ import urllib.error
 import urllib.request
 from typing import Protocol, runtime_checkable
 
-# Tự động nạp cấu hình từ .env nếu có
 try:
     from dotenv import load_dotenv
-    load_dotenv()
-except Exception:
-    pass
+except ImportError:
+    load_dotenv = None
 
-# Fallback nạp .env thủ công nếu dotenv chưa nạp
-for _env_path in (Path(".env"), Path("../.env"), Path(__file__).resolve().parents[3] / ".env"):
-    if _env_path.exists():
-        try:
-            for _line in _env_path.read_text(encoding="utf-8").splitlines():
-                _line = _line.strip()
-                if _line and not _line.startswith("#") and "=" in _line:
-                    _k, _v = _line.split("=", 1)
-                    _k = _k.strip()
-                    if _k not in os.environ:
-                        os.environ[_k] = _v.strip().strip("\"'")
-        except Exception:
-            pass
-        break
+if load_dotenv is not None:
+    # Chỉ đọc .env trong thư mục dự án/người dùng đã chọn, không tìm khóa ở nơi khác.
+    load_dotenv(Path.cwd() / ".env", override=False)
 
-OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434")
-DEFAULT_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
-NINEROUTER_URL = os.getenv("NINEROUTER_URL", "http://localhost:20128/v1")
-NINEROUTER_MODEL = os.getenv("NINEROUTER_MODEL", "oc/muse-spark-1.3-contributor-free")
-JEV_MODEL = os.getenv("JEV_MODEL", "openrouter/typesafe/jev-router")
-MUX_AI_URL = os.getenv("MUX_AI_URL", os.getenv("NINEROUTER_URL", "https://mux.aiteamxg.io.vn/v1"))
+MUX_AI_URL = os.getenv("MUX_AI_URL", "")
 MUX_AI_MODEL = os.getenv("MUX_AI_MODEL", "xpi/gpt-6-astra")
 MUX_AI_TIMEOUT = float(os.getenv("MUX_AI_TIMEOUT", "300.0"))
 SYSTEMONE_MODEL = os.getenv("SYSTEMONE_MODEL", "v1m/v1m-decision-engine")
-LLM_TIMEOUT = float(os.getenv("LLM_TIMEOUT", "120.0"))
 
 
 @runtime_checkable
@@ -65,114 +39,6 @@ class LLMBackend(Protocol):
         ...
 
 
-class NineRouterBackend:
-    """Adapter tương thích chuẩn OpenAI kết nối cổng trung gian 9Router."""
-
-    def __init__(self, api_key: str | None = None, model: str | None = None,
-                 url: str | None = None, timeout: float | None = None):
-        if url is None:
-            url = os.getenv("NINEROUTER_URL", NINEROUTER_URL)
-        if model is None:
-            model = os.getenv("NINEROUTER_MODEL", NINEROUTER_MODEL)
-        if timeout is None:
-            timeout = LLM_TIMEOUT
-        if not api_key:
-            api_key = os.getenv("NINEROUTER_API_KEY", "")
-        if not api_key:
-            cfg_path = os.path.expanduser("~/.claude/9router.json")
-            if os.path.exists(cfg_path):
-                try:
-                    with open(cfg_path, "r", encoding="utf-8") as f:
-                        cfg = json.load(f)
-                        api_key = (
-                            cfg.get("env", {}).get("ANTHROPIC_AUTH_TOKEN")
-                            or cfg.get("ANTHROPIC_AUTH_TOKEN")
-                            or ""
-                        )
-                except Exception:
-                    pass
-        if not api_key:
-            raise ValueError("9Router API key is required")
-        self.name = f"9router:{model}"
-        self.model = model
-        self.url = url.rstrip("/")
-        self.api_key = api_key
-        self.timeout = timeout
-        self.errors: list[str] = []
-
-    def _post(self, messages: list[dict], tools: list[dict] | None = None) -> dict:
-        payload = {"model": self.model, "messages": messages}
-        if tools is not None:
-            payload["tools"] = [
-                {"type": "function", "function": {
-                    "name": tool["name"],
-                    "description": tool.get("description", ""),
-                    "parameters": tool.get("inputSchema", {"type": "object", "properties": {}}),
-                }}
-                for tool in tools
-            ]
-        request = urllib.request.Request(
-            f"{self.url}/chat/completions",
-            data=json.dumps(payload).encode("utf-8"),
-            headers={
-                "Authorization": f"Bearer {self.api_key}",
-                "Content-Type": "application/json",
-            },
-            method="POST",
-        )
-        try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
-                raw_bytes = response.read()
-                raw_text = raw_bytes.decode("utf-8", errors="replace").strip()
-                try:
-                    data = json.loads(raw_text)
-                except json.JSONDecodeError:
-                    clean_text = raw_text.strip()
-                    if "data: [DONE]" in clean_text:
-                        clean_text = clean_text.split("data: [DONE]")[0].strip()
-                    if clean_text.startswith("data:"):
-                        clean_text = clean_text[len("data:"):].lstrip()
-                    try:
-                        data = json.loads(clean_text)
-                    except json.JSONDecodeError:
-                        data, _ = json.JSONDecoder().raw_decode(clean_text)
-                return data["choices"][0]["message"]
-        except Exception as error:
-            safe_error = str(error).replace(self.api_key, "[REDACTED]")
-            if isinstance(error, urllib.error.HTTPError):
-                try:
-                    body = error.read().decode("utf-8", errors="replace")[:1000]
-                    safe_error = f"HTTP {error.code}: {body}".replace(self.api_key, "[REDACTED]")
-                except Exception:  # noqa: BLE001
-                    pass
-            self.errors.append(f"{type(error).__name__}: {safe_error}")
-            raise
-
-    def chat(self, prompt: str) -> str:
-        """Gửi prompt đơn tới NineRouter và trả nội dung phản hồi."""
-        message = self._post([{"role": "user", "content": prompt}])
-        return message.get("content") or ""
-
-    def chat_with_tools(self, messages: list[dict], tools: list[dict]) -> dict:
-        """Gửi hội thoại kèm danh sách công cụ tới NineRouter và chuẩn hoá `tool_calls`."""
-        message = self._post(messages, tools)
-        calls = []
-        for idx, call in enumerate(message.get("tool_calls", []) or []):
-            function = call.get("function", {})
-            arguments = function.get("arguments", {})
-            if isinstance(arguments, str):
-                try:
-                    arguments = json.loads(arguments)
-                except json.JSONDecodeError:
-                    arguments = {}
-            calls.append({
-                "id": call.get("id") or f"call_{idx}",
-                "name": function.get("name", ""),
-                "arguments": arguments,
-            })
-        return {"content": message.get("content") or "", "tool_calls": calls}
-
-
 class MuxAIBackend:
     """Adapter hỗ trợ luồng SSE chuẩn OpenAI cho các điểm cuối định tuyến Mux AI."""
 
@@ -184,26 +50,15 @@ class MuxAIBackend:
         timeout: float | None = None,
         stream: bool = True,
     ):
-        url = url or os.getenv("MUX_AI_URL") or os.getenv("NINEROUTER_URL") or MUX_AI_URL
+        url = url or os.getenv("MUX_AI_URL") or MUX_AI_URL
         model = model or os.getenv("MUX_AI_MODEL") or MUX_AI_MODEL
         timeout = float(timeout) if timeout is not None else MUX_AI_TIMEOUT
         if not api_key:
-            api_key = os.getenv("MUX_AI_API_KEY") or os.getenv("NINEROUTER_API_KEY") or ""
+            api_key = os.getenv("MUX_AI_API_KEY") or ""
+        if not url:
+            raise ValueError("MUX_AI_URL is required")
         if not api_key:
-            cfg_path = os.path.expanduser("~/.claude/9router.json")
-            if os.path.exists(cfg_path):
-                try:
-                    with open(cfg_path, "r", encoding="utf-8") as f:
-                        cfg = json.load(f)
-                        api_key = (
-                            cfg.get("env", {}).get("ANTHROPIC_AUTH_TOKEN")
-                            or cfg.get("ANTHROPIC_AUTH_TOKEN")
-                            or ""
-                        )
-                except Exception:
-                    pass
-        if not api_key:
-            raise ValueError("Mux AI API key is required (set MUX_AI_API_KEY or NINEROUTER_API_KEY)")
+            raise ValueError("Mux AI API key is required (set MUX_AI_API_KEY)")
         self.name = f"mux:{model}"
         self.model = model
         self.url = url.rstrip("/")
@@ -371,7 +226,7 @@ class MuxAIBackend:
 
 
 class SystemOneBackend:
-    """Adapter gọi động cơ quyết định System-1 (`/v1/systemone`) cho bộ đánh giá Jev ở chế độ shadow."""
+    """Adapter gọi động cơ quyết định System-1 (`/v1/systemone`) cho bộ phân xử trả điểm thay vì câu trả lời chat."""
 
     def __init__(
         self,
@@ -385,7 +240,7 @@ class SystemOneBackend:
         model = model or os.getenv("SYSTEMONE_MODEL") or SYSTEMONE_MODEL
         timeout = float(timeout) if timeout is not None else 60.0
         if not api_key:
-            api_key = os.getenv("MUX_AI_API_KEY") or os.getenv("NINEROUTER_API_KEY") or ""
+            api_key = os.getenv("MUX_AI_API_KEY") or ""
         if not api_key:
             raise ValueError("SystemOne API key is required (set MUX_AI_API_KEY)")
         self.name = f"systemone:{model}"
@@ -439,80 +294,6 @@ class SystemOneBackend:
     def chat_with_tools(self, messages: list[dict], tools: list[dict]) -> dict:
         """SystemOne không hỗ trợ gọi công cụ nên luôn trả danh sách rỗng."""
         return {"content": "", "tool_calls": []}
-
-
-class OllamaBackend:
-    """Gọi model cục bộ qua Ollama HTTP API. Cần `requests`."""
-
-    def __init__(self, model: str | None = None, url: str | None = None, timeout: float | None = None):
-        model = model or os.getenv("OLLAMA_MODEL", DEFAULT_MODEL)
-        url = url or os.getenv("OLLAMA_URL", OLLAMA_URL)
-        timeout = timeout if timeout is not None else LLM_TIMEOUT
-        self.name = f"ollama:{model}"
-        self.model = model
-        self.url = url.rstrip("/")
-        self.timeout = timeout
-
-    def _post(self, path: str, payload: dict) -> dict:
-        import requests
-
-        r = requests.post(f"{self.url}{path}", json=payload, timeout=self.timeout)
-        r.raise_for_status()
-        return r.json()
-
-    def chat(self, prompt: str) -> str:
-        """Gửi prompt đơn tới Ollama API và trả nội dung phản hồi."""
-        data = self._post(
-            "/api/chat",
-            {"model": self.model, "messages": [{"role": "user", "content": prompt}], "stream": False},
-        )
-        return data.get("message", {}).get("content", "")
-
-    def chat_with_tools(self, messages: list[dict], tools: list[dict]) -> dict:
-        """Gọi công cụ qua Ollama theo schema kiểu OpenAI."""
-        ollama_tools = [
-            {
-                "type": "function",
-                "function": {
-                    "name": t["name"],
-                    "description": t.get("description", ""),
-                    "parameters": t.get("inputSchema", {"type": "object", "properties": {}}),
-                },
-            }
-            for t in tools
-        ]
-        data = self._post(
-            "/api/chat",
-            {"model": self.model, "messages": messages, "tools": ollama_tools, "stream": False},
-        )
-        msg = data.get("message", {})
-        calls = []
-        for tc in msg.get("tool_calls", []) or []:
-            fn = tc.get("function", {})
-            args = fn.get("arguments", {})
-            if isinstance(args, str):
-                try:
-                    args = json.loads(args)
-                except Exception:  # noqa: BLE001
-                    args = {}
-            calls.append({"name": fn.get("name", ""), "arguments": args})
-        return {"content": msg.get("content", ""), "tool_calls": calls}
-
-
-def ollama_available(url: str = OLLAMA_URL, model: str = DEFAULT_MODEL) -> bool:
-    """True nếu Ollama đang chạy và có model yêu cầu (dùng để skip test khi vắng)."""
-    try:
-        import requests
-
-        r = requests.get(f"{url.rstrip('/')}/api/tags", timeout=3)
-        r.raise_for_status()
-        names = {m.get("name", "") for m in r.json().get("models", [])}
-        # KHỚP CHÍNH XÁC tên model (kể cả tag) — tránh trả True cho qwen2.5:1.5b khi
-        # yêu cầu qwen2.5:3b (sẽ gây lỗi runtime lúc gọi model không tồn tại). Chấp nhận
-        # cả trường hợp Ollama trả tên kèm ':latest' cho model không có tag.
-        return model in names or (":" not in model and f"{model}:latest" in names)
-    except Exception:  # noqa: BLE001
-        return False
 
 
 class SimulateBackend:
@@ -583,17 +364,7 @@ def make_backend(name: str = "simulate", **kwargs) -> LLMBackend:
     """Hàm khởi tạo factory trả về đối tượng `LLMBackend` tương ứng theo tên `name`."""
     if name == "simulate":
         return SimulateBackend()
-    if name.startswith("ollama") or name in ("qwen2.5:3b", "qwen2.5:1.5b"):
-        model = kwargs.get("model", name if ":" in name else DEFAULT_MODEL)
-        return OllamaBackend(model=model)
-    if name in ("ninerouter-jev", "jev"):
-        return NineRouterBackend(
-            api_key=kwargs.get("api_key", ""),
-            model=JEV_MODEL,
-            url=kwargs.get("url", NINEROUTER_URL),
-            timeout=kwargs.get("timeout", 120.0),
-        )
-    if name in ("systemone", "v1m", "jev-systemone"):
+    if name in ("systemone", "v1m"):
         return SystemOneBackend(
             api_key=kwargs.get("api_key"),
             model=kwargs.get("model", SYSTEMONE_MODEL),
@@ -608,12 +379,5 @@ def make_backend(name: str = "simulate", **kwargs) -> LLMBackend:
             url=kwargs.get("url", MUX_AI_URL),
             timeout=kwargs.get("timeout", MUX_AI_TIMEOUT),
             stream=kwargs.get("stream", True),
-        )
-    if name == "ninerouter" or name.startswith("9router"):
-        return NineRouterBackend(
-            api_key=kwargs.get("api_key", ""),
-            model=kwargs.get("model", NINEROUTER_MODEL),
-            url=kwargs.get("url", NINEROUTER_URL),
-            timeout=kwargs.get("timeout", 120.0),
         )
     raise ValueError(f"backend không hỗ trợ: {name}")
