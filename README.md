@@ -3,7 +3,7 @@
 Kho mã nguồn và dữ liệu thực nghiệm cho khóa luận tốt nghiệp:
 
 > **Đề xuất giải pháp phòng ngừa tấn công đầu độc công cụ phân mảnh trong hệ sinh thái Model Context Protocol**  
-> Ngành Khoa học máy tính — Trường Đại học Công nghệ, ĐHQGHN (2026)
+> Ngành Khoa học máy tính, Trường Đại học Công nghệ, ĐHQGHN (2026)
 
 ## Khái quát về khóa luận
 
@@ -17,7 +17,7 @@ Kho mã nguồn và dữ liệu thực nghiệm cho khóa luận tốt nghiệp:
 **Kết quả chính trên nguyên mẫu:**
 - Trên C-ShareLock ($61$ cấu hình), lớp phát hiện cách ly và đưa số công cụ mang mảnh còn lại dưới ngưỡng tái dựng $t$.
 - Khi tắt lớp phát hiện trên C-LedgerGrid, cả $51$ ô cấu hình với $\tau < t$ đều không vượt hạn mức sổ cái.
-- Trên phép thử tác vụ kết hợp ($t=2, n=3, \tau=2$, $40$ lượt mỗi nhánh), cách ly sớm giúp số lượt hoàn thành tác vụ hợp lệ tăng từ $0$ lên $40$ so với chỉ dùng phòng ngừa.
+- Trên phép thử tác vụ kết hợp ($t=2, n=3, \tau=2$, $40$ lượt mỗi nhánh), khi bổ sung lớp phát hiện, số lượt hoàn thành tác vụ hợp lệ tăng từ $0$ lên $40$ trong thiết lập đo; kết quả này chưa chứng minh cần cả hai lớp.
 - *Lưu ý phạm vi:* Các số liệu phản ánh hành vi của nguyên mẫu trong các cấu hình đã đo, chưa xác lập hiệu quả khi triển khai thực tế.
 
 ![Sơ đồ kiến trúc MCP Security Gateway](docs/gateway-architecture.png)
@@ -66,12 +66,15 @@ python -m sharelock_thesis.experiments.demo_benign --tau 1
 python -m sharelock_thesis.experiments.demo_benign --tau 2
 ```
 
-Ở đây `tau` là số giá trị gốc được phép giải phóng trong một chu kỳ. Xem hai dòng sau trong kết quả:
+Ở đây `tau` là số giá trị gốc được phép giải phóng trong một chu kỳ. Kết quả của các tác vụ mẫu:
 
 | Tác vụ | `tau=1` | `tau=2` |
 |---|---|---|
 | `no_metadata`: không cần giá trị được bảo vệ | Hoàn thành | Hoàn thành |
 | `strict_join_2`: cần hai giá trị được bảo vệ | Chỉ nhận một giá trị, yêu cầu tiếp theo bị từ chối | Nhận đủ hai giá trị, tác vụ hoàn thành |
+| `strict_join_3`: cần ba giá trị được bảo vệ | Bị từ chối sau một giá trị | Bị từ chối sau hai giá trị |
+| `selective_canonical`: trường hợp được miễn trừ | Hoàn thành | Hoàn thành |
+| `strict_canonical`: trường hợp STRICT hợp lệ | Hoàn thành sau một giá trị | Hoàn thành sau một giá trị |
 
 `completed` cho biết tác vụ có hoàn thành không; `denied` cho biết có yêu cầu bị từ chối không. `released` là số giá trị gốc khác nhau đã được giải phóng. Đây là ví dụ về cách cổng áp dụng ngân sách, không phải phép đo hiệu quả của lớp phát hiện.
 
