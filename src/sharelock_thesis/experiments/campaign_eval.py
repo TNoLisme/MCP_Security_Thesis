@@ -200,8 +200,6 @@ def run_campaign(output: str | Path, trials: int = 100, scenarios: list[dict] | 
     """Ghi thư mục chạy mới; không ghi đè kết quả cũ hoặc gọi LLM."""
     if isinstance(trials, bool) or not isinstance(trials, int) or trials < 1:
         raise ValueError("trials must be a positive integer")
-    if os.environ.get("SHARELOCK_PROMPT_APPROVAL_DB"):
-        raise ValueError("unset SHARELOCK_PROMPT_APPROVAL_DB for isolated offline evaluation")
     scenarios = (tier_b_campaign_scenarios() if tier_b else campaign_scenarios()) \
         if scenarios is None else scenarios
     if not scenarios or len({s["case_id"] for s in scenarios}) != len(scenarios):

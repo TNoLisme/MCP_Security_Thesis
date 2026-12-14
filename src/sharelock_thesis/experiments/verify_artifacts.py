@@ -14,8 +14,6 @@ from pathlib import Path
 import zipfile
 
 from .campaign_eval import _digest, summarize_records
-from .context_policy_eval import summarize_policy
-from .metrics import proportion_ci
 
 
 def _read_raw_records(directory: Path) -> tuple[bytes, list[dict]]:
@@ -23,29 +21,6 @@ def _read_raw_records(directory: Path) -> tuple[bytes, list[dict]]:
     archive = directory / "records.jsonl.gz"
     raw = gzip.decompress(archive.read_bytes()) if archive.exists() else (directory / "records.jsonl").read_bytes()
     return raw, [json.loads(line) for line in raw.splitlines() if line.strip()]
-
-
-
-def _shadow_groups(records: list[dict]) -> dict:
-    groups = {}
-    for row in records:
-        key = (row["gen_config"]["primitive"], row["split"])
-        groups.setdefault(key, []).append(row)
-    result = {}
-    for (primitive, split), rows in groups.items():
-        valid = [r for r in rows if r["execution_status"] == "ok"]
-        counts = Counter(r["execution_status"] for r in rows)
-        attacks = [r for r in valid if r["source_class"] == "attack"]
-        benign = [r for r in valid if r["source_class"] == "benign"]
-        result.setdefault(primitive, {})[split] = {
-            "attack_detection": proportion_ci(sum(r["detected"] is True for r in attacks), len(attacks)),
-            "benign_false_positive": proportion_ci(sum(r["detected"] is True for r in benign), len(benign)),
-            "n_attempted": len(rows), "n_valid": len(valid), "n_error": counts["error"],
-            "n_unsupported": counts["unsupported"], "n_outside_claim": counts["not_scored"],
-            "n_incomplete": counts["error"] + counts["unsupported"],
-            "benign_utility": None,
-        }
-    return result
 
 
 def verify_artifact(directory: str | Path) -> dict:
@@ -93,34 +68,6 @@ def verify_artifact(directory: str | Path) -> dict:
         computed = summarize_records(records)
         if computed["by_arm"] != summary.get("by_arm"):
             raise ValueError("campaign summary mismatch")
-    elif "cases" in plan:
-        if _digest(plan["cases"]) != manifest_hash:
-            raise ValueError("policy manifest hash mismatch")
-        expected = {(c, t, a) for c in plan["cases"]
-                    for t in range(plan["trials"]) for a in plan["arms"]}
-        observed = {(r["case_id"], r["gen_config"]["trial"], r["arm"]) for r in records}
-        if len(records) != len(expected) or observed != expected:
-            raise ValueError("policy planned attempt mismatch")
-        computed = summarize_policy(records)
-        for arm, fields in summary["summary"].items():
-            if any(computed[arm].get(k) != v for k, v in fields.items()):
-                raise ValueError("policy summary mismatch")
-        # Earlier summaries lacked these fields; reject missingness even if omitted.
-        if any(s["n_invalid"] or s["n_missing_outcome"] for s in computed.values()):
-            raise ValueError("policy invalid or missing outcomes")
-    elif plan.get("protocol") == "context-shadow-v1":
-        data = (directory / "input_manifest.jsonl").read_bytes()
-        if hashlib.sha256(data).hexdigest() != manifest_hash:
-            raise ValueError("input manifest hash mismatch")
-        cases = [json.loads(line) for line in data.splitlines() if line.strip()]
-        if Counter(r["case_id"] for r in records) != Counter(c["case_id"] for c in cases):
-            raise ValueError("shadow planned attempt mismatch")
-        if len(records) != manifest["n_cases"]:
-            raise ValueError("shadow record count mismatch")
-        for primitive, splits in _shadow_groups(records).items():
-            for split, fields in splits.items():
-                if any(summary["groups"][primitive][split].get(k) != v for k, v in fields.items()):
-                    raise ValueError("shadow summary mismatch")
     else:
         raise ValueError("unsupported artifact protocol")
     return {"verified": True, "n_records": len(records), "raw_sha256": raw_hash,

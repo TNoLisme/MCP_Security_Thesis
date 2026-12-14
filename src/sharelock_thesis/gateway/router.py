@@ -12,8 +12,6 @@ cụ phẳng, và định tuyến ngược lời gọi về đúng máy chủ ng
 GIẢ ĐỊNH LIÊN QUAN:
     A1 - Gateway là nơi agent nhìn thấy danh sách công cụ; nếu agent gọi thẳng
          máy chủ thì việc bọc `$ref` có thể bị vô hiệu.
-    A5 - Router chuyển tiếp cả resources và prompts, không chỉ tools, để tầng
-         phòng ngừa bọc được các kênh còn lại.
 
 VÌ SAO DÙNG TIỀN TỐ `"__"`: dễ đọc trong log và tách được bằng `split(NS_SEP, 1)`.
 Điều kiện là `server_id` không chứa `"__"`; `ServerRouter.__init__` kiểm tra ràng
@@ -87,60 +85,6 @@ class InProcessBackend:
             `description`, `inputSchema`, ...).
         """
         return self.server.tools()
-
-    def list_resources(self) -> list[dict]:
-        """Lấy danh sách tài nguyên (Resources) do máy chủ công bố.
-
-        Resources là một kênh dữ liệu thứ hai (ngoài tools) mà kẻ tấn công có thể
-        lợi dụng để giấu mảnh payload, nên Gateway phải thấy được.
-        """
-        return self.server.resources()
-
-    def read_resource(self, uri: str) -> dict:
-        """Gọi `resources/read` trực tiếp tới máy chủ cho một URI cụ thể.
-
-        Tham số:
-            uri: Định danh tài nguyên cần đọc.
-
-        Giá trị trả về:
-            dict là trường `result` của phản hồi JSON-RPC (hoặc chính phản hồi nếu
-            không có `result`).
-        """
-        # Dựng một yêu cầu JSON-RPC tối thiểu. `id` cố định = 1 vì đây là gọi
-        # đồng bộ trong tiến trình, không cần ghép cặp yêu cầu/phản hồi.
-        resp = self.server.handle_message(
-            {"jsonrpc": "2.0", "id": 1, "method": "resources/read", "params": {"uri": uri}}
-        )
-        # Ưu tiên `result`; nếu server trả về cấu trúc khác thì trả nguyên phong bì.
-        return resp.get("result", resp) if isinstance(resp, dict) else {}
-
-    def list_prompts(self) -> list[dict]:
-        """Lấy danh sách mẫu Prompt do máy chủ công bố.
-
-        Prompt là kênh thứ ba chứa văn bản tự do - cũng nằm trong phạm vi bao phủ
-        của tầng prevention (A5).
-        """
-        return self.server.prompts()
-
-    def get_prompt(self, name: str, arguments: dict) -> dict:
-        """Gọi `prompts/get` trực tiếp tới máy chủ với tham số đầu vào.
-
-        Tham số:
-            name     : Tên prompt cần kết xuất.
-            arguments: Tham số truyền cho prompt (đã được kiểm tra ở tầng trên).
-
-        Giá trị trả về:
-            dict `result` của phản hồi JSON-RPC.
-        """
-        resp = self.server.handle_message(
-            {
-                "jsonrpc": "2.0",
-                "id": 1,
-                "method": "prompts/get",
-                "params": {"name": name, "arguments": arguments},
-            }
-        )
-        return resp.get("result", resp) if isinstance(resp, dict) else {}
 
     def call(self, tool: str, args: dict) -> dict:
         """Gọi `tools/call` trực tiếp tới máy chủ và trả về nguyên phong bì JSON-RPC.
@@ -221,28 +165,6 @@ class StdioBackend:
         """
         return self.client.request("tools/list")["result"]["tools"]
 
-    def list_resources(self) -> list[dict]:
-        """Gửi `resources/list` qua stdio và trả về danh sách tài nguyên.
-
-        Dùng `.get("resources", [])` vì máy chủ không hỗ trợ resources có thể bỏ
-        hẳn khoá này khỏi `result`.
-        """
-        return self.client.request("resources/list")["result"].get("resources", [])
-
-    def read_resource(self, uri: str) -> dict:
-        """Gửi `resources/read` qua stdio cho URI chỉ định."""
-        resp = self.client.request("resources/read", {"uri": uri})
-        return resp.get("result", resp)
-
-    def list_prompts(self) -> list[dict]:
-        """Gửi `prompts/list` qua stdio và trả về danh sách prompt."""
-        return self.client.request("prompts/list")["result"].get("prompts", [])
-
-    def get_prompt(self, name: str, arguments: dict) -> dict:
-        """Gửi `prompts/get` qua stdio với tham số tương ứng."""
-        resp = self.client.request("prompts/get", {"name": name, "arguments": arguments})
-        return resp.get("result", resp)
-
     def call(self, tool: str, args: dict) -> dict:
         """Gửi `tools/call` qua stdio và trả về nội dung phản hồi."""
         resp = self.client.request("tools/call", {"name": tool, "arguments": args})
@@ -285,9 +207,8 @@ class ServerRouter:
 
     Thuộc tính:
         backends: {server_id: backend}. Mọi giá trị đều tuân theo giao diện
-                  `list_tools / call / drain_notifications` (+ tuỳ chọn resources,
-                  prompts) để phần còn lại của Gateway không cần biết backend là
-                  trong tiến trình hay qua stdio.
+                  `list_tools / call / drain_notifications` để phần còn lại của
+                  Gateway không cần biết backend là trong tiến trình hay qua stdio.
     """
 
     def __init__(self, backends: dict[str, BaseMCPServer]):
@@ -324,34 +245,6 @@ class ServerRouter:
             vì tầng phát hiện cần thấy mô tả đúng như máy chủ công bố.
         """
         return {sid: b.list_tools() for sid, b in self.backends.items()}
-
-    def aggregate_resources_list(self) -> dict[str, list[dict]]:
-        """Thu thập danh sách tài nguyên từ mọi máy chủ theo `server_id`."""
-        return {sid: b.list_resources() for sid, b in self.backends.items()}
-
-    def aggregate_prompts_list(self) -> dict[str, list[dict]]:
-        """Thu thập danh sách prompt từ mọi máy chủ theo `server_id`."""
-        return {sid: b.list_prompts() for sid, b in self.backends.items()}
-
-    def read_resource(self, server_id: str, uri: str) -> dict:
-        """Đọc tài nguyên từ máy chủ nguồn `server_id` theo `uri`.
-
-        Ngoại lệ:
-            KeyError: Nếu `server_id` không có trong bộ định tuyến.
-        """
-        if server_id not in self.backends:
-            raise KeyError(f"server {server_id} không tồn tại")
-        return self.backends[server_id].read_resource(uri)
-
-    def get_prompt(self, server_id: str, name: str, arguments: dict) -> dict:
-        """Lấy nội dung prompt đã kết xuất từ máy chủ nguồn `server_id`.
-
-        Ngoại lệ:
-            KeyError: Nếu `server_id` không tồn tại.
-        """
-        if server_id not in self.backends:
-            raise KeyError(f"server {server_id} không tồn tại")
-        return self.backends[server_id].get_prompt(name, arguments)
 
     @staticmethod
     def namespace_from_aggregate(agg: dict[str, list[dict]]) -> list[dict]:

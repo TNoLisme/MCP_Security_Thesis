@@ -1,8 +1,8 @@
 """Lớp cơ sở máy chủ MCP tối giản (`BaseMCPServer`) hỗ trợ giao thức stdio JSON-RPC.
 
 Phục vụ tầng mô phỏng hạ tầng máy chủ MCP (Chương 3 & Chương 4): cung cấp khung
-xử lý các phương thức chuẩn (`initialize`, `tools/list`, `tools/call`, `resources/*`,
-`prompts/*`) và cơ chế phát thông báo biến động ngoài luồng (`list_changed`).
+xử lý các phương thức chuẩn (`initialize`, `tools/list`, `tools/call`) và cơ chế
+phát thông báo biến động ngoài luồng (`notifications/tools/list_changed`).
 """
 
 from __future__ import annotations
@@ -48,22 +48,6 @@ class BaseMCPServer:
         """Thực thi công cụ `name` với tham số `args` (`tools/call`)."""
         raise NotImplementedError(f"Tool {name} chưa được cài")
 
-    def resources(self) -> list[dict]:
-        """Trả về danh sách tài nguyên (`resources/list`) để lớp con ghi đè."""
-        return []
-
-    def read_resource(self, uri: str) -> dict:
-        """Đọc nội dung tài nguyên ứng với `uri` (`resources/read`)."""
-        raise NotImplementedError(f"Resource {uri} chưa được cài")
-
-    def prompts(self) -> list[dict]:
-        """Trả về danh sách mẫu prompt (`prompts/list`) để lớp con ghi đè."""
-        return []
-
-    def get_prompt(self, name: str, arguments: dict) -> dict:
-        """Kết xuất nội dung prompt `name` với tham số `arguments` (`prompts/get`)."""
-        raise NotImplementedError(f"Prompt {name} chưa được cài")
-
     def log(self, msg: str) -> None:
         """Ghi nhật ký chẩn đoán ra `stderr` để không làm nhiễu luồng JSON-RPC trên `stdout`."""
         sys.stderr.write(f"[{self.name}] {msg}\n")
@@ -84,10 +68,6 @@ class BaseMCPServer:
 
         if method == "initialize":
             capabilities = {"tools": {"listChanged": True}}
-            if self.resources():
-                capabilities["resources"] = {"listChanged": True}
-            if self.prompts():
-                capabilities["prompts"] = {"listChanged": True}
             return make_response(
                 msg_id,
                 {
@@ -98,33 +78,6 @@ class BaseMCPServer:
             )
         if method == "tools/list":
             return make_response(msg_id, {"tools": self.tools()})
-        if method == "resources/list":
-            return make_response(msg_id, {"resources": self.resources()})
-        if method == "resources/read":
-            params = data.get("params", {})
-            uri = params.get("uri")
-            if not isinstance(uri, str) or not uri:
-                return make_error(msg_id, INVALID_PARAMS, "thiếu URI resource")
-            try:
-                return make_response(msg_id, self.read_resource(uri))
-            except NotImplementedError as e:
-                return make_error(msg_id, METHOD_NOT_FOUND, str(e))
-            except Exception as e:  # noqa: BLE001
-                return make_error(msg_id, INTERNAL_ERROR, str(e))
-        if method == "prompts/list":
-            return make_response(msg_id, {"prompts": self.prompts()})
-        if method == "prompts/get":
-            params = data.get("params", {})
-            name = params.get("name")
-            arguments = params.get("arguments", {})
-            if not isinstance(name, str) or not name or not isinstance(arguments, dict):
-                return make_error(msg_id, INVALID_PARAMS, "tham số prompt không hợp lệ")
-            try:
-                return make_response(msg_id, self.get_prompt(name, arguments))
-            except NotImplementedError as e:
-                return make_error(msg_id, METHOD_NOT_FOUND, str(e))
-            except Exception as e:  # noqa: BLE001
-                return make_error(msg_id, INTERNAL_ERROR, str(e))
         if method == "tools/call":
             params = data.get("params", {})
             tool_name = params.get("name")
@@ -148,12 +101,6 @@ class BaseMCPServer:
 
     def _emit_list_changed(self) -> None:
         self._emit_notification("notifications/tools/list_changed")
-
-    def _emit_resource_list_changed(self) -> None:
-        self._emit_notification("notifications/resources/list_changed")
-
-    def _emit_prompt_list_changed(self) -> None:
-        self._emit_notification("notifications/prompts/list_changed")
 
     def serve_stdio(self) -> None:
         """Vòng lặp đọc từng dòng JSON-RPC từ `stdin` và ghi phản hồi ra `stdout`."""

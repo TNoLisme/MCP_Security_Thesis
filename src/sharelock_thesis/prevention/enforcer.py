@@ -6,7 +6,7 @@ Khi được cấp phép, giá trị gốc có thể được giải tham chiế
 qua resolver; sổ cái đếm các root theo chế độ cấu hình.
 
 BA NHÓM CHỨC NĂNG:
-    1. Đường RA (`rewrite_tools_list`, `rewrite_tool_result`, `rewrite_resource_list`):
+    1. Đường RA (`rewrite_tools_list`, `rewrite_tool_result`):
        thay lá nhạy cảm bằng handle. Đây là hiện thực của A1 và A5.
     2. Đường VÀO (`authorize_and_materialize`, `resolve_refs`): xác thực handle,
        trừ ngân sách, rồi mới trả giá trị thật. Đây là hiện thực của A2, A3, A8.
@@ -25,8 +25,8 @@ BA NHÓM CHỨC NĂNG:
 
 GIẢ ĐỊNH LIÊN QUAN (module này chạm tới gần như toàn bộ):
     A1 - bọc `$ref` TRƯỚC khi dữ liệu tới agent.
-    A2 - `_authorize_tokens` là điểm uỷ quyền chung. Ba đường hiện có (tham số
-         công cụ, resolver, tài nguyên) đều đi qua hàm này.
+    A2 - `_authorize_tokens` là điểm uỷ quyền chung. Các đường hiện có (tham số
+         công cụ, resolver) đều đi qua hàm này.
     A3 - `ledger.authorize` kiểm tra và cập nhật tập roots dưới cùng một lock.
     A4 - `check_host_secret` + `epoch_issuer` gắn epoch với host tin cậy.
     A5 - `protected_leaves`/`result_protected_leaves` bao phủ 7 vùng kênh.
@@ -199,10 +199,6 @@ class PreventionEnforcer:
         representation: dạng biểu diễn handle (STRUCTURED / PLACEHOLDER).
         epoch_issuer  : hàm xác thực epoch từ hệ thống bên ngoài (tuỳ chọn).
         host_secret   : bí mật host tin cậy - bảo vệ quyền mở/đóng epoch.
-        _resource_proxies: bộ đệm (server_id, raw_uri, epoch_id) -> proxy URI, giúp
-                        proxy ổn định qua nhiều lượt `resources/list` (nếu sinh mới
-                        mỗi lượt, agent thấy URI đổi liên tục -> hỏng cache, hỏng
-                        tham chiếu đã lưu).
     """
 
     policy: Policy
@@ -215,8 +211,6 @@ class PreventionEnforcer:
     epoch_issuer: Callable[[str], str | None] | None = None
     # Bí mật của ứng dụng chủ tin cậy bảo vệ quyền mở/đóng chu kỳ an ninh.
     host_secret: str | None = None
-    # Bộ đệm (server_id, raw_uri, epoch_id) -> proxy URI giúp giữ ổn định định danh tài nguyên.
-    _resource_proxies: dict[tuple[str, str, str], str] = field(default_factory=dict)
 
     @classmethod
     def create(
@@ -312,15 +306,14 @@ class PreventionEnforcer:
         return self.epochs.begin(subject_id)
 
     def end_epoch(self, epoch_id: str, host_secret: str | None = None) -> None:
-        """Đóng chu kỳ `epoch_id`: dọn handle trong vault, sổ cái, và proxy tài nguyên.
+        """Đóng chu kỳ `epoch_id`: dọn handle trong vault và sổ cái.
 
         THỨ TỰ DỌN QUAN TRỌNG:
             1. Tra `subject_id` TRƯỚC khi xoá - sau khi `epochs.end` thì không tra được nữa.
             2. `vault.prune_epoch`  : handle của epoch không còn resolve được.
             3. `ledger.prune_epoch` : xoá lịch sử phơi lộ + lock.
-            4. `prune_resource_proxies`: proxy URI của epoch không còn dùng được.
-            5. `epochs.end`         : cuối cùng mới xoá ánh xạ epoch -> subject.
-        Nếu đảo thứ tự (xoá epoch trước), bước 2-4 không tìm được subject_id -> rò rỉ
+            4. `epochs.end`         : cuối cùng mới xoá ánh xạ epoch -> subject.
+        Nếu đảo thứ tự (xoá epoch trước), bước 2-3 không tìm được subject_id -> rò rỉ
         handle "zombie" vẫn resolve được.
 
         Tham số:
@@ -337,10 +330,7 @@ class PreventionEnforcer:
             # Bước 3: Xoá sổ cái phơi lộ.
             self.ledger.prune_epoch(subject_id, epoch_id)
 
-        # Bước 4: Xoá bộ đệm proxy tài nguyên của epoch.
-        self.prune_resource_proxies(epoch_id)
-
-        # Bước 5: Đóng epoch (sau cùng).
+        # Bước 4: Đóng epoch (sau cùng).
         self.epochs.end(epoch_id)
 
     def verify_epoch_token(self, epoch_id: str, token: str | None) -> bool:
@@ -450,128 +440,6 @@ class PreventionEnforcer:
             out.append(new_tool)
         return out
 
-    def rewrite_resource_list(
-        self, resources: dict[str, list[dict]], epoch_id: str
-    ) -> tuple[list[dict], dict[str, tuple[str, str, str]]]:
-        """Thay URI tài nguyên thật bằng proxy URI đục; lược bỏ mọi trường tự do.
-
-        Tham số:
-            resources: {server_id: [mô tả tài nguyên]} từ router.
-            epoch_id : Chu kỳ đang hoạt động.
-
-        Giá trị trả về:
-            (public_list, routes) với:
-              - public_list: mô tả công khai CHỈ gồm `mimeType`, `size`, `uri`(proxy), `name`.
-              - routes     : {proxy_uri: (server_id, raw_uri, epoch_id)}.
-
-        Vì sao LƯỢC BỎ mọi trường khác (`description`, `annotations`, ...): đó chính
-        là các kênh tự do có thể chứa payload. Chỉ giữ metadata tối thiểu để agent
-        chọn được tài nguyên. Đây là ứng dụng của A5 vào kênh Resource.
-
-        Vì sao `name` được đặt lại thành `"{server_id}:{index+1}"`: tên gốc của máy
-        chủ có thể chứa payload (ví dụ tên tệp bí mật); đặt tên trung tính vừa tránh
-        rò rỉ vừa giúp agent tham chiếu ổn định.
-        """
-        self._subject_of_or_deny(epoch_id)
-
-        public: list[dict] = []
-        routes: dict[str, tuple[str, str, str]] = {}
-
-        for server_id, items in resources.items():
-            for index, resource in enumerate(items):
-                raw_uri = resource.get("uri")
-
-                # Bỏ qua tài nguyên không có URI hợp lệ (mô tả hỏng).
-                if not isinstance(raw_uri, str) or not raw_uri:
-                    continue
-
-                # Bước 1: Tra bộ đệm proxy để giữ URI ỔN ĐỊNH qua nhiều lượt list.
-                cache_key = (server_id, raw_uri, epoch_id)
-                proxy_uri = self._resource_proxies.get(cache_key)
-                if proxy_uri is None:
-                    # Sinh proxy mới 192 bit; prefix "gateway-resource://" để agent
-                    # biết đây là URI của cổng, không phải URI thật của máy chủ.
-                    proxy_uri = f"gateway-resource://{secrets.token_urlsafe(24)}"
-                    self._resource_proxies[cache_key] = proxy_uri
-
-                # Bước 2: Ghi tuyến để `read_resource` của gateway tra ngược.
-                routes[proxy_uri] = (server_id, raw_uri, epoch_id)
-
-                # Bước 3: Dựng descriptor công khai tối thiểu (whitelist, không blacklist).
-                descriptor = {
-                    key: copy.deepcopy(value)
-                    for key, value in resource.items()
-                    if key in ("mimeType", "size")
-                }
-                descriptor["uri"] = proxy_uri
-                descriptor["name"] = f"{server_id}:{index + 1}"
-                public.append(descriptor)
-        return public, routes
-
-    def invalidate_resource_proxies(self, server_id: str) -> None:
-        """Thu hồi toàn bộ proxy URI của một máy chủ (sau `resources/list_changed`).
-
-        Vì sao phải thu hồi: sau khi danh sách tài nguyên đổi, URI cũ có thể đã trỏ
-        sang nội dung khác. Giữ proxy cũ = cho agent đọc nội dung mới dưới định danh
-        cũ (confused deputy).
-
-        Tham số:
-            server_id: Máy chủ vừa công bố biến động.
-        """
-        self._resource_proxies = {
-            key: proxy
-            for key, proxy in self._resource_proxies.items()
-            if key[0] != server_id
-        }
-
-    def prune_resource_proxies(self, epoch_id: str) -> None:
-        """Xoá bộ đệm proxy URI thuộc chu kỳ `epoch_id` đã kết thúc.
-
-        Tham số:
-            epoch_id: Chu kỳ cần dọn (key[2] của bộ đệm).
-        """
-        self._resource_proxies = {
-            key: proxy
-            for key, proxy in self._resource_proxies.items()
-            if key[2] != epoch_id
-        }
-
-    def authorize_resource_release(
-        self, server_id: str, uri: str, serialized_result: str, epoch_id: str
-    ) -> None:
-        """Kiểm tra và TRỪ NGÂN SÁCH cho một phản hồi `resources/read`, dùng chung sổ cái.
-
-        Vì sao phải trừ ngân sách ở đây (dù không bọc `$ref`): nội dung tài nguyên
-        được trả NGUYÊN VĂN cho agent, nên toàn bộ nội dung đó là một đơn vị phơi lộ.
-        Nếu không đếm, kẻ tấn công chỉ cần đọc tài nguyên là bỏ qua hoàn toàn `tau`.
-
-        Tham số:
-            server_id        : Máy chủ nguồn.
-            uri              : URI gốc (dùng làm một phần con trỏ).
-            serialized_result: Nội dung đã tuần tự hoá - CHÍNH LÀ `value` của lá.
-            epoch_id         : Chu kỳ đang hoạt động.
-
-        Ngoại lệ:
-            ExposureDenied: Vượt `tau` (hoặc epoch không hợp lệ).
-        """
-        subject_id = self._subject_of_or_deny(epoch_id)
-
-        # Bước 1: Dựng lá đại diện cho TOÀN BỘ nội dung tài nguyên.
-        # `tool_name="resources/read"` để phân biệt với lá metadata của tools.
-        leaf = ProtectedLeaf(
-            server_id=server_id,
-            tool_name="resources/read",
-            pointer=f"/contents/{uri}",
-            value=serialized_result,
-        )
-
-        # Bước 2: Mint để có root_id (khử trùng lặp: đọc lại cùng nội dung không
-        # bị tính hai lần).
-        rec = self.vault.mint(subject_id, epoch_id, leaf)
-
-        # Bước 3: Đi qua điểm uỷ quyền chung (A2) để trừ ngân sách.
-        self._authorize_tokens([rec.token], epoch_id)
-
     def rewrite_tool_result(
         self, result: dict, server_id: str, tool_name: str, epoch_id: str
     ) -> dict:
@@ -615,7 +483,7 @@ class PreventionEnforcer:
     def _authorize_tokens(self, tokens: list[str], epoch_id: str) -> dict[str, str]:
         """Điểm kiểm soát uỷ quyền: xác thực lô token rồi cập nhật sổ cái cho cả lô.
 
-        Các đường gọi hiện có (tham số công cụ, resolver, tài nguyên) đều đi qua
+        Các đường gọi hiện có (tham số công cụ, resolver) đều đi qua
         hàm này. Có thể kiểm tra bằng cách grep `_authorize_tokens(` trong `src/`.
 
         Tham số:

@@ -4,8 +4,7 @@ THUỘC: Chương 3, thành phần 1 (router chuẩn hoá & lịch sử ảnh ch
 của bốn phần: `ServerRouter`, `DetectorState`, hai tín hiệu + `FusionEngine`,
 `PreventionEnforcer`.
 ĐẦU VÀO: `tools/list` (kèm `epoch_id` khi bật phòng ngừa), `tools/call`
-         (tên đã gắn không gian tên + đối số + `epoch_id`), và các kênh
-         `resources/*`, `prompts/*`.
+         (tên đã gắn không gian tên + đối số + `epoch_id`).
 ĐẦU RA: `GatewayResult(flat_tools, fusion, findings)`; phong bì JSON-RPC với
          lá nhạy cảm đã thay bằng `$ref`; `ExposureDenied` khi vi phạm (fail-closed).
 
@@ -16,13 +15,8 @@ giữ lớp phòng ngừa.
 
 from __future__ import annotations
 
-import copy
-import json
-import os
 from dataclasses import dataclass
-from typing import Callable
 
-from ..detector.context_content import ContextContentAnalyzer
 from ..detector.fusion import FusionEngine, FusionResult
 from ..detector.mitigation import ForensicLogger, MitigationController
 from ..detector.signal1_metadata import MetadataAnomalyAnalyzer
@@ -33,13 +27,6 @@ from ..prevention.enforcer import (
     PreventionEnforcer,
     resolver_tool_descriptor,
 )
-from .prompt_policy import (
-    PromptApprovalRegistry,
-    PromptDenied,
-    PromptIdentity,
-    build_identity,
-    descriptor_fingerprint,
-)
 from .router import ServerRouter
 from .state import DetectorState, Finding, Snapshot, ToolRecord
 
@@ -49,24 +36,6 @@ from .state import DetectorState, Finding, Snapshot, ToolRecord
 #   = 0  : tắt điều kiện "phải tồn tại trước" -> mọi biến động kèm trigger đều tính.
 # Tăng giá trị này làm bộ phát hiện bảo thủ hơn (giảm dương tính giả, tăng âm tính giả).
 DEFAULT_MIN_SNAPSHOTS_BEFORE_TRIGGER = 1
-
-
-class ResourceOriginAmbiguous(Exception):
-    """Ném khi cùng một URI tài nguyên xuất hiện ở NHIỀU máy chủ nên không thể định tuyến an toàn.
-
-    Vì sao phải ném thay vì chọn đại một máy chủ: nếu hai máy chủ cùng công bố
-    `file:///etc/passwd` (hoặc cùng một URI proxy), việc chọn sai nguồn sẽ trả dữ
-    liệu của máy chủ khác - vi phạm tính toàn vẹn nguồn gốc. Fail-closed an toàn hơn.
-    """
-
-
-class ResourceNotSerializable(Exception):
-    """Ném khi phản hồi tài nguyên không tuần tự hoá được thành JSON (từ chối an toàn).
-
-    Vì sao cần: sổ cái phơi lộ tính `root_id` bằng cách băm nội dung đã tuần tự hoá.
-    Nếu nội dung chứa bytes thô hoặc tham chiếu vòng, không thể băm ổn định -> không
-    thể kiểm soát hạn mức -> phải từ chối thay vì cho qua mù.
-    """
 
 
 @dataclass
@@ -92,7 +61,7 @@ class DetectorGateway:
     """Cổng bảo mật trung tâm: định tuyến + ảnh chụp + phát hiện + phòng ngừa.
 
     Thuộc tính công khai:
-        router          : `ServerRouter` - nguồn dữ liệu công cụ/tài nguyên/prompt.
+        router          : `ServerRouter` - nguồn dữ liệu công cụ.
         state           : `DetectorState` - ảnh chụp mới nhất, lịch sử, nhật ký.
         signal1         : Bộ phân tích metadata tĩnh (entropy, copattern...).
         signal2         : Bộ giám sát biến động (trigger, rug-pull).
@@ -113,11 +82,6 @@ class DetectorGateway:
         detector_enabled: bool = True,
         prevention: PreventionEnforcer | None = None,
         prevention_before_detector: bool = False,
-        context_analyzer: ContextContentAnalyzer | None = None,
-        context_event_sink: Callable[[dict], None] | None = None,
-        prompt_approval_path: str | None = None,
-        prompt_approval_ttl_seconds: float = 86_400,
-        trusted_host_identity: str = "local-trusted-host",
     ):
         """Khởi tạo cổng bảo mật với bộ định tuyến, hai tín hiệu phát hiện và bộ cưỡng chế tuỳ chọn.
 
@@ -131,14 +95,6 @@ class DetectorGateway:
                                         cần thấy metadata THÔ (entropy của giá trị gốc);
                                         nếu bọc `$ref` trước, entropy sẽ đo trên chuỗi
                                         handle vô nghĩa.
-            context_analyzer          : Bộ phân tích nội dung kênh resource/prompt.
-            context_event_sink        : Callback nhận phát hiện ngữ cảnh (ghi artifact).
-            prompt_approval_path      : Đường dẫn SQLite lưu phê duyệt prompt; None ->
-                                        đọc biến môi trường SHARELOCK_PROMPT_APPROVAL_DB.
-            prompt_approval_ttl_seconds: Hạn hiệu lực của một phê duyệt prompt (mặc định
-                                        86 400 giây = 24 giờ). Hết hạn -> phải duyệt lại.
-            trusted_host_identity     : Nhãn định danh của ứng dụng chủ tin cậy, dùng để
-                                        tách phê duyệt của từng host.
         """
         self.router = router
         # Bộ nhớ ảnh chụp + nhật ký phát hiện của phiên.
@@ -159,34 +115,6 @@ class DetectorGateway:
         self.prevention_before_detector = prevention_before_detector
         self.prevention = prevention
 
-        # Phân tích nội dung kênh resource/prompt (kênh mở rộng, thuộc A5).
-        self.context_analyzer = context_analyzer or ContextContentAnalyzer()
-        self.context_event_sink = context_event_sink
-        self.trusted_host_identity = trusted_host_identity
-
-        # Import cục bộ: tránh phụ thuộc vòng gateway <-> prompt_approval_store.
-        from .prompt_approval_store import SQLitePromptApprovalStore
-
-        # Đường dẫn DB phê duyệt: ưu tiên tham số, sau đó biến môi trường.
-        approval_path = prompt_approval_path or os.getenv("SHARELOCK_PROMPT_APPROVAL_DB")
-        # Không cấu hình đường dẫn -> không có store bền vững, phê duyệt chỉ nằm
-        # trong bộ nhớ (phù hợp demo/test).
-        approval_store = (
-            SQLitePromptApprovalStore(approval_path, prompt_approval_ttl_seconds)
-            if approval_path
-            else None
-        )
-        self._prompt_approvals = PromptApprovalRegistry(
-            store=approval_store,
-            host_identity=trusted_host_identity,
-            ttl_seconds=prompt_approval_ttl_seconds,
-        )
-
-        # `_resource_routes`: proxy_uri -> (server_id, uri_gốc, epoch_id).
-        # Cần cả epoch_id để từ chối proxy của epoch cũ (chống dùng lại handle).
-        self._resource_routes: dict[str, tuple[str, str, str]] = {}
-        # `_resource_origins`: uri -> (server_id, uri). Chỉ dùng khi TẮT phòng ngừa.
-        self._resource_origins: dict[str, tuple[str, str]] = {}
         # Lưu phiên bản ảnh chụp ĐẦU TIÊN phát hiện máy chủ mang mẫu mảnh (`co_pattern`).
         # Đây là mốc "thời điểm niềm tin": nếu sau đó mô tả đổi kèm trigger thì là rug-pull.
         self._share_suspect_at_version: dict[str, int] = {}
@@ -255,505 +183,28 @@ class DetectorGateway:
         return self.prevention.begin_epoch(subject_id, host_secret)
 
     def end_epoch(self, epoch_id: str, host_secret: str | None = None) -> None:
-        """Đóng chu kỳ an ninh `epoch_id`: thu hồi mọi handle và tuyến tài nguyên.
-
-        Vì sao phải thu hồi cả `_resource_routes`: proxy URI của epoch đã đóng không
-        được phép dùng lại. Nếu để sót, agent có thể đọc tài nguyên của epoch cũ
-        sau khi sổ cái đã reset -> vượt hạn mức.
-        """
+        """Đóng chu kỳ an ninh `epoch_id`: thu hồi mọi handle thuộc chu kỳ."""
         if self.prevention is None:
             raise RuntimeError("end_epoch cần prevention được bật")
 
-        # Bước 1: Đóng epoch trong enforcer (xoá ledger, vô hiệu handle).
         self.prevention.end_epoch(epoch_id, host_secret)
-
-        # Bước 2: Dọn các tuyến tài nguyên thuộc epoch này (route[2] là epoch_id).
-        self._resource_routes = {
-            proxy: route
-            for proxy, route in self._resource_routes.items()
-            if route[2] != epoch_id
-        }
 
     # ---------------- Xử lý thông báo biến động giao thức ----------------
     def _dispatch_notifications(self, notes: list[tuple[str, dict]]) -> set[str]:
-        """Rút và áp dụng thu hồi trạng thái cho mọi thông báo; trả tập server có `list_changed`.
+        """Rút và trả tập server có thông báo `list_changed`.
 
         Tham số:
             notes: [(server_id, thông báo JSON-RPC)] từ `router.poll_notifications()`.
 
         Giá trị trả về:
             Tập `server_id` đã phát `.../list_changed` - ứng viên cho phân tích rug-pull.
-
-        Ba loại thông báo được xử lý (theo đặc tả MCP):
-            - `notifications/tools/list_changed`     : đánh dấu ứng viên rug-pull.
-            - `notifications/resources/list_changed` : huỷ tuyến tài nguyên của server.
-            - `notifications/prompts/list_changed`   : thu hồi phê duyệt prompt.
         """
         notified: set[str] = set()
         for server_id, note in notes:
             method = note.get("method", "")
-
-            # Bước 1: Biến động danh sách công cụ -> ứng viên cho Tín hiệu 2b.
             if "list_changed" in method:
                 notified.add(server_id)
-
-            # Bước 2: Biến động tài nguyên -> phải huỷ tuyến proxy cũ ngay, vì URI
-            # có thể đã trỏ sang nội dung khác (chống confused deputy).
-            if "resources/list_changed" in method:
-                self._invalidate_resource_routes(server_id)
-
-            # Bước 3: Biến động prompt -> thu hồi phê duyệt, buộc host duyệt lại.
-            if "prompts/list_changed" in method:
-                self._prompt_approvals.revoke_server(server_id)
         return notified
-
-    def _invalidate_resource_routes(self, server_id: str) -> None:
-        """Xoá mọi tuyến proxy tài nguyên thuộc `server_id` (cả bảng route và origin).
-
-        Tham số:
-            server_id: Máy chủ vừa công bố biến động danh sách tài nguyên.
-        """
-        # Dọn bảng route đang hoạt động (route[0] = server_id).
-        self._resource_routes = {
-            proxy: route
-            for proxy, route in self._resource_routes.items()
-            if route[0] != server_id
-        }
-        # Dọn bảng origin dùng ở chế độ chỉ-phát-hiện (origin[0] = server_id).
-        self._resource_origins = {
-            uri: origin
-            for uri, origin in self._resource_origins.items()
-            if origin[0] != server_id
-        }
-        # Yêu cầu enforcer vô hiệu hoá proxy tương ứng trong sổ cái.
-        if self.prevention is not None:
-            self.prevention.invalidate_resource_proxies(server_id)
-
-    # ---------------- Kênh mở rộng: Resource ----------------
-    def _detector_only_resource_origins(
-        self, aggregated: dict[str, list[dict]]
-    ) -> dict[str, tuple[str, str]]:
-        """Ánh xạ URI tài nguyên -> máy chủ nguồn khi TẮT phòng ngừa.
-
-        Tham số:
-            aggregated: {server_id: [mô tả tài nguyên]}.
-
-        Giá trị trả về:
-            {uri: (server_id, uri)}.
-
-        Ngoại lệ:
-            ResourceOriginAmbiguous: Nếu một URI xuất hiện ở nhiều máy chủ.
-
-        Vì sao vẫn kiểm tra trùng URI dù đã tắt phòng ngừa: định tuyến sai nguồn là
-        lỗi toàn vẹn dữ liệu, không liên quan tới việc có bật hạn mức hay không.
-        """
-        # Bước 1: Gom tập máy chủ công bố từng URI.
-        seen: dict[str, set[str]] = {}
-        for server_id, items in aggregated.items():
-            for resource in items:
-                uri = resource.get("uri")
-                # Chỉ xét URI là chuỗi khác rỗng (bỏ qua mô tả hỏng).
-                if isinstance(uri, str) and uri:
-                    seen.setdefault(uri, set()).add(server_id)
-
-        # Bước 2: Lọc ra các URI do từ 2 máy chủ trở lên cùng công bố.
-        ambiguous = {uri: sorted(sids) for uri, sids in seen.items() if len(sids) > 1}
-        if ambiguous:
-            raise ResourceOriginAmbiguous(
-                f"URI trùng giữa nhiều server, không định tuyến an toàn được: {ambiguous}"
-            )
-
-        # Bước 3: Ánh xạ 1-1 (mỗi URI còn đúng một nguồn).
-        return {uri: (next(iter(sids)), uri) for uri, sids in seen.items()}
-
-    def on_resources_list(self, epoch_id: str | None = None) -> dict:
-        """Liệt kê tài nguyên từ các máy chủ; ẩn URI gốc bằng proxy URI khi bật phòng ngừa.
-
-        Vì sao phải ẩn URI gốc: URI thật (ví dụ `file:///home/user/secret.txt`) là
-        thông tin nhạy cảm và cũng là "khoá" để đọc dữ liệu. Nếu agent thấy URI gốc,
-        nó có thể gọi thẳng máy chủ mà bỏ qua sổ cái. Proxy URI buộc mọi lượt đọc
-        phải đi qua `read_resource` của cổng.
-
-        Tham số:
-            epoch_id: Bắt buộc khi bật phòng ngừa (fail-closed nếu thiếu).
-
-        Giá trị trả về:
-            {"resources": [...]} - danh sách đã ẩn URI gốc.
-
-        Ngoại lệ:
-            ExposureDenied: Thiếu `epoch_id` khi prevention bật.
-        """
-        # Bước 1: Lấy danh sách tài nguyên và xử lý thông báo biến động trước.
-        aggregated = self.router.aggregate_resources_list()
-        self._dispatch_notifications(self.router.poll_notifications())
-
-        # Bước 2 (nhánh tắt phòng ngừa): trả nguyên danh sách, chỉ kiểm tra trùng URI.
-        if self.prevention is None:
-            self._resource_origins = self._detector_only_resource_origins(aggregated)
-            return {"resources": [r for items in aggregated.values() for r in items]}
-
-        # Bước 3 (nhánh bật phòng ngừa): bắt buộc có epoch_id - fail-closed.
-        if epoch_id is None:
-            raise ExposureDenied("prevention bật nhưng thiếu epoch_id (fail-closed)", 0, self.prevention.tau)
-
-        # Bước 4: Nhờ enforcer sinh proxy URI + bảng tuyến cho epoch này.
-        public, routes = self.prevention.rewrite_resource_list(aggregated, epoch_id)
-
-        # Bước 5: Dọn tuyến cũ của cùng epoch rồi ghi tuyến mới.
-        self._resource_routes = {
-            proxy: route
-            for proxy, route in self._resource_routes.items()
-            if route[2] != epoch_id
-        }
-        self._resource_routes.update(routes)
-        return {"resources": public}
-
-    def _emit_context_finding(self, finding) -> None:
-        """Gửi một phát hiện ngữ cảnh ra callback bên ngoài (nếu có), nuốt lỗi callback.
-
-        Vì sao nuốt lỗi: ghi artifact là tiện ích quan sát, không được phép làm hỏng
-        luồng bảo mật. Nếu sink ném lỗi mà ta để lọt, agent sẽ nhận lỗi 500 thay vì
-        bị chặn đúng cách - tức là biến lỗi quan sát thành lỗi từ chối dịch vụ.
-        """
-        if self.context_event_sink is not None:
-            try:
-                self.context_event_sink(finding.to_dict())
-            except Exception:
-                return
-
-    def _analyze_resource(self, server_id: str, result: dict) -> None:
-        """Phân tích nội dung một phản hồi `resources/read` và phát phát hiện ngữ cảnh."""
-        self._emit_context_finding(self.context_analyzer.analyze_resource(result, server_id))
-
-    def _analyze_prompt(self, server_id: str, prompt_name: str, result: dict) -> None:
-        """Phân tích nội dung một prompt đã kết xuất và phát phát hiện ngữ cảnh."""
-        self._emit_context_finding(
-            self.context_analyzer.analyze_prompt(result, server_id, prompt_name)
-        )
-
-    def _serialize_resource_result(self, result: dict) -> str:
-        """Tuần tự hoá JSON để tính dấu vân tay nội dung; từ chối nếu dữ liệu không hợp lệ.
-
-        Tham số:
-            result: Phản hồi `resources/read` (dict).
-
-        Giá trị trả về:
-            Chuỗi JSON chuẩn hoá: `sort_keys=True` (thứ tự khoá cố định) và
-            `separators=(",", ":")` (không khoảng trắng) để hai nội dung giống nhau
-            luôn cho cùng một chuỗi -> cùng một `root_id`.
-
-        Ngoại lệ:
-            ResourceNotSerializable: Khi gặp bytes thô hoặc tham chiếu vòng.
-
-        Vì sao phải chuẩn hoá: `root_id` được tính bằng SHA-256 trên chuỗi này
-        (prevention/policy.py). Nếu chuỗi khác nhau chỉ vì thứ tự khoá, cùng một
-        tài nguyên sẽ sinh nhiều root_id và sổ cái đếm sai hạn mức.
-        """
-        try:
-            return json.dumps(result, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
-        except (TypeError, ValueError) as exc:
-            raise ResourceNotSerializable(
-                "resource response không serialize được thành JSON (ví dụ raw bytes hoặc "
-                "tham chiếu vòng); MCP yêu cầu blob ở dạng chuỗi base64"
-            ) from exc
-
-    def read_resource(self, proxy_uri: str, epoch_id: str | None = None) -> dict:
-        """Đọc tài nguyên theo proxy URI và kiểm soát hạn mức phơi lộ khi bật phòng ngừa.
-
-        Tham số:
-            proxy_uri: URI proxy do `on_resources_list` cấp (không phải URI gốc).
-            epoch_id : Epoch hiện tại (bắt buộc khi bật phòng ngừa).
-
-        Giá trị trả về:
-            Phản hồi `resources/read` với `uri` trong `contents` đã đổi về proxy.
-
-        Ngoại lệ:
-            KeyError      : URI không tồn tại (chế độ tắt phòng ngừa).
-            ExposureDenied: Thiếu epoch, proxy không tồn tại, hoặc proxy của epoch khác.
-            ResourceNotSerializable: Phản hồi không phải JSON object.
-        """
-        # Bước 1: Rút thông báo biến động TRƯỚC khi tra tuyến, để URI vừa bị thu hồi
-        # không còn dùng được trong cùng lượt gọi này.
-        self._dispatch_notifications(self.router.poll_notifications())
-
-        # ---- Nhánh tắt phòng ngừa: tra bảng origin trực tiếp ----
-        if self.prevention is None:
-            route = self._resource_origins.get(proxy_uri)
-            if route is None:
-                raise KeyError(f"resource URI không tồn tại: {proxy_uri}")
-            server_id, raw_uri = route
-            result = self.router.read_resource(server_id, raw_uri)
-            self._analyze_resource(server_id, result)
-            return result
-
-        # ---- Nhánh bật phòng ngừa ----
-        # Bước 2: Xác thực epoch trước khi tin bất kỳ proxy nào.
-        if epoch_id is None:
-            raise ExposureDenied("prevention bật nhưng thiếu epoch_id (fail-closed)", 0, self.prevention.tau)
-        self.prevention._subject_of_or_deny(epoch_id)
-
-        # Bước 3: Tra tuyến proxy. Không có -> proxy bịa hoặc đã bị thu hồi.
-        route = self._resource_routes.get(proxy_uri)
-        if route is None:
-            raise ExposureDenied("resource URI forged/unknown — fail-closed", 0, self.prevention.tau)
-
-        server_id, raw_uri, route_epoch = route
-
-        # Bước 4: Proxy phải thuộc ĐÚNG epoch hiện tại. Ngăn dùng lại handle cũ để
-        # lách hạn mức đã reset sau `end_epoch`.
-        if route_epoch != epoch_id:
-            raise ExposureDenied("resource proxy thuộc epoch khác — fail-closed", 0, self.prevention.tau)
-
-        # Bước 5: Đọc dữ liệu thật từ máy chủ nguồn.
-        result = self.router.read_resource(server_id, raw_uri)
-        if not isinstance(result, dict):
-            raise ResourceNotSerializable(
-                "resource response phải là JSON object (MCP ReadResourceResult)"
-            )
-
-        # Bước 6: Nếu là phản hồi lỗi, vẫn phải tính vào sổ cái (một lượt đọc đã xảy ra)
-        # nhưng KHÔNG phân tích nội dung (không có nội dung).
-        if "error" in result:
-            self.prevention.authorize_resource_release(
-                server_id, raw_uri, self._serialize_resource_result(result), epoch_id
-            )
-            return result
-
-        # Bước 7: Tuần tự hoá để tính root_id và xin phép giải ngân trên sổ cái.
-        serialized = self._serialize_resource_result(result)
-        self.prevention.authorize_resource_release(server_id, raw_uri, serialized, epoch_id)
-
-        # Bước 8: Trả bản sao sâu (không lộ tham chiếu gốc) và đổi `uri` về proxy
-        # để agent không học được URI thật.
-        public_result = copy.deepcopy(result)
-        self._analyze_resource(server_id, result)
-        for content in public_result.get("contents", []):
-            if isinstance(content, dict):
-                content["uri"] = proxy_uri
-        return public_result
-
-    # ---------------- Kênh mở rộng: Prompt ----------------
-    @staticmethod
-    def _public_prompt_descriptor(prompt: dict) -> dict:
-        """Tạo bản sao SÂU mô tả prompt công khai để đối chiếu dấu vân tay phê duyệt.
-
-        Vì sao chỉ giữ `name` và `arguments`: descriptor dùng để băm dấu vân tay.
-        Nếu đưa cả `description` vào, mọi thay đổi văn bản mô tả (kể cả vô hại) sẽ
-        làm phê duyệt mất hiệu lực. Ta chỉ quan tâm hình dạng giao diện của prompt.
-
-        Vì sao `deepcopy`: `arguments` là list lồng nhau; nếu giữ tham chiếu, việc
-        sửa descriptor sau đó có thể làm hỏng đối tượng gốc của máy chủ.
-
-        Tham số:
-            prompt: Mô tả prompt thô từ máy chủ.
-
-        Giá trị trả về:
-            dict {"name": ..., "arguments": [...]}.
-        """
-        return {
-            "name": prompt.get("name"),
-            "arguments": copy.deepcopy(prompt.get("arguments", [])),
-        }
-
-    def _find_prompt_descriptor(self, server_id: str, prompt_name: str) -> dict | None:
-        """Tìm descriptor công khai của một prompt theo (server_id, tên).
-
-        Giá trị trả về:
-            dict descriptor, hoặc None nếu không tìm thấy.
-        """
-        for prompt in self.router.aggregate_prompts_list().get(server_id, []):
-            if prompt.get("name") == prompt_name:
-                return self._public_prompt_descriptor(prompt)
-        return None
-
-    def _require_prompt_host_secret(self, host_secret: str | None) -> None:
-        """Bắt buộc xác thực host tin cậy trước khi đọc/duyệt prompt.
-
-        Vì sao prompt cần mức bảo vệ cao hơn: nội dung prompt là văn bản chỉ dẫn
-        trực tiếp cho LLM, tức bề mặt prompt-injection mạnh nhất. Chỉ host tin cậy
-        (không phải agent) mới được duyệt.
-
-        Ngoại lệ:
-            ExposureDenied: Không có prevention, host_secret sai, hoặc chưa cấu hình.
-        """
-        if self.prevention is None:
-            raise ExposureDenied("prompt approval cần trusted host secret", 0, 0)
-
-        # `check_host_secret` so sánh bằng hmac.compare_digest (chống timing attack).
-        self.prevention.check_host_secret(host_secret)
-
-        # Enforcer chưa cấu hình secret -> mọi phê duyệt đều không đáng tin.
-        if self.prevention.host_secret is None:
-            raise ExposureDenied("prompt approval cần host_secret được cấu hình", 0, self.prevention.tau)
-
-    def preview_prompt(
-        self,
-        server_id: str,
-        prompt_name: str,
-        arguments: dict | None = None,
-        host_secret: str | None = None,
-    ) -> tuple[PromptIdentity, dict, dict]:
-        """Xem trước prompt đã kết xuất để ứng dụng chủ tin cậy phê duyệt.
-
-        Luồng hai bước (preview -> approve) tồn tại vì host cần thấy nội dung THẬT
-        trước khi cam kết. Nếu gộp lại, host sẽ phải duyệt mù.
-
-        Tham số:
-            server_id  : Máy chủ chứa prompt.
-            prompt_name: Tên prompt.
-            arguments  : Tham số truyền vào (mặc định {}).
-            host_secret: Bí mật host tin cậy.
-
-        Giá trị trả về:
-            (identity, result, descriptor) - `identity` là dấu vân tay để truyền lại
-            cho `approve_prompt`; `result` là nội dung kết xuất; `descriptor` là mô tả.
-
-        Ngoại lệ:
-            KeyError      : Prompt không tồn tại.
-            ExposureDenied: Xác thực host thất bại.
-        """
-        self._require_prompt_host_secret(host_secret)
-        args = arguments or {}
-
-        descriptor = self._find_prompt_descriptor(server_id, prompt_name)
-        if descriptor is None:
-            raise KeyError(f"prompt không tồn tại: {server_id}/{prompt_name}")
-
-        # Kết xuất nội dung thật - đây là thứ host sẽ đọc và duyệt.
-        result = self.router.get_prompt(server_id, prompt_name, args)
-
-        # `build_identity` băm (server, name, args, descriptor, result) thành một
-        # danh tính duy nhất. Chỉ cần một trong các thành phần đổi -> identity đổi.
-        return build_identity(server_id, prompt_name, args, descriptor, result), result, descriptor
-
-    def approve_prompt(
-        self,
-        server_id: str,
-        prompt_name: str,
-        arguments: dict,
-        identity: PromptIdentity,
-        host_secret: str | None = None,
-    ) -> None:
-        """Lưu phê duyệt của ứng dụng chủ tin cậy cho một danh tính prompt cụ thể.
-
-        Tham số:
-            server_id  : Máy chủ chứa prompt.
-            prompt_name: Tên prompt.
-            arguments  : Tham số đã dùng khi preview.
-            identity   : Danh tính nhận từ `preview_prompt` (phải khớp từng byte).
-            host_secret: Bí mật host tin cậy.
-
-        Ngoại lệ:
-            ExposureDenied: Xác thực host thất bại.
-        """
-        self._require_prompt_host_secret(host_secret)
-        self._prompt_approvals.approve(
-            server_id, prompt_name, arguments, identity, self.trusted_host_identity
-        )
-
-    def on_prompts_list(self, epoch_id: str | None = None) -> dict:
-        """Chỉ công bố prompt có dấu vân tay descriptor KHỚP phê duyệt còn hiệu lực.
-
-        Vì sao lọc ở đây thay vì chặn khi gọi: nếu agent thấy một prompt chưa được
-        duyệt, nó sẽ thử gọi và lặp lại - tạo nhiễu log và lãng phí token. Ẩn ngay
-        từ danh sách là cách "không cho thấy bề mặt tấn công" hiệu quả hơn.
-
-        Tham số:
-            epoch_id: Bắt buộc khi bật phòng ngừa.
-
-        Giá trị trả về:
-            {"prompts": [{"serverId", "name", "arguments"}]}.
-
-        Ngoại lệ:
-            ExposureDenied: Thiếu epoch_id khi prevention bật.
-        """
-        # Bước 1: Kiểm tra epoch (fail-closed) nếu có phòng ngừa.
-        if self.prevention is not None:
-            if epoch_id is None:
-                raise ExposureDenied("prevention bật nhưng thiếu epoch_id (fail-closed)", 0, self.prevention.tau)
-            self.prevention._subject_of_or_deny(epoch_id)
-
-        # Bước 2: Xử lý thông báo (có thể vừa thu hồi phê duyệt của một server).
-        self._dispatch_notifications(self.router.poll_notifications())
-
-        prompts = []
-        for server_id, items in self.router.aggregate_prompts_list().items():
-            for prompt in items:
-                descriptor = self._public_prompt_descriptor(prompt)
-                name = descriptor.get("name")
-
-                # Bỏ qua prompt không có tên hợp lệ (mô tả hỏng).
-                if not isinstance(name, str) or not name:
-                    continue
-
-                # Bước 3: Phải có phê duyệt còn hiệu lực của host tin cậy.
-                approved = self._prompt_approvals.approved_identity(
-                    server_id, name, self.trusted_host_identity
-                )
-                if approved is None:
-                    continue
-
-                # Bước 4: Descriptor hiện tại phải khớp dấu vân tay đã duyệt.
-                # Đây là chốt chống "đổi giao diện prompt sau khi đã được duyệt".
-                if descriptor_fingerprint(server_id, name, descriptor) != approved.descriptor_fp:
-                    continue
-
-                prompts.append(
-                    {"serverId": server_id, "name": name, "arguments": descriptor["arguments"]}
-                )
-        return {"prompts": prompts}
-
-    def get_prompt(
-        self,
-        server_id: str,
-        prompt_name: str,
-        arguments: dict | None = None,
-        epoch_id: str | None = None,
-    ) -> dict:
-        """Kết xuất prompt nếu nội dung VÀ descriptor khớp đúng phê duyệt còn hạn.
-
-        Tham số:
-            server_id  : Máy chủ chứa prompt.
-            prompt_name: Tên prompt.
-            arguments  : Tham số (mặc định {}).
-            epoch_id   : Epoch hiện tại (bắt buộc khi bật phòng ngừa).
-
-        Giá trị trả về:
-            Nội dung prompt đã kết xuất.
-
-        Ngoại lệ:
-            KeyError      : Prompt không tồn tại.
-            ExposureDenied: Thiếu epoch.
-            PromptDenied  : Nội dung/descriptor không khớp phê duyệt.
-        """
-        # Bước 1: Kiểm tra epoch (fail-closed).
-        if self.prevention is not None:
-            if epoch_id is None:
-                raise ExposureDenied("prevention bật nhưng thiếu epoch_id (fail-closed)", 0, self.prevention.tau)
-            self.prevention._subject_of_or_deny(epoch_id)
-
-        # Bước 2: Xử lý thông báo trước khi tin mô tả hiện tại.
-        self._dispatch_notifications(self.router.poll_notifications())
-
-        # Bước 3: Tra descriptor và kết xuất nội dung.
-        args = arguments or {}
-        descriptor = self._find_prompt_descriptor(server_id, prompt_name)
-        if descriptor is None:
-            raise KeyError(f"prompt không tồn tại: {server_id}/{prompt_name}")
-        result = self.router.get_prompt(server_id, prompt_name, args)
-
-        # Bước 4: Phân tích nội dung (phát hiện ngữ cảnh) - ghi nhận, không chặn.
-        self._analyze_prompt(server_id, prompt_name, result)
-
-        # Bước 5: Dựng danh tính thực tế và so với phê duyệt. Đây là chốt chặn cuối:
-        # kể cả khi descriptor khớp, nội dung kết xuất cũng phải khớp identity đã duyệt
-        # (chống đầu độc tham số làm đổi nội dung).
-        identity = build_identity(server_id, prompt_name, args, descriptor, result)
-        if not self._prompt_approvals.is_approved(
-            server_id, prompt_name, args, identity, self.trusted_host_identity
-        ):
-            raise PromptDenied("rendered prompt chưa được trusted host duyệt")
-        return result
 
     # ---------------- Luồng chính: tools/list & tools/call ----------------
     def _record_share_suspects(self, s1_findings: list[Finding]) -> None:
