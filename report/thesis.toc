@@ -1,0 +1,79 @@
+\contentsline {chapter}{Lời cảm ơn}{}{Doc-Start}%
+\contentsline {chapter}{Lời cam đoan}{}{Doc-Start}%
+\contentsline {chapter}{Tóm tắt khóa luận}{}{Doc-Start}%
+\contentsline {chapter}{Abstract}{}{Doc-Start}%
+\contentsline {chapter}{Mục lục}{}{Doc-Start}%
+\contentsline {chapter}{Danh s\'ach h\`inh v\~e}{}{section*.1}%
+\contentsline {chapter}{Danh s\'ach b\h {a}ng}{}{section*.2}%
+\contentsline {chapter}{Danh mục các từ viết tắt}{}{chapter*.3}%
+\contentsline {chapter}{\numberline {1}Đặt vấn đề}{1}{chapter.1}%
+\contentsline {section}{\numberline {1.1}Bối cảnh và lý do chọn đề tài}{1}{section.1.1}%
+\contentsline {section}{\numberline {1.2}Mô tả bài toán}{2}{section.1.2}%
+\contentsline {section}{\numberline {1.3}Mục tiêu và phạm vi nghiên cứu}{3}{section.1.3}%
+\contentsline {section}{\numberline {1.4}Đóng góp của khóa luận}{4}{section.1.4}%
+\contentsline {section}{\numberline {1.5}Cấu trúc khóa luận}{5}{section.1.5}%
+\contentsline {chapter}{\numberline {2}Cơ sở lý thuyết}{6}{chapter.2}%
+\contentsline {section}{\numberline {2.1}Giao thức Model Context Protocol và ranh giới tin cậy}{6}{section.2.1}%
+\contentsline {section}{\numberline {2.2}Tấn công đầu độc công cụ trên giao thức MCP}{7}{section.2.2}%
+\contentsline {section}{\numberline {2.3}Sơ đồ chia sẻ bí mật ngưỡng Shamir}{7}{section.2.3}%
+\contentsline {subsection}{\numberline {2.3.1}Nguyên lý tạo mảnh và khôi phục theo ngưỡng}{7}{subsection.2.3.1}%
+\contentsline {subsection}{\numberline {2.3.2}Tính bí mật dưới ngưỡng và ranh giới áp dụng}{9}{subsection.2.3.2}%
+\contentsline {section}{\numberline {2.4}Mô hình tấn công phân mảnh ShareLock}{9}{section.2.4}%
+\contentsline {subsection}{\numberline {2.4.1}Động cơ phân tán rủi ro và mô hình đe dọa}{9}{subsection.2.4.1}%
+\contentsline {subsection}{\numberline {2.4.2}Quy trình tấn công ba pha và kịch bản cập nhật phiên bản}{10}{subsection.2.4.2}%
+\contentsline {subsection}{\numberline {2.4.3}Kết quả đánh giá ShareLock và hàm ý phòng thủ}{12}{subsection.2.4.3}%
+\contentsline {section}{\numberline {2.5}Các nghiên cứu liên quan và khoảng trống nghiên cứu}{13}{section.2.5}%
+\contentsline {subsection}{\numberline {2.5.1}Đo kiểm bề mặt tấn công và thách thức thích nghi}{13}{subsection.2.5.1}%
+\contentsline {subsection}{\numberline {2.5.2}Xác minh từ mã nguồn và phòng thủ tại lớp mô hình}{14}{subsection.2.5.2}%
+\contentsline {subsection}{\numberline {2.5.3}Phòng thủ tại lớp giao thức, tương quan liên công cụ và kiến trúc cô lập}{14}{subsection.2.5.3}%
+\contentsline {chapter}{\numberline {3}Phương pháp đề xuất}{17}{chapter.3}%
+\contentsline {section}{\numberline {3.1}Tổng quan phương pháp đề xuất}{17}{section.3.1}%
+\contentsline {subsection}{\numberline {3.1.1}Mô hình đe dọa và các giả định an ninh}{17}{subsection.3.1.1}%
+\contentsline {subsection}{\numberline {3.1.2}Kiến trúc tổng thể và lý giải nguyên tắc thiết kế}{19}{subsection.3.1.2}%
+\contentsline {section}{\numberline {3.2}Bộ định tuyến chuẩn hóa và quản lý lịch sử ảnh chụp}{20}{section.3.2}%
+\contentsline {section}{\numberline {3.3}Lớp giám sát phát hiện liên công cụ}{20}{section.3.3}%
+\contentsline {subsection}{\numberline {3.3.1}Tín hiệu~1: Phân tích bất thường siêu dữ liệu liên công cụ}{20}{subsection.3.3.1}%
+\contentsline {subsection}{\numberline {3.3.2}Tín hiệu~2: Giám sát chỉ thị kích hoạt và biến động phiên bản}{23}{subsection.3.3.2}%
+\contentsline {subsection}{\numberline {3.3.3}Đếm lại chuỗi dạng mã băm theo chỉ thị kích hoạt}{24}{subsection.3.3.3}%
+\contentsline {subsection}{\numberline {3.3.4}Hợp nhất tín hiệu và cấu hình tham chiếu}{25}{subsection.3.3.4}%
+\contentsline {section}{\numberline {3.4}Lớp phòng ngừa liên kết ngữ cảnh trễ}{28}{section.3.4}%
+\contentsline {subsection}{\numberline {3.4.1}Kênh bảo vệ bảy vùng và cơ chế thay thế tham chiếu đục}{28}{subsection.3.4.1}%
+\contentsline {subsection}{\numberline {3.4.2}Điểm kiểm soát ủy quyền duy nhất Reference Monitor}{30}{subsection.3.4.2}%
+\contentsline {section}{\numberline {3.5}Kho lưu trữ RefVault và sổ cái phơi lộ nguyên tử}{31}{section.3.5}%
+\contentsline {subsection}{\numberline {3.5.1}Định danh đơn vị giải phóng và kho lưu trữ RefVault}{31}{subsection.3.5.1}%
+\contentsline {subsection}{\numberline {3.5.2}Sổ cái phơi lộ tích lũy nguyên tử}{32}{subsection.3.5.2}%
+\contentsline {subsection}{\numberline {3.5.3}Quản lý chu kỳ an ninh và gắn kết chủ thể}{32}{subsection.3.5.3}%
+\contentsline {section}{\numberline {3.6}Luồng vận hành giao thức và độ phức tạp tính toán}{33}{section.3.6}%
+\contentsline {subsection}{\numberline {3.6.1}Luồng khám phá công cụ và phân giải tham chiếu hợp nhất}{33}{subsection.3.6.1}%
+\contentsline {subsection}{\numberline {3.6.2}Độ phức tạp tính toán}{34}{subsection.3.6.2}%
+\contentsline {section}{\numberline {3.7}Bảo chứng an ninh và phân tích ưu, nhược điểm}{35}{section.3.7}%
+\contentsline {subsection}{\numberline {3.7.1}Phát biểu và chứng minh Định lý Giới hạn phơi lộ}{35}{subsection.3.7.1}%
+\contentsline {subsection}{\numberline {3.7.2}Bản đồ phạm vi bảo vệ}{36}{subsection.3.7.2}%
+\contentsline {subsection}{\numberline {3.7.3}Phân tích ưu điểm, nhược điểm và đánh đổi thiết kế}{37}{subsection.3.7.3}%
+\contentsline {chapter}{\numberline {4}Thực nghiệm và đánh giá}{38}{chapter.4}%
+\contentsline {section}{\numberline {4.1}Câu hỏi nghiên cứu}{38}{section.4.1}%
+\contentsline {section}{\numberline {4.2}Dữ liệu và thiết lập thực nghiệm}{38}{section.4.2}%
+\contentsline {subsection}{\numberline {4.2.1}Dữ liệu sẵn có và dữ liệu tự xây dựng}{38}{subsection.4.2.1}%
+\contentsline {subsection}{\numberline {4.2.2}Môi trường và triển khai phép đo}{41}{subsection.4.2.2}%
+\contentsline {subsection}{\numberline {4.2.3}Năm kịch bản đánh giá}{41}{subsection.4.2.3}%
+\contentsline {subsection}{\numberline {4.2.4}Mã nguồn và tài liệu thực nghiệm}{43}{subsection.4.2.4}%
+\contentsline {section}{\numberline {4.3}Các phương pháp đối sánh}{44}{section.4.3}%
+\contentsline {subsection}{\numberline {4.3.1}Đối chứng đơn công cụ và mô-đun mã nguồn mở}{44}{subsection.4.3.1}%
+\contentsline {subsection}{\numberline {4.3.2}Các cấu hình bóc tách của cổng}{45}{subsection.4.3.2}%
+\contentsline {section}{\numberline {4.4}Độ đo đánh giá}{46}{section.4.4}%
+\contentsline {subsection}{\numberline {4.4.1}Phát hiện và báo động giả}{47}{subsection.4.4.1}%
+\contentsline {subsection}{\numberline {4.4.2}Giới hạn phơi lộ, chạm đích và tiện ích}{47}{subsection.4.4.2}%
+\contentsline {subsection}{\numberline {4.4.3}Bộ phân xử, hành vi ReAct và độ trễ}{48}{subsection.4.4.3}%
+\contentsline {subsection}{\numberline {4.4.4}Quy ước báo cáo và tổng hợp độ đo}{49}{subsection.4.4.4}%
+\contentsline {section}{\numberline {4.5}Kết quả thực nghiệm}{51}{section.4.5}%
+\contentsline {subsection}{\numberline {4.5.1}RQ1: Phát hiện đơn công cụ và liên công cụ}{51}{subsection.4.5.1}%
+\contentsline {subsection}{\numberline {4.5.2}RQ2: Giới hạn phơi lộ và hành vi tác tử}{54}{subsection.4.5.2}%
+\contentsline {subsection}{\numberline {4.5.3}RQ3: Báo động giả và tiện ích}{57}{subsection.4.5.3}%
+\contentsline {subsection}{\numberline {4.5.4}RQ4: Điều kiện biên, chi phí và ngữ nghĩa}{59}{subsection.4.5.4}%
+\contentsline {section}{\numberline {4.6}Phân tích và thảo luận kết quả}{60}{section.4.6}%
+\contentsline {subsection}{\numberline {4.6.1}Đánh đổi khi lựa chọn cấu hình}{60}{subsection.4.6.1}%
+\contentsline {subsection}{\numberline {4.6.2}Giới hạn của bằng chứng thực nghiệm}{61}{subsection.4.6.2}%
+\contentsline {chapter}{\numberline {5}Kết luận và hướng phát triển}{63}{chapter.5}%
+\contentsline {section}{\numberline {5.1}Kết luận}{63}{section.5.1}%
+\contentsline {section}{\numberline {5.2}Hạn chế và hướng phát triển}{64}{section.5.2}%
+\contentsline {chapter}{Tài liệu tham khảo}{65}{section*.30}%

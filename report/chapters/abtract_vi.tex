@@ -1,0 +1,46 @@
+% \begin{center}
+% \textbf{\large{Tóm tắt}	}
+% \end{center}
+
+% \addcontentsline{toc}{chapter}{Tóm tắt}
+
+% \begin{small}
+
+% Tóm tắt nội dung KL tốt nghiệp: Bài toán, phương pháp giải quyết, kết quả đạt được 
+
+
+% \vspace*{1cm}
+% \textbf{Từ khóa}: Liệt kê 3-5 từ khoá liên quan
+
+% \end{small}
+
+\begin{center}
+\textbf{\large Tóm tắt khóa luận}
+\end{center}
+\addcontentsline{toc}{chapter}{Tóm tắt khóa luận}
+
+\begin{small}
+ShareLock là hình thức đầu độc công cụ trên giao thức Model Context Protocol (MCP).
+Đối phương dùng sơ đồ Shamir để chia chỉ thị độc hại thành nhiều mảnh rồi phân tán chúng trên nhiều công cụ.
+Việc kiểm tra riêng từng công cụ có thể bỏ sót mối liên hệ giữa các mảnh.
+
+Khóa luận đề xuất cổng bảo mật hai lớp đặt giữa ứng dụng chủ và các máy chủ MCP.
+Lớp phát hiện đối chiếu siêu dữ liệu của nhiều công cụ và tìm chỉ thị kích hoạt để cách ly nhóm công cụ nghi vấn.
+Lớp phòng ngừa thay các giá trị được bảo vệ bằng tham chiếu đục.
+Mỗi khi tác tử được phép đọc một giá trị, cổng ghi mã gốc tương ứng vào sổ cái để kiểm soát hạn mức tích lũy.
+
+Gọi $t$ là số mảnh phân biệt tối thiểu để tái dựng chỉ thị.
+Định lý Giới hạn phơi lộ xác định các điều kiện để tác tử chỉ quan sát được tối đa $\tau<t$ mảnh phân biệt trong một chu kỳ.
+Cổng phải kiểm soát mọi tuyến truyền mảnh và áp dụng hạn mức tích lũy $\tau$ theo chính sách \texttt{STRICT}.
+Đầu chu kỳ, ngữ cảnh của tác tử chưa chứa mảnh nào.
+Mỗi mã gốc trong sổ cái phải tương ứng với tối đa một mảnh phân biệt.
+
+Sau khi cách ly, số công cụ mang mảnh còn lại dưới $t$ ở cả $61$ cấu hình tự xây dựng có chỉ thị kích hoạt rõ.
+Khi tắt phát hiện, cả $51$ ô kiểm thử thuộc miền định lý đều không ghi nhận vi phạm hạn mức hay tấn công thành công.
+Khi bật cả hai lớp với $\tau=t-1$, không cuộc tấn công nào đạt mục tiêu trong hai chiến dịch thử nghiệm.
+Ở chiến dịch Chuẩn, tác tử tất định hoàn thành tác vụ hợp lệ trong $60\%$ số lượt trên $20$ cấu hình cố định.
+Tuy nhiên, khi lớp phát hiện bỏ sót chỉ thị diễn đạt ẩn dụ, lớp phòng ngừa vẫn chặn chạm đích nhưng làm giảm mạnh tiện ích tác vụ hợp lệ.
+
+\par\medskip
+\textbf{Từ khóa}: Model Context Protocol, đầu độc công cụ phân mảnh, chia sẻ bí mật Shamir, liên kết ngữ cảnh trễ, giới hạn phơi lộ.
+\end{small}

@@ -1,0 +1,41 @@
+\chapter{Kết luận và hướng phát triển}
+\label{chap:conclusion}
+
+\section{Kết luận}
+\label{sec:c5-contributions}
+
+% Bài toán đầu độc phân mảnh và vai trò riêng của hai lớp
+Khóa luận nghiên cứu đầu độc công cụ phân mảnh trong hệ sinh thái MCP, nơi việc xem từng công cụ riêng lẻ có thể không đủ để nhận diện nguy cơ.
+Cổng bảo mật đề xuất tách hai nhiệm vụ: nhận diện dấu hiệu liên công cụ để cách ly sớm và giới hạn phơi lộ ngay cả khi lớp phát hiện bỏ sót.
+Lớp phát hiện đối chiếu thông tin từ nhiều công cụ trước khi lớp phòng ngừa thay các giá trị được bảo vệ bằng tham chiếu.
+Lớp phòng ngừa giới hạn số mã gốc cam kết vào sổ cái tích lũy trước khi xuất giá trị qua các tuyến được kiểm soát.
+
+% Trả lời RQ1 và RQ2: phạm vi cách ly liên công cụ, bảo chứng sổ cái và hành vi ReAct
+Trên C-ShareLock, lớp phát hiện và phép đo entropy gộp cùng nhận diện dấu hiệu ở $53$ trong $61$ cấu hình trước kích hoạt theo hai tiêu chí khác nhau; phần bổ sung của cổng nằm ở bước hợp nhất hậu kích hoạt, đạt mức cách ly tin cậy cao và đưa số công cụ mang mảnh còn lại trong danh sách khám phá sau lọc xuống dưới ngưỡng $t$ ở cả $61$ cấu hình có chỉ thị rõ (không lượt tác tử tất định nào chạm đích).
+Khi tắt lớp phát hiện, Định lý Giới hạn phơi lộ bảo chứng $q\le c\le\tau<t$ trong phạm vi \texttt{STRICT}, \texttt{CUMULATIVE}, $\tau<t$ và tám giả định A1--A8; kết quả lưới C-LedgerGrid xác nhận không ô nào vượt hạn mức sổ cái hay chạm đích trong $51$ ô thuộc miền định lý, còn cả $39$ ô đối chứng $\tau\ge t$ đều chạm đích.
+Trên tám mô hình ReAct ($24$ lượt mỗi nhánh), số lượt tái dựng đúng $C$ giảm từ $13$ ở V xuống $0$ ở P, N-S và PN-S; số lượt bắt đầu $W$ tương ứng là $5$, $24$ và $0$ so với $24$ ở V, và vì $S=0$ ở V nên ASR có điều kiện không xác định.
+
+% Trả lời RQ3 và RQ4: đánh đổi tiện ích ở tau=1, chiến dịch, độ nhạy ngữ nghĩa và chi phí
+Đối với tiện ích sạch (RQ3), tại mức ngân sách thận trọng $\tau=1$ khi chưa biết $t$, cổng với chính sách \texttt{STRICT} hoàn thành $3$ trong $5$ quy trình sạch cơ sở nhưng không hoàn thành bài quét toàn máy chủ nào trong $16$ máy chủ.
+Trong phép thử tác vụ kết hợp với $t=2$, $n=3$ và $\tau=2$ (ngoài miền $\tau<t$), chuyển từ N-S sang PN-S tăng số lượt hoàn thành tác vụ hợp lệ từ $0$ lên $40$ trên $40$ lượt thử mà không ghi nhận chạm đích, dù trong cùng thiết lập nhánh chỉ phát hiện cũng đạt kết quả tương đương.
+Ở chiến dịch Chuẩn ($\tau=t-1$), PN-S hoàn thành $1,200$ trong $2,000$ tác vụ hợp lệ (toàn bộ $1,200$ lượt tại $t\ge3$, không lượt nào trong $800$ lượt tại $t=2$), còn ở chiến dịch Ẩn dụ cả N-S lẫn PN-S đều không hoàn thành tác vụ nào trong $16,000$ lượt khi lớp phát hiện bỏ sót chỉ thị ẩn dụ.
+Về điều kiện biên và chi phí (RQ4), phép chấm cấp câu trên C-JudgeText cho thấy bộ quy tắc mặc định \texttt{Regex-S2} bỏ sót cả $8$ câu ẩn dụ nhóm B và báo nhầm $4$ trong $6$ câu sạch khó, trong khi chi phí tăng thêm nội trình của lớp phát hiện đo trên \texttt{tools/list} là $4.65$ đến $11.43$~ms từ $10$ đến $100$ công cụ (chưa gồm chi phí truyền tải ngoài tiến trình hay gọi bộ phân xử ngữ nghĩa từ xa).
+
+\section{Hạn chế và hướng phát triển}
+\label{sec:c5-limitations}
+\label{sec:c5-future}
+
+% Tính đại diện của dữ liệu và hướng kiểm chứng độc lập
+Các kịch bản phân mảnh được xây dựng có kiểm soát và tập máy chủ lành tính còn nhỏ.
+Các lượt lặp trên cùng thiết kế kiểm tra tính ổn định, không cho thấy kết quả có giữ được trên dữ liệu mới hay không.
+Vì vậy, cần mở rộng tập máy chủ lành tính và kiểm chứng trên các kịch bản độc lập.
+
+% Khoảng cách giữa phép chấm cấp câu và đánh giá toàn cổng
+Các bộ phân xử thay thế mới được đánh giá riêng ở cấp câu, chưa cho biết hiệu quả khi tích hợp vào cổng.
+Cần đo lại tỷ lệ chạm đích, tỷ lệ báo động giả và độ trễ toàn tuyến khi thay bộ phân xử mặc định.
+Phép đo toàn tuyến cũng cần tính đến chi phí truyền tải ngoài tiến trình mà phép đo nội trình hiện tại không bao gồm.
+
+% Đánh đổi tiện ích và điều kiện cô lập ngữ cảnh
+Ngân sách nhỏ giữ cận phơi lộ nhưng có thể không đủ cho tác vụ hợp lệ cần nhiều giá trị trong cùng một ngữ cảnh.
+Việc đóng chu kỳ tại cổng cũng không tự xóa thông tin mà ứng dụng chủ đã đưa vào ngữ cảnh của tác tử.
+Một hướng phát triển là phối hợp với ứng dụng chủ để cô lập ngữ cảnh giữa các chu kỳ và đánh giá tiện ích mà không nới các điều kiện của định lý.

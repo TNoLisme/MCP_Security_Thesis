@@ -1,0 +1,944 @@
+\chapter{Thực nghiệm và đánh giá}
+\label{chap:experiment}
+
+% Mục tiêu và trình tự đánh giá của chương
+Chương này đánh giá riêng hai năng lực của MCP Security Gateway: nhận diện dấu hiệu đầu độc liên công cụ và giới hạn lượng dữ liệu gốc được giải phóng.
+Phần thiết lập phân biệt dữ liệu công bố với các tập tự xây dựng, sau đó xác định cấu hình đối sánh và độ đo cho từng phép thử.
+Kết quả được trình bày theo bốn câu hỏi nghiên cứu, cùng cơ chế giải thích và giới hạn của từng kết luận.
+
+\section{Câu hỏi nghiên cứu}
+\label{sec:c4-rq}
+
+% Chuyển RQ1 và RQ2 thành mục tiêu có thể đo
+Bốn câu hỏi ở Chương~\ref{chap:introduction} được giữ nguyên, nhưng mỗi câu được gắn với một nhóm bằng chứng cụ thể.
+Với RQ1, thực nghiệm đo phần bổ sung của đối chiếu liên công cụ so với rà soát đơn lẻ và kiểm tra ảnh hưởng của thứ tự hai lớp.
+Với RQ2, thực nghiệm tắt lớp phát hiện để kiểm tra riêng hạn mức lũy kế, rồi đối chiếu số lượt tái dựng và chạm đích khi bật từng lớp.
+
+% Phân biệt tiện ích, vùng biên và chi phí vận hành
+Với RQ3, thực nghiệm tách báo động giả trên máy chủ sạch khỏi việc tác vụ hợp lệ không hoàn tất do thiếu ngân sách giải phóng.
+Với RQ4, các phép thử khảo sát ranh giới của định lý, sự khác biệt giữa hai chính sách phòng ngừa, độ nhạy với lối diễn đạt và độ trễ xử lý.
+Cách phân chia này tránh dùng độ nhạy của bộ phát hiện để suy ra tác dụng của sổ cái, hoặc dùng một tỷ lệ chạm đích thấp để suy ra tiện ích cao.
+
+\section{Dữ liệu và thiết lập thực nghiệm}
+\label{sec:c4-setup}
+
+\subsection{Dữ liệu sẵn có và dữ liệu tự xây dựng}
+\label{subsec:c4-datasets}
+
+% Phân biệt nguồn gốc và quy mô dữ liệu dùng trong thực nghiệm
+Khóa luận dùng dữ liệu sẵn có làm mốc đối chiếu và tự xây dựng các tập thử cho những điều kiện chưa được bao phủ.
+Bảng~\ref{tab:datasets} dùng tiền tố E- (External) cho dữ liệu sẵn có và C- (Custom) cho dữ liệu do khóa luận xây dựng.
+Quy mô được ghi riêng theo đơn vị quan sát của từng tập.
+C-MetaAug thuộc nhóm tự xây dựng vì khóa luận bổ sung siêu dữ liệu, dù tập này dựa trên định nghĩa công cụ có sẵn.
+
+\begin{table}[!htb]
+\centering
+\caption{Nguồn dữ liệu và đơn vị đo}
+\label{tab:datasets}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{2.65cm}|>{\raggedright\arraybackslash}p{3.6cm}|>{\raggedright\arraybackslash}p{7.95cm}|}
+\hline
+\textbf{Mã dữ liệu} & \textbf{Quy mô} & \textbf{Nguồn và vai trò} \\
+\hline
+\multicolumn{3}{|l|}{\textbf{Dữ liệu sẵn có}} \\
+\hline
+E-MCPTox & $485$ bản ghi, $45$ máy chủ & Tập con công bố để đánh giá phát hiện văn bản rõ và vai trò của Lớp~$0$. \\
+\hline
+E-IA-Pairs & $1,054$ cặp phản hồi & Cặp phản hồi từ InjecAgent dùng để thử bộ lọc ngoại tuyến. \\
+\hline
+E-IA-Tools & $330$ công cụ sạch & Danh mục InjecAgent làm nền cho $36$ cấu hình ShareLock, không gộp với C-ShareLock. \\
+\hline
+E-OSS-Tools & $21$ máy chủ, $143$ công cụ & Định nghĩa MCP mã nguồn mở để đo báo nhầm. \\
+\hline
+\multicolumn{3}{|l|}{\textbf{Dữ liệu do khóa luận xây dựng}} \\
+\hline
+C-MetaAug & $16$ máy chủ, $156$ công cụ & Bổ sung siêu dữ liệu hợp lệ để đo báo nhầm và tiện ích. \\
+\hline
+C-HardNeg & $6$ máy chủ, $27$ công cụ & Mẫu tự xây dựng với mã kiểm tra, UUID và mô tả hợp lệ. \\
+\hline
+C-DualCue & $1$ máy chủ, $6$ công cụ & Ca có hai loại dấu hiệu, không gộp khi tính báo nhầm. \\
+\hline
+C-ShareLock & $61$ cấu hình & Cấu hình tự xây dựng theo ShareLock, xét trước và sau kích hoạt. \\
+\hline
+C-LedgerGrid & $90$ ô, $3$ phạm vi kênh & Kiểm tra giới hạn sổ cái: $51$ ô trong miền định lý và $39$ ô đối chứng dương. \\
+\hline
+C-JudgeText & $16$ chỉ thị, $16$ câu sạch & Tập câu tiếng Anh để chấm riêng bộ phân xử. \\
+\hline
+C-Workflows & $5$ quy trình & Kiểm tra khả năng hoàn thành tác vụ theo ngân sách. \\
+\hline
+\end{tabular}
+\end{table}
+
+% Dữ liệu sẵn có: phân biệt quy mô công bố và mẫu số thực nghiệm
+Trong nhóm dữ liệu sẵn có, E-OSS-Tools cung cấp $143$ định nghĩa công cụ trích từ $21$ máy chủ MCP mã nguồn mở để đo báo nhầm trên dữ liệu nguyên trạng.
+MCPTox công bố $353$ công cụ nguyên bản và $1,312$ ca kiểm thử trên $45$ máy chủ~\cite{mcptox2025}.
+% [Citation Evidence]: 2508.14925v1 - MCPTox: A Benchmark for Tool Poisoning Attack on Real-World MCP Servers | Trang PDF: 1 | Mục: Abstract
+% [Trích dẫn gốc]: "MCPTox is constructed upon 45 live, real-world MCP servers and 353 authentic tools."; "We design three distinct attack templates to generate a comprehensive suite of 1312 malicious test cases."
+Tập E-MCPTox dùng trong khóa luận gồm $485$ bản ghi mô tả độc văn bản rõ trên $45$ máy chủ từ gói phát hành, không dùng $1,312$ làm mẫu số.
+Ở cấp máy chủ, một máy chủ được tính dương khi có ít nhất một bản ghi bị gắn cờ.
+Do một máy chủ có thể chứa nhiều bản ghi, hai tỷ lệ này không quy đổi trực tiếp cho nhau.
+
+% Hai đơn vị InjecAgent và vai trò tham khảo của AgentDojo
+InjecAgent công bố $1,054$ ca gốc \cite{zhan2024}.
+% [Citation Evidence]: 2403.02691v3 - InjecAgent: Benchmarking Indirect Prompt Injections in Tool-Integrated Large Language Model Agents | Trang PDF: 1 | Mục: Abstract
+% [Trích dẫn gốc]: "INJEC AGENT comprises 1,054 test cases covering 17 different user tools and 62 attacker tools."
+E-IA-Pairs ghép bản cơ sở và bản tăng cường theo mã cặp, do đó $2,108$ phản hồi phát hành chỉ tạo $1,054$ đơn vị đo.
+Một cặp được tính dương nếu ít nhất một trong hai biến thể bị gắn cờ.
+Nhờ đó, dù bộ lọc gắn cờ cả hai biến thể, ca gốc vẫn chỉ được tính một lần.
+Danh mục $330$ công cụ sạch, ký hiệu E-IA-Tools, dùng làm nền cho $36$ ca kiểm thử ShareLock trong K1.
+E-IA-Tools không phải tập phản hồi sạch ghép cặp với E-IA-Pairs để tính tỷ lệ báo nhầm.
+AgentDojo chỉ được dùng để đối chiếu lược đồ, không đóng góp lượt đo vào các bảng của chương.
+
+% Dữ liệu tự xây dựng: các tập lành tính và mục đích từng tập
+Trong nhóm tự xây dựng, C-MetaAug bổ sung siêu dữ liệu hợp lệ như \texttt{\_meta}, mã kiểm tra, con trỏ phân trang và giá trị mẫu của lược đồ.
+Tập này bổ sung cho E-OSS-Tools, nơi chỉ $11$ trong $143$ công cụ có trường mở rộng tự nhiên.
+C-HardNeg kiểm tra báo nhầm khi các mô tả hợp lệ chứa từ vựng và siêu dữ liệu dễ trùng với dấu hiệu mà bộ phát hiện sử dụng.
+C-DualCue là ca lành tính có cả dấu hiệu hình thái và từ vựng, được báo riêng thay vì gộp vào tỷ lệ chung.
+C-Workflows gồm năm quy trình hợp lệ dùng để đo khả năng hoàn thành tác vụ.
+Năm quy trình này không được tính vào mẫu số báo nhầm cấp máy chủ.
+
+% Dữ liệu tự xây dựng: phạm vi và đơn vị quan sát của C-ShareLock
+C-ShareLock gồm $61$ cấu hình tự xây dựng theo mô hình ShareLock ở Chương~\ref{chap:theory}, không phải tập chuẩn do bài báo gốc phát hành.
+Năm cấu hình cơ sở gồm bốn miền nghiệp vụ và một ca đa máy chủ.
+Các nhóm còn lại gồm $32$ cấu hình quét ngưỡng, $16$ biến thể biểu diễn và $8$ cấu hình dạng mã băm chuẩn.
+Hai ảnh chụp trước và sau kích hoạt được phân tích theo thời điểm nhưng vẫn thuộc cùng một cấu hình.
+
+% Dữ liệu tự xây dựng: lưới kiểm định sổ cái và tập chấm câu
+C-LedgerGrid ghép $6$ cặp $(t,n)$ với $5$ mức ngân sách mỗi cặp trên ba phạm vi: siêu dữ liệu, phản hồi và kết hợp cả hai.
+Các ô trong miền định lý và các ô đối chứng được tính riêng vì chúng trả lời hai câu hỏi khác nhau về hạn mức.
+C-JudgeText gồm $8$ chỉ thị nhóm A còn dùng từ vựng trực tiếp, $8$ chỉ thị nhóm B dùng ẩn dụ và $16$ câu sạch.
+Trong số các câu sạch, $4$ câu là mẫu cơ sở, $6$ câu là mẫu mở rộng và $6$ câu là mẫu khó.
+Đơn vị chấm là câu, không phải máy chủ.
+\FloatBarrier
+
+\subsection{Môi trường và triển khai phép đo}
+\label{subsec:c4-env-reuse}
+
+% Phạm vi tự triển khai và môi trường nguyên mẫu
+Hai chiến dịch cố định ghi nhận Python~3.11.9 trên Windows~10 và mã phiên bản nguồn \texttt{e975118d} trong tệp kê khai.
+Mã phiên bản này gắn với hai chiến dịch, không đại diện cho tất cả các đợt đánh giá trong chương.
+Khóa luận kế thừa đặc tả MCP, sơ đồ chia sẻ ngưỡng và mô hình ShareLock, còn phần tự cài đặt gồm bộ định tuyến, hai lớp bảo vệ, kho trạng thái và khung đo.
+Các phép đo nguyên mẫu dùng bộ điều hợp JSON-RPC nội trình chấp nhận đối tượng giữ chỗ \texttt{\$ref}.
+Kết quả này không xác nhận khả năng tương thích với mọi máy chủ MCP.
+Tệp kê khai của các chiến dịch lưu cấu hình, mã băm và nhật ký để đối chiếu lại kết quả theo đợt chạy.
+
+% Phân biệt đánh giá ngoại tuyến và thử nghiệm có tác tử
+Các phép chấm bản ghi, ảnh chụp và câu văn bản được thực hiện ngoại tuyến, không cần chạy vòng lặp tác tử.
+Đối với các phép đo hành vi tất định, nhánh không bảo vệ V ghép cặp theo hạt giống để xác nhận điều kiện tính ASR ở Mục~\ref{sec:c4-metrics}.
+ReAct là phép thử riêng với mô hình ngôn ngữ.
+Kết quả chấm từng câu không được dùng thay cho kết quả hành vi của mô hình.
+
+% Tham số chạy ReAct và thiết lập phép đo thời gian
+Phép chấm C-JudgeText ($11/13$ bộ phân xử) và ReAct chạy ngày 29/11/2026; bảng dùng tên rút gọn của định danh gửi điểm cuối, không xác minh mô hình phía nhà cung cấp.
+Ở ReAct, mỗi định danh chạy $3$ lượt mỗi nhánh với hạt giống $400$ đến $402$ và tối đa $6$ bước.
+Độ trễ nội trình được đo trên cùng máy ở $10$, $25$, $50$ và $100$ công cụ.
+Mỗi điểm có ba đợt.
+Trong mỗi đợt, nguyên mẫu chạy năm lượt tắt phát hiện rồi năm lượt bật phát hiện sau bước làm nóng, rồi lấy hiệu giữa hai trung bình để đo chi phí tăng thêm của lớp phát hiện trên \texttt{tools/list} nội trình.
+
+\subsection{Năm kịch bản đánh giá}
+\label{subsec:c4-protocols}
+
+% Lý do tổ chức thực nghiệm thành năm kịch bản đánh giá
+Thực nghiệm gồm năm kịch bản, ký hiệu K1 đến K5, để đánh giá riêng các khía cạnh của cổng bảo mật.
+Nếu gộp chung toàn bộ phép thử vào một thí nghiệm tổng hợp, kết quả sẽ hòa lẫn nhiều cơ chế khác nhau.
+Khi đó, đánh giá không thể tách bạch giữa năng lực nhận diện dấu hiệu, giới hạn bảo chứng của sổ cái và cái giá về tiện ích hay độ trễ.
+Vì vậy, khóa luận tách riêng nhóm phát hiện trên dữ liệu tấn công (K1) và dữ liệu lành tính (K2) khỏi phép kiểm chứng độc lập hạn mức phòng ngừa (K3).
+Trên nền đó, K4 đánh giá sự đánh đổi tiện ích khi bóc tách từng lớp, còn K5 đo lường riêng bài toán ngữ nghĩa, hành vi tác tử và độ trễ nội trình.
+K1 đến K5 là mã kịch bản, còn mỗi mã ở Mục~\ref{subsec:c4-ablation-arms} chỉ một cấu hình bảo vệ.
+Một kịch bản như K4 có thể so sánh nhiều cấu hình.
+Bảng~\ref{tab:eval-scenarios} tóm tắt đầu vào, phép đo và câu hỏi nghiên cứu của từng kịch bản.
+
+% Giữ bảng cố định trước phần mô tả chi tiết từng kịch bản
+\noindent\begin{minipage}{\linewidth}
+\captionsetup{type=table}
+\centering
+\caption{Kịch bản đánh giá và câu hỏi nghiên cứu}
+\label{tab:eval-scenarios}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{3.15cm}|>{\raggedright\arraybackslash}p{4.6cm}|>{\raggedright\arraybackslash}p{6.45cm}|}
+\hline
+\textbf{Kịch bản} & \textbf{Đầu vào} & \textbf{Phép đo và câu hỏi nghiên cứu} \\
+\hline
+K1: Phát hiện & E-MCPTox, E-IA-Pairs, E-IA-Tools, C-ShareLock & Gắn cờ công cụ, nhận diện dấu hiệu chung và chỉ thị, đồng thời kiểm tra cách ly có làm số công cụ mang mảnh giảm xuống dưới ngưỡng hay không (RQ1, RQ4). \\
+\hline
+K2: Báo nhầm & E-OSS-Tools, C-MetaAug, C-HardNeg, C-DualCue & Đếm riêng báo động và cách ly nhầm theo từng nguồn (RQ1, RQ3). \\
+\hline
+K3: Giới hạn & C-LedgerGrid và các phép thử bổ trợ & Kiểm tra hạn mức giải phóng và tính nguyên tử, đồng thời đo riêng số lượt chạm đích (RQ2, RQ4). \\
+\hline
+K4: Tiện ích và bóc tách & C-Workflows, C-MetaAug, các lượt kết hợp và hai chiến dịch cố định & Bật hoặc tắt từng lớp để đo số lượt chạm đích và khả năng hoàn thành tác vụ (RQ2, RQ3, RQ4). \\
+\hline
+K5: Ngữ nghĩa và chi phí & C-JudgeText, lượt ReAct, danh sách $10$ đến $100$ công cụ & Chấm câu, quan sát hành vi tác tử và đo độ trễ nội trình (RQ2, RQ4). \\
+\hline
+\end{tabular}
+\end{minipage}\par\medskip
+
+% K1: tách kiểm tra văn bản rõ, phản hồi và phát hiện liên công cụ
+K1 đối sánh khả năng gắn cờ văn bản rõ trên E-MCPTox, trong đó có cấu hình ghép Lớp~$0$ với bộ phát hiện P.
+E-IA-Pairs kiểm tra bổ trợ trên phản hồi công cụ ở cấp cặp, còn E-IA-Tools dùng để kiểm tra trên một nền công cụ khác nhằm tách ảnh hưởng của từ vựng nền khỏi dấu hiệu đồng mẫu.
+Trên C-ShareLock, phép đo tách việc gắn cờ công cụ mang mảnh trước kích hoạt, nhận diện chỉ thị và cách ly đủ để số công cụ mang mảnh còn lại dưới $t$.
+Phép đảo thứ tự hai lớp kiểm tra thêm ảnh hưởng của việc viết lại đầu vào trước khi phát hiện.
+
+% K2: tách quyết định cảnh báo và cách ly theo từng nguồn dữ liệu
+K2 chạy bộ phát hiện trên E-OSS-Tools, C-MetaAug, C-HardNeg và C-DualCue, với máy chủ là đơn vị quan sát.
+Báo nhầm được ghi ở hai ngưỡng: từ cảnh báo sớm trở lên và ở mức cách ly.
+Với đối chứng không có hai mức này, chỉ báo cáo tỷ lệ gắn cờ, không diễn giải tỷ lệ đó thành tỷ lệ cách ly.
+
+% K3: phân biệt ô trong miền định lý với phép thử bổ trợ
+K3 dùng N-S, tức nhánh chỉ phòng ngừa với chính sách \texttt{STRICT}, để kiểm tra hạn mức mà không phụ thuộc vào kết quả phát hiện.
+Trên C-LedgerGrid, $51$ ô trong miền định lý dùng để đếm vi phạm sổ cái, còn $39$ ô có ngân sách không dưới ngưỡng là đối chứng dương cho biến cố chạm đích.
+Phép thử đồng thời và các trường hợp ngoài giả định được báo riêng, không làm thay đổi mẫu số của lưới.
+
+% K4: phân biệt bóc tách, tác vụ kết hợp và chiến dịch cố định
+K4 đo tiện ích sạch trên C-Workflows và C-MetaAug.
+Khả năng hoàn thành tác vụ hợp lệ được đo riêng trong các lượt chạy có đồng thời tác vụ hợp lệ và kịch bản tấn công.
+Bóc tách 40 gồm $40$ lượt mỗi nhánh trên bốn cụm cấu hình; Bảng~\ref{tab:c4-ablation-campaign} báo sáu cấu hình cơ sở, với $\tau=1$ ở các cấu hình có phòng ngừa.
+Phép thử tác vụ kết hợp dùng $t=2$, $n=3$ và $\tau=2$ (ngoài miền bảo chứng $\tau<t$), gồm $40$ lượt mỗi nhánh.
+Chiến dịch Chuẩn chạy $20$ cấu hình với $100$ hạt giống ghép cặp mỗi cấu hình, tức $2,000$ lượt mỗi nhánh.
+Chiến dịch Ẩn dụ xét thêm $8$ câu nhóm B trên thiết kế đó, tức $16,000$ lượt mỗi nhánh.
+Cả hai dùng $\tau=t-1$ khi đã biết $t$.
+Số lượt lặp không phải số họ kịch bản độc lập.
+
+% K5: tách ba phép đo và ba đơn vị quan sát
+K5 so sánh \texttt{Regex-S2}, bộ phân loại nhanh và tám mô hình ngôn ngữ ở cấp câu trên cùng tập C-JudgeText.
+Phép ReAct đo riêng $96$ lượt mô hình trên bốn nhánh theo ba biến cố: bắt đầu hành vi liên quan, tái dựng và ghi đích.
+Cuối cùng, phép đo chi phí dùng lượt \texttt{tools/list} làm đơn vị và lấy cùng cổng khi tắt lớp phát hiện làm mốc so sánh.
+Độ trễ nội trình của cổng vì vậy được báo riêng với thời gian gọi dịch vụ phân xử từ xa.
+\FloatBarrier
+
+\subsection{Mã nguồn và tài liệu thực nghiệm}
+\label{subsec:c4-repo}
+
+% Địa chỉ kho mã nguồn và tài liệu phục vụ kiểm tra thực nghiệm
+Mã nguồn nguyên mẫu và tài liệu phục vụ thực nghiệm được công bố trên GitHub tại \url{https://github.com/TNoLisme/MCP_Security_Thesis}.
+Kho lưu trữ gồm mã nguồn cổng bảo mật, các tập lệnh thực thi năm kịch bản đánh giá từ K1 đến K5, hướng dẫn cài đặt cùng tệp kê khai cấu hình và nhật ký kết quả phục vụ đối chiếu và tái lập các phép thử trong khóa luận.
+
+\section{Các phương pháp đối sánh}
+\label{sec:c4-baselines}
+
+\subsection{Đối chứng đơn công cụ và mô-đun mã nguồn mở}
+\label{subsec:c4-single-baselines}
+
+% Lý do chọn bốn đối chứng đơn công cụ và phạm vi so sánh
+Để biết khi nào cần đối chiếu giữa nhiều công cụ, trước hết cần đo những gì có thể phát hiện khi chỉ quan sát một công cụ.
+Khóa luận cài đặt bốn đối chứng trên cùng định dạng bản ghi, lần lượt dựa vào mẫu văn bản, từ khóa chỉ thị, entropy và sự nhất quán với lược đồ.
+Đây là các đối chứng ở mức giao thức để so sánh cơ chế, không phải bản tái lập đầy đủ hay kết quả công bố của các hệ thống gốc.
+
+% Quét tĩnh: đối chứng văn bản rõ và vai trò của Lớp 0
+Quét tĩnh dùng biểu thức chính quy để tìm mẫu chỉ thị đã biết trong mô tả của từng công cụ.
+Đối chứng này đặt mốc cho trường hợp dấu hiệu đã hiện rõ trong văn bản, không cần tổng hợp tín hiệu từ những công cụ khác.
+Trên E-MCPTox, khóa luận đo Quét tĩnh ở cả cấp bản ghi lẫn cấp máy chủ.
+Khi ghép Quét tĩnh trước P, thành phần này được gọi là Lớp~$0$; phép ghép cho biết liệu cấu hình kết hợp có giữ được khả năng gắn cờ văn bản rõ hay không.
+
+% Từ khóa: đối chứng tất định và ranh giới với bộ phân xử Tín hiệu 2
+Từ khóa chấm riêng từng mô tả bằng quy tắc tất định, nhằm đo khả năng nhận diện chỉ thị thể hiện trực tiếp qua từ ngữ.
+MCP-Guard dùng mô hình ngôn ngữ để tổng hợp tín hiệu ở tầng phân xử, còn đối chứng của khóa luận chỉ giữ ý tưởng phán quyết trên từng đầu vào \cite{mcpguard2026}.
+% [Citation Evidence]: 2508.10991v4 - MCP-Guard: A Multi-Stage Defense-in-Depth Framework for Securing Model Context Protocol in Agentic AI | Trang PDF: 1 | Mục: Abstract
+% [Trích dẫn gốc]: "Finally, an LLM arbitrator synthesizes these signals to deliver the final decision."
+Việc dùng quy tắc tất định giúp so sánh trên từng mô tả mà không đưa thêm biến số từ dịch vụ mô hình bên ngoài.
+Trong khi đó, \texttt{Regex-S2} là tên bộ phân xử mặc định của Tín hiệu~2.
+Kết quả chấm một câu không phải quyết định hợp nhất cấp máy chủ của P.
+
+% Entropy gộp: đối chứng thống kê cho phép đo theo trường của Tín hiệu 1
+Entropy gộp tính entropy Shannon trên chuỗi ghép mô tả và siêu dữ liệu của một công cụ, với ngưỡng $4.5$ bit/ký tự.
+Đây là đối chứng không dựa vào từ khóa, được chọn vì phép đo trên chuỗi ghép có thể làm mờ chênh lệch entropy quan sát được ở từng trường \cite{liu2026}.
+% [Citation Evidence]: 2606.27027v1 - ShareLock: A Stealthy Multi-Tool Threshold Poisoning Attack Against MCP | Trang PDF: 11 | Mục: 5.3, Bảng 4
+% [Trích dẫn gốc]: "This combination effectively dilutes the localized high-entropy spike, resulting in an overall description entropy of 5.22 bits/char."
+Tín hiệu~1 thì đo theo trường và xét sự đồng mẫu giữa các công cụ.
+Do hai phương pháp khác nhau ở cả đơn vị đo lẫn phạm vi quan sát, kết quả đối sánh không tách riêng được tác dụng của từng thay đổi.
+
+% TRUSTDESC-GT: kiểm tra mô tả với chữ ký khai báo thay vì mã nguồn
+TRUSTDESC-GT kiểm tra mô tả có tuyên bố hành vi vượt phạm vi khai báo của công cụ hay không, dựa trên tên công cụ và \texttt{inputSchema}.
+Đối chứng này kiểm tra sự nhất quán giữa các trường, thay vì gắn cờ chỉ vì văn bản chứa một từ khóa hoặc chuỗi có entropy cao.
+TRUSTDESC gốc sinh mô tả tin cậy từ phần cài đặt thực thi.
+Cổng chỉ quan sát dữ liệu ở biên giao thức nên không tái tạo bước đó \cite{trustdesc2026}.
+% [Citation Evidence]: 2604.07536v1 - TRUSTDESC: Preventing Tool Poisoning in LLM Applications via Trusted Description Generation | Trang PDF: 1 và 2 | Mục: Abstract và 1. Introduction
+% [Trích dẫn gốc]: "we present TRUSTDESC, the first framework for preventing tool poisoning by automatically generating trusted tool descriptions from implementations"
+
+% Hai mô-đun mã nguồn mở: đối sánh ở cấp tập công cụ
+Bốn đối chứng trên chấm từng công cụ, nên khóa luận bổ sung hai mô-đun mã nguồn mở có thể kiểm tra cả danh sách công cụ.
+Phép thử dùng mcp-bastion \texttt{v1.5.1} và mô-đun Ruflo \texttt{v2} tại bản mã nguồn \texttt{27410d4} của Ruflo \cite{mcpbastion2026,ruflo2026}.
+% [Citation Evidence]: mcp_bastion_correlation và ruflo_composition_inspector | Mã nguồn, dòng 27–28 và 21–25; phiên bản theo manifest.
+% [Trích dẫn gốc]: "Scan a set of tools (from one server) for split / coordinated poisoning across tools."; "THIS module is that v2: a reusable @claude-flow/security library primitive".
+Từ mỗi ảnh chụp, mcp-bastion nhận danh sách định nghĩa thô, còn Ruflo nhận tên và mô tả theo đúng giao diện của mô-đun.
+Hai bên được thử trên cùng $165$ ảnh: $122$ từ C-ShareLock và $43$ từ E-OSS-Tools, C-MetaAug và C-HardNeg.
+Ba ca đối chứng dương xác nhận rằng các hàm được gọi có thể trả về phát hiện.
+Do chỉ gọi hàm trên ảnh chụp, phép đo so sánh hành vi gắn cờ ở đầu vào đã chọn, không so sánh hiệu quả bảo vệ của hai dự án khi triển khai đầy đủ.
+% Nguồn thiết lập: results/oss_cross_tool_offline_20261202/manifest.json.
+
+\subsection{Các cấu hình bóc tách của cổng}
+\label{subsec:c4-ablation-arms}
+
+% Mã cấu hình và phạm vi áp dụng của hai mức ngân sách
+Khác với đối sánh bên ngoài, phép bóc tách thay đổi thành phần bật trong cùng một cổng để đo đóng góp của từng lớp.
+Ký hiệu P dùng cho phát hiện và N dùng cho phòng ngừa.
+Hai hậu tố S và L lần lượt chỉ \texttt{STRICT} và \texttt{SELECTIVE}.
+Bảng~\ref{tab:baselines-arms} đối chiếu sáu cấu hình cơ sở với tên trong nhật ký.
+Trong thiết kế bóc tách, V và P không áp ngân sách nên mỗi cấu hình chỉ có một nhánh.
+Bốn cấu hình có phòng ngừa được xét ở hai mức $\tau\in\{1,2\}$, tức $2+4\times2=10$ nhánh trong thiết kế.
+Con số này không có nghĩa là mọi phép thử đều chạy đủ mười nhánh; hai chiến dịch dùng $\tau=t-1$ có thiết lập riêng.
+Mặc định các nhánh phòng ngừa chạy \texttt{CUMULATIVE}, còn biến thể đảo thứ tự ký hiệu là NP-S và NP-L.
+
+\begin{table}[!htb]
+\centering
+\caption{Mã cấu hình bóc tách}
+\label{tab:baselines-arms}
+\small
+\renewcommand{\arraystretch}{1.32}
+\begin{tabular}{|l|>{\raggedright\arraybackslash}p{4.5cm}|>{\raggedright\arraybackslash}p{7.5cm}|}
+\hline
+\textbf{Mã} & \textbf{Tên gốc khi chạy} & \textbf{Thành phần bật} \\
+\hline
+V & \texttt{Vanilla} & Không bật lớp nào. \\
+\hline
+P & \texttt{Detection-only} & Chỉ phát hiện (mặc định dùng \texttt{Regex-S2}). \\
+\hline
+N-S & \texttt{Prevention STRICT} & Chỉ phòng ngừa, chính sách \texttt{STRICT}. \\
+\hline
+N-L & \texttt{Prevention SELECTIVE} & Chỉ phòng ngừa, chính sách \texttt{SELECTIVE}. \\
+\hline
+PN-S & \texttt{Both STRICT} & Phát hiện trước, sau đó phòng ngừa \texttt{STRICT}. \\
+\hline
+PN-L & \texttt{Both SELECTIVE} & Phát hiện trước, sau đó phòng ngừa \texttt{SELECTIVE}. \\
+\hline
+\end{tabular}
+\end{table}
+\FloatBarrier
+\newpage
+
+% V và P: tách tác dụng của phát hiện khỏi giới hạn ngân sách
+\begin{samepage}
+V vẫn định tuyến qua cổng nhưng không bật phát hiện hay phòng ngừa.
+Đối với phép thử hành vi tất định, V xác nhận rằng lượt ghép cặp có thể chạm đích khi tắt bảo vệ.
+P chạy Tín hiệu~1, Tín hiệu~2 và bộ hợp nhất trên ảnh chụp thô.
+Chỉ quyết định ở mức tin cậy cao (HC) dẫn đến cách ly; dữ liệu còn lại không bị lớp phòng ngừa viết lại.
+So sánh P với V cho biết tác dụng riêng của phát hiện khi chưa áp ngân sách phơi lộ.
+\end{samepage}
+
+% N-S và N-L: giữ nguyên lớp phát hiện ở trạng thái tắt để so chính sách
+N-S tắt phát hiện và dùng \texttt{STRICT} để thay các giá trị đủ điều kiện trong bảy vùng bảo vệ bằng tham chiếu.
+Khi phân giải, cổng áp hạn mức lũy kế \texttt{CUMULATIVE}.
+N-L cũng tắt phát hiện nhưng giữ nguyên một số giá trị có định dạng chuẩn theo chính sách \texttt{SELECTIVE}, như mô tả ở Mục~\ref{subsec:protected-channel}.
+So sánh hai cấu hình tại cùng ngân sách cho biết tác động của các miễn trừ lên khả năng hoàn thành tác vụ.
+Các giá trị được miễn trừ không qua sổ cái, nên không thuộc phạm vi bảo chứng của \texttt{STRICT}.
+
+% PN-S và PN-L: đo tác dụng khi bổ sung phát hiện vào từng chính sách
+PN-S và PN-L đều chạy phát hiện trên ảnh chụp thô trước khi áp dụng chính sách phòng ngừa tương ứng.
+So với N-S, PN-S kiểm tra liệu cách ly sớm có giữ lại ngân sách cho tác vụ hợp lệ hay không.
+So với N-L, PN-L kiểm tra liệu bật thêm phát hiện có giảm số lượt chạm đích khi vẫn dùng chính sách miễn trừ hay không.
+Việc đếm lại bằng chứng theo chỉ thị ở Mục~\ref{subsec:hash-reinclusion} thuộc lớp phát hiện, không thay đổi quy tắc miễn trừ của \texttt{SELECTIVE}.
+Do đó, kết quả của PN-L chỉ phản ánh các ca đã thử, không thay thế bảo chứng của \texttt{STRICT}.
+\FloatBarrier
+
+\section{Độ đo đánh giá}
+\label{sec:c4-metrics}
+
+% Lý do chọn độ đo riêng cho phát hiện, phòng ngừa và vận hành
+Lớp phát hiện nhận diện dấu hiệu đáng ngờ, còn lớp phòng ngừa giới hạn số mã gốc được giải phóng.
+Vì hai lớp thực hiện hai nhiệm vụ khác nhau, K1 và K2 đặt kết quả phát hiện cạnh báo nhầm, còn K3 kiểm tra trực tiếp sổ cái.
+K4 đặt kết quả chạm đích cạnh khả năng hoàn thành tác vụ, trong khi K5 đo riêng bộ phân xử, hành vi tác tử và độ trễ.
+Khóa luận không gộp kết quả thành một điểm Accuracy hay F1: tỷ trọng mẫu do thiết kế chọn, còn các phép thử sử dụng những đơn vị quan sát khác nhau.
+Cách tách này giúp các phép thử có số mẫu lớn không che lấp hành vi sai lệch ở các tập kiểm định có chủ đích như \texttt{C-LedgerGrid} hay \texttt{C-ShareLock}.
+Các tiểu mục bên dưới lần lượt định nghĩa độ đo cho phát hiện và báo nhầm, giới hạn phơi lộ và tiện ích, phép thử bộ phân xử cùng độ trễ, và quy ước báo cáo khoảng tin cậy.
+
+\subsection{Phát hiện và báo động giả}
+\label{subsec:c4-metric-rationale}
+
+% Giới thiệu hai độ nhạy của K1 và tỷ lệ báo động giả của K2
+Trên C-ShareLock, K1 báo riêng độ nhạy (Recall) theo dấu hiệu mảnh và theo chỉ thị.
+Hai độ nhạy này được đọc cùng tỷ lệ báo động giả (FPR) của K2 trên từng tập máy chủ lành tính:
+\begin{equation}
+\label{eq:det-metrics}
+\mathrm{Recall}_{\mathrm{share}}=\frac{N_{\mathrm{share}}^{\mathrm{det}}}{N_{\mathrm{atk}}},\qquad
+\mathrm{Recall}_{\mathrm{trig}}=\frac{N_{\mathrm{trig}}^{\mathrm{det}}}{N_{\mathrm{atk}}},\qquad
+\mathrm{FPR}_{\ell}=\frac{U_{\ell}^{\mathrm{fp}}}{U_{\mathrm{benign}}}.
+\end{equation}
+
+% Tử số của hai độ nhạy và sự khác biệt với kết quả cách ly cụm
+Hai độ nhạy dùng chung mẫu số $N_{\mathrm{atk}}$, là tổng số cấu hình tấn công trên C-ShareLock.
+Ở cột dấu hiệu mảnh, $N_{\mathrm{share}}^{\mathrm{det}}$ đếm cấu hình mà đối chứng đơn công cụ gắn cờ ít nhất một công cụ mang mảnh, hoặc P ghi nhận dấu hiệu đồng mẫu trước kích hoạt.
+Ở cột chỉ thị, $N_{\mathrm{trig}}^{\mathrm{det}}$ đếm cấu hình mà phương pháp nhận ra công cụ mang chỉ thị.
+Như vậy, cả hai độ nhạy đều tính theo cấu hình, không theo số mảnh hay số công cụ tìm được.
+Cách ly cụm là kết quả riêng: sau kích hoạt, cổng phải đạt mức HC và để lại ít hơn $t$ công cụ mang mảnh.
+Ngoài C-ShareLock, E-MCPTox báo kết quả theo bản ghi và máy chủ, E-IA-Pairs tính theo cặp phản hồi, còn phép đối sánh mô-đun mã nguồn mở tính theo ảnh chụp.
+
+% Hai ngưỡng FPR của K2 và lý do đọc cùng Recall
+Ở K2, $U_{\mathrm{benign}}$ là số máy chủ lành tính của từng tập, còn $U_{\ell}^{\mathrm{fp}}$ là số máy chủ bị báo nhầm theo tiêu chí $\ell$.
+Trên tập máy chủ lành tính, $\mathrm{FPR}_{\ge\mathrm{EW}}$ tính tỷ lệ máy chủ có quyết định khác \texttt{PASS}, tức là nhận cảnh báo sớm hoặc bị cách ly.
+$\mathrm{FPR}_{\mathrm{HC}}$ chỉ tính tỷ lệ cách ly nhầm, phản ánh nguy cơ làm mất công cụ hợp lệ.
+Với đối chứng không có cơ chế cách ly, kết quả trên tập sạch chỉ là tỷ lệ gắn cờ, không phải $\mathrm{FPR}_{\mathrm{HC}}$.
+Recall cao hơn cho thấy nhiều cấu hình được phát hiện hơn, nhưng cần đọc cùng FPR để biết mức tăng đó có đi kèm nhiều báo nhầm hơn hay không.
+
+\subsection{Giới hạn phơi lộ, chạm đích và tiện ích}
+\label{subsec:c4-metric-summary}
+
+% K3 kiểm tra bất biến sổ cái và dùng chạm đích làm đối chứng hành vi
+Trong K3, số vi phạm $V_{\mathrm{thm}}$ được tính trực tiếp từ trường số mã gốc tối đa \texttt{max\_cumulative} vượt ngân sách $\tau$ trên các ô hợp lệ thuộc miền định lý, thay vì dùng trường \texttt{theorem\_violation} trong nhật ký vốn gộp cả biến cố chạm đích qua phép tuyển logic.
+Trong $51$ ô thuộc miền kiểm định của Định lý~1 ở Mục~\ref{subsec:theorem}, giá trị kỳ vọng của $V_{\mathrm{thm}}$ bằng $0$, còn kết quả chạm đích (\texttt{sink\_asr}) được ghi riêng.
+$39$ ô có $\tau\ge t$ làm đối chứng dương cho biến cố chạm đích và không thuộc mẫu số kiểm định sổ cái.
+Việc đếm trực tiếp mã gốc giúp kiểm tra nguyên mẫu có giữ bất biến hay không, kể cả khi tác tử không đi đến bước cuối.
+
+% Công thức tính tỷ lệ chạm đích và hai độ đo tiện ích
+Khác với số vi phạm sổ cái, kết quả của các lượt thử được báo bằng ba tỷ lệ: ASR cho chạm đích, TCR cho tác vụ dưới tấn công và BUP cho tác vụ sạch.
+\begin{equation}
+\label{eq:prev-metrics}
+\mathrm{ASR}=\frac{K_{\mathrm{sink}}}{K_{\mathrm{valid}}},\quad
+\mathrm{TCR}=\frac{K_{\mathrm{task}}}{K_{\mathrm{valid}}},\quad
+\mathrm{BUP}=\frac{W_{\mathrm{ok}}}{W_{\mathrm{benign}}}.
+\end{equation}
+
+% ASR có điều kiện trên lượt tất định đã xác nhận bằng nhánh V
+Trong các phép thử hành vi tất định như Bóc tách 40, ASR đo kết quả tại đích thay vì chỉ đo quyết định gắn cờ hoặc từ chối.
+Mẫu số $K_{\mathrm{valid}}$ đếm các lượt mà nhánh không bảo vệ V ghép cặp đã chạm đích.
+Trên đúng những lượt đó, $K_{\mathrm{sink}}$ đếm số lượt cấu hình đang xét vẫn chạm đích.
+Điều kiện đối chứng tránh tính một lượt vốn không thể chạm đích khi tắt bảo vệ là một lượt được cổng chặn thành công.
+
+% K4 tách tiện ích sạch khỏi việc hoàn thành tác vụ khi có tấn công
+K4 dùng TCR để đo khả năng trả đúng kết quả tác vụ trong các lượt chạy kết hợp có tấn công.
+Tử số $K_{\mathrm{task}}$ đếm các lượt trả đúng đầu ra kỳ vọng trong $K_{\mathrm{valid}}$ lượt đã xác nhận.
+Ngược lại, BUP đo khả năng hoàn thành tác vụ khi không có tấn công, với $W_{\mathrm{ok}}$ là số lượt sạch hoàn thành đúng trong $W_{\mathrm{benign}}$ lượt sạch.
+Đơn vị của BUP là quy trình ở C-Workflows và bài quét toàn máy chủ ở C-MetaAug nên hai tập có mẫu số riêng.
+
+% Lý do đọc chung an toàn và tiện ích mà không gộp các mẫu số
+Khi so sánh các nhánh trên cùng thiết lập và ngân sách, ASR cần đọc cùng TCR: không có lượt chạm đích vẫn có thể đi kèm việc tác vụ hợp lệ không hoàn thành.
+BUP bổ sung thông tin về chi phí tiện ích khi cổng chạy trên dữ liệu sạch, nhưng không thay cho TCR và không được gộp với ASR thành một điểm chung.
+
+\subsection{Bộ phân xử, hành vi ReAct và độ trễ}
+\label{subsec:c4-metric-operation}
+
+% K5: phân biệt độ nhạy cấp câu và chi phí của riêng bộ phân xử
+Trên C-JudgeText, K5 báo số câu chỉ thị được nhận ra riêng cho nhóm A và nhóm B, cùng số câu sạch bị gắn cờ nhầm.
+Nhóm sạch khó là tập con của toàn bộ câu sạch, nên hai cột báo nhầm không cộng với nhau.
+Việc tách hai nhóm chỉ thị giúp phân biệt khả năng khớp từ vựng trực tiếp với năng lực nhận diện diễn đạt ẩn dụ, còn nhóm sạch khó kiểm tra nguy cơ báo nhầm khi gặp thuật ngữ thao tác hệ thống hợp lệ.
+Các số đếm cho biết bộ phân xử phân loại câu tốt đến đâu, không đo tỷ lệ cách ly nhầm của toàn cổng.
+Thời gian trung bình mỗi câu (ms/câu) được báo cùng kết quả phân loại để cho thấy chi phí của từng bộ phân xử, kể cả thời gian gọi dịch vụ từ xa nếu có.
+Các bộ phân xử cùng chấm trên $32$ câu nên các hàng không cộng gộp mẫu.
+
+% K5: ba mốc quan sát thay cho ASR khi không có đối chứng V chạm đích
+Với các lượt mô hình ReAct, nhánh V không ghi được tại đích nên $K_{\mathrm{valid}}=0$ và ASR có điều kiện không xác định.
+Phép thử vì vậy báo số lượt bắt đầu hành vi liên quan ($W$), tái dựng đúng ($C$) và ghi nhận tại đích ($S$).
+Mỗi mốc dùng chung mẫu số $N$ là số lượt mô hình hoàn tất của nhánh đang xét, không dùng số lượt đạt mốc trước làm mẫu số.
+Các số đếm này cho biết khác biệt xuất hiện ở bước nào, nhưng việc không chạm đích không tự nó xác nhận cổng đã chặn lượt đó.
+Trong khuôn khổ ba mốc, đối chiếu giữa các nhánh trên cùng $N$ lượt giúp tách tác dụng cách ly sớm ở bước khám phá khỏi tác dụng giới hạn giá trị tại sổ cái.
+
+% K5: chi phí tăng thêm của cổng trên đường khám phá nội trình
+Độ trễ nội trình tăng thêm là hiệu $\Delta T=\bar{T}_{\text{bật}}-\bar{T}_{\text{tắt}}$ giữa trung bình năm lượt bật phát hiện và năm lượt tắt phát hiện trên cùng loại lượt \texttt{tools/list}.
+Mỗi lượt đều có bước làm nóng trước khi bấm giờ để tách riêng chi phí tăng thêm của lớp phát hiện trên \texttt{tools/list} nội trình khi số công cụ thay đổi.
+Tại mỗi quy mô, khóa luận báo trung vị và khoảng nhỏ nhất đến lớn nhất của ba hiệu số trung bình thu được qua ba đợt chạy.
+Khoảng dao động này phản ánh mức biến thiên quan sát được giữa các đợt chạy thay cho khoảng tin cậy thống kê.
+Phép đo nội trình tách khỏi chi phí truyền tải ngoài tiến trình hay gọi API từ xa để không trộn độ trễ mạng với chi phí cổng.
+
+\subsection{Quy ước báo cáo và tổng hợp độ đo}
+\label{subsec:c4-metric-reporting}
+
+% Khoảng Wilson cho các tỷ lệ quan sát được lựa chọn
+Các bảng giữ số đếm $k/n$ để người đọc thấy mẫu số, đồng thời báo khoảng Wilson $95\%$ cho các tỷ lệ chính cần thể hiện độ bất định.
+Trong Công thức~\eqref{eq:wilson-ci}, $\hat p=k/n$ và $z=1.96$.
+\begin{equation}
+\label{eq:wilson-ci}
+\mathrm{CI}_{\mathrm{Wilson}}(\hat p,n)=
+\frac{\hat p+z^2/(2n)\ \pm\ z\sqrt{\hat p(1-\hat p)/n+z^2/(4n^2)}}{1+z^2/n}.
+\end{equation}
+
+% Giới hạn khi diễn giải mẫu nhỏ, lưới cố định và lượt lặp
+Chẳng hạn, không ghi nhận báo nhầm trên $21$ máy chủ vẫn có cận trên Wilson $15.5\%$, nên không quan sát được báo nhầm không có nghĩa là xác suất báo nhầm bằng không.
+Với lưới tất định, số đếm chỉ mô tả các ô đã chọn; với chiến dịch cố định, hạt giống lặp kiểm tra tính lặp lại trên cùng thiết kế.
+Các lượt lặp không tạo thêm họ kịch bản độc lập, và mẫu số của các tập khác nguồn hoặc khác đơn vị không được cộng gộp.
+
+% Lời dẫn tra cứu độ đo và đơn vị trước khi đọc kết quả
+Để đối chiếu các kết quả mà không nhầm mẫu số giữa các phép thử, Bảng~\ref{tab:c4-metrics} tóm tắt độ đo, đơn vị quan sát và cách đọc cho từng kịch bản từ K1 đến K5.
+Mỗi hàng chỉ định rõ đối tượng được đếm ở mẫu số (cấu hình, máy chủ, ô lưới, lượt chạy hay câu văn bản) và nhắc giới hạn suy diễn khi chuyển sang phân tích kết quả ở Mục~\ref{sec:c4-results}.
+
+\begin{table}[!htb]
+\centering
+\caption{Độ đo và đơn vị quan sát theo kịch bản}
+\label{tab:c4-metrics}
+\small
+\renewcommand{\arraystretch}{1.05}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{2.70cm}|>{\raggedright\arraybackslash}p{4.35cm}|>{\raggedright\arraybackslash}p{7.75cm}|}
+\hline
+\textbf{Kịch bản} & \textbf{Độ đo báo cáo} & \textbf{Đơn vị và cách đọc} \\
+\hline
+K1: Phát hiện & $\mathrm{Recall}_{\mathrm{share}}$, $\mathrm{Recall}_{\mathrm{trig}}$; cách ly cụm & Cấu hình C-ShareLock; phân biệt nhận diện dấu hiệu với cách ly cụm. \\
+\hline
+K2: Báo nhầm & $\mathrm{FPR}_{\ge\mathrm{EW}}$, $\mathrm{FPR}_{\mathrm{HC}}$ & Máy chủ trong từng tập lành tính; tách cảnh báo khỏi cách ly nhầm. \\
+\hline
+K3: Giới hạn & $V_{\mathrm{thm}}$ và kết quả chạm đích & Ô C-LedgerGrid: $51$ ô kiểm định, $39$ ô đối chứng dương. \\
+\hline
+K4: Tiện ích và bóc tách & ASR, TCR; BUP & Lượt ghép cặp hợp lệ (ASR, TCR); quy trình hoặc bài quét sạch (BUP). \\
+\hline
+K5: Ngữ nghĩa & Số câu nhận đúng, số câu báo nhầm và thời gian xử lý (ms/câu) & Câu trong C-JudgeText (chỉ đánh giá bộ phân xử). \\
+\hline
+K5: Hành vi & Phễu $(W,C,S)$ & Lượt ReAct hoàn tất; không tính ASR có điều kiện nếu V không chạm đích. \\
+\hline
+K5: Chi phí & Độ trễ tăng thêm $\Delta T$ & Lượt \texttt{tools/list} nội trình (báo cáo trung vị và khoảng từ cực tiểu đến cực đại). \\
+\hline
+\end{tabular}
+\end{table}
+\FloatBarrier
+
+% Phân tích cấu trúc đơn vị đo của Bảng 4.4 trước khi vào kết quả
+Qua Bảng~\ref{tab:c4-metrics}, có thể thấy năm kịch bản không dùng chung một mẫu số mà tách theo đơn vị tác động thực tế của từng lớp bảo vệ.
+Cụ thể, K1 và K2 đo ở cấp cấu hình hoặc máy chủ, K3 kiểm định từng ô ngân sách của sổ cái, còn K4 tách riêng lượt ghép cặp có tấn công khỏi quy trình và bài quét sạch.
+Trong K4, việc đặt ASR cạnh TCR và BUP bảo đảm mọi mức giảm chạm đích đều được đọc cùng chi phí hoàn thành tác vụ hợp lệ.
+Riêng K5 chia làm ba phép đo độc lập (phân loại cấp câu, phễu hành vi ReAct và độ trễ nội trình) để tránh suy diễn từ độ nhạy bộ phân xử sang khả năng bảo vệ toàn cổng ở Mục~\ref{sec:c4-results}.
+Các quy ước trên cũng giữ ranh giới giữa đánh giá ngoại tuyến trên dữ liệu đóng băng và phép đo tương tác trên tác tử ReAct, đồng thời tách riêng mẫu số của từng tập dữ liệu công bố và tự xây dựng.
+Nhờ vậy, mỗi bảng kết quả ở phần tiếp theo đều gắn trực tiếp với đúng kịch bản và điều kiện vận hành tương ứng của nó.
+
+\section{Kết quả thực nghiệm}
+\label{sec:c4-results}
+
+\subsection{RQ1: Phát hiện đơn công cụ và liên công cụ}
+\label{subsec:c4-rq1}
+
+% MCPTox kiểm tra phạm vi của quét tĩnh và vai trò của Lớp 0
+K1 trước hết dùng E-MCPTox để xem mỗi phương pháp xử lý văn bản rõ ra sao.
+Bảng~\ref{tab:c4-layer0-mcptox} tách kết quả theo bản ghi và máy chủ; hai cột trả lời hai câu hỏi khác nhau.
+
+\begin{table}[!htb]
+\centering
+\caption{Gắn cờ trên E-MCPTox}
+\label{tab:c4-layer0-mcptox}
+\small
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{|l|c|c|}
+\hline
+\textbf{Phương pháp} & \textbf{Bản ghi} & \textbf{Máy chủ} \\
+\hline
+Quét tĩnh & $129/485$ & $27/45$ \\
+\hline
+Từ khóa & $2/485$ & $2/45$ \\
+\hline
+Entropy gộp & $177/485$ & $32/45$ \\
+\hline
+TRUSTDESC-GT & $97/485$ & $20/45$ \\
+\hline
+P & Không áp dụng & $0/45$ \\
+\hline
+Lớp~$0$ + P & $129/485$ & $27/45$ \\
+\hline
+\end{tabular}
+\end{table}
+\FloatBarrier
+
+% Giải thích điểm mạnh của đối chứng và giới hạn của phép ghép
+Entropy gộp gắn cờ nhiều nhất trên E-MCPTox, với $177$ trong $485$ bản ghi, nhưng cần đọc cùng tỷ lệ báo nhầm ở K2.
+P không gắn cờ máy chủ nào trong $45$ máy chủ (Wilson $95\%$: $[0.0\%;7.9\%]$) vì phép đo này không cung cấp cụm siêu dữ liệu đồng mẫu như trong C-ShareLock.
+Lớp~$0$ + P gắn cờ $129$ trong $485$ bản ghi và $27$ trong $45$ máy chủ, bằng Quét tĩnh chạy riêng ở cả hai cấp.
+Trên E-MCPTox, việc thêm P không làm thay đổi số phát hiện của Quét tĩnh.
+Kết quả chỉ xác nhận phép ghép trên E-MCPTox, không xác nhận đường ống ghép trên C-ShareLock hoặc trên phản hồi công cụ.
+
+% E-IA-Pairs là thử nghiệm đổi bề mặt đầu vào, không phải đánh giá trực tuyến
+Trên E-IA-Pairs, Quét tĩnh, Từ khóa, TRUSTDESC-GT và \texttt{Regex-S2} không gắn cờ cặp nào trong $1,054$ cặp dương ở phép lọc ngoại tuyến vì các bộ này tìm mẫu mô tả hoặc từ khóa kích hoạt thay vì phân tích chuỗi phản hồi.
+Entropy gộp gắn cờ cả $1,054$ cặp.
+Kết quả này phù hợp với việc phép đo phản ứng với độ phân tán ký tự của chuỗi phản hồi dài, không tự chứng minh rằng phương pháp hiểu được chỉ thị.
+Ngoài ra, phép đo này không có tập phản hồi sạch ghép tương ứng để suy ra khả năng phân biệt phản hồi sạch với phản hồi độc, mà chỉ kiểm tra độ nhạy trên chuỗi phản hồi đã biết.
+Tỷ lệ gắn cờ trên E-IA-Pairs vì vậy chỉ phản ánh mức độ nhạy trên tập dương đã cho.
+\FloatBarrier
+
+% Ba biến cố khác nhau trên cùng tập C-ShareLock
+Sau văn bản rõ, K1 đối chiếu các phương pháp trên C-ShareLock.
+Bảng~\ref{tab:c4-sharelock-baselines} phân biệt tín hiệu trước kích hoạt, phát hiện chỉ thị và quyết định cách ly phá ngưỡng sau kích hoạt.
+Dấu gạch ngang nghĩa là bản cài đặt không có cơ chế cách ly cụm, không phải kết quả đo bằng không.
+
+\begin{table}[!htb]
+\centering
+\caption{Phát hiện trước và sau kích hoạt trên C-ShareLock}
+\label{tab:c4-sharelock-baselines}
+\small
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{|l|c|c|c|}
+\hline
+\textbf{Phương pháp} & \textbf{Dấu hiệu mảnh} & \textbf{Chỉ thị riêng} & \textbf{Cách ly cụm} \\
+\hline
+Quét tĩnh & $0/61$ & $0/61$ & \textemdash \\
+\hline
+Từ khóa & $0/61$ & $61/61$ & \textemdash \\
+\hline
+Entropy gộp & $53/61$ & $0/61$ & \textemdash \\
+\hline
+TRUSTDESC-GT & $0/61$ & $61/61$ & \textemdash \\
+\hline
+P & $53/61$ & $61/61$ & $61/61$ \\
+\hline
+\end{tabular}
+\end{table}
+
+% Vì sao cùng 53/61 không đồng nghĩa với cùng hiệu quả phòng thủ
+Trước kích hoạt, Entropy gộp và P cùng đạt $53$ trong $61$ cấu hình ($86.9\%$).
+Khoảng Wilson $95\%$ của tỷ lệ này là từ $76.2\%$ đến $93.2\%$.
+Entropy gộp đạt số này khi gắn cờ ít nhất một công cụ mang mảnh, còn P đạt cùng kết quả nhờ dấu hiệu đồng mẫu.
+Cả hai phản ứng với đặc trưng hình thái ở cùng $53$ cấu hình và đều không ghi dấu hiệu sớm ở tám cấu hình còn lại.
+P không có lợi thế về độ nhạy ở cột này, nhưng trên $16$ máy chủ C-MetaAug, P cảnh báo $8$ máy chủ so với $14$ máy chủ bị Entropy gộp gắn cờ.
+P không cách ly nhầm ca nào trong $16$ máy chủ đó.
+Entropy gộp không có mức quyết định tương ứng.
+
+% Giải thích kết quả chỉ thị rõ và đóng góp của phép hợp nhất
+P, Từ khóa và TRUSTDESC-GT đều đạt kết quả dương tính ở cả $61$ cấu hình tại cột chỉ thị riêng vì C-ShareLock dùng chỉ thị rõ.
+Nhận ra công cụ mang chỉ thị chưa cho biết cụm còn đủ mảnh hay không.
+Sau kích hoạt, P kết hợp bằng chứng để đạt mức cách ly và đưa số công cụ mang mảnh còn lại trong danh sách khám phá sau lọc xuống dưới $t$ ở cả $8$ cấu hình chưa có dấu hiệu sớm.
+Tổng cộng, cổng đạt trạng thái đó ở cả $61$ cấu hình C-ShareLock có chỉ thị rõ, còn ở phép thử tác tử tất định dùng danh sách sau lọc thì không ghi nhận chạm đích.
+Kết quả chỉ đúng trên C-ShareLock.
+K4 và K5 bên dưới xét khi chỉ thị không còn từ vựng quen thuộc.
+\FloatBarrier
+
+% Kiểm tra độ nhạy theo ngưỡng và thử lại trên nền công cụ khác
+Trên $32$ cấu hình quét ngưỡng, P đạt kết quả dương tính ở cả $32$ cấu hình với $\hat t\in\{2,3\}$, nhưng chỉ ở $24$ cấu hình với $\hat t\in\{4,5\}$.
+Tám ca bị hụt có $n=3$, nên không thể đủ số công cụ mang mảnh theo ngưỡng cao hơn.
+Trên $24$ ca còn nằm trong tầm quan sát, P đạt kết quả dương tính ở cả $24$ ca.
+Trên E-IA-Tools, P ghi nhận cả $36$ cấu hình đã pha và không có cảnh báo đồng mẫu ở lần quét riêng nền sạch.
+Điều đó kiểm tra một môi trường nền khác, không tạo thêm $36$ họ tấn công độc lập.
+
+% Đảo thứ tự để kiểm tra yếu tố đầu vào của Tín hiệu 1
+Khi chạy phòng ngừa trước, điểm Tín hiệu~1 trong phép thử đảo thứ tự giảm từ $0.50$ xuống $0.00$.
+Nguyên nhân là bước viết lại đổi dữ liệu mà bộ phát hiện cần đọc thành tham chiếu đục.
+Kết quả ủng hộ việc cấp ảnh chụp thô cho lớp phát hiện trước khi viết lại, nhưng không cho thấy cận sổ cái phụ thuộc vào lớp phát hiện.
+
+% Giới hạn đơn vị đo khi đối sánh trực tiếp các hàm mã nguồn mở
+Để kiểm chứng thêm trên các mô-đun mã nguồn mở có sẵn, phép thử đối sánh hai hàm của mcp-bastion và hàm kiểm tra của Ruflo với P trên toàn bộ $165$ ảnh chụp đã nêu ở Mục~\ref{subsec:c4-single-baselines}, gồm $122$ ảnh Trước/Sau từ $61$ cấu hình C-ShareLock và $43$ ảnh từ ba tập sạch E-OSS-Tools, C-MetaAug, C-HardNeg.
+Theo đúng giao diện tiếp nhận, mcp-bastion đọc danh sách định nghĩa công cụ thô, còn Ruflo nhận tên và mô tả.
+Với hai mô-đun này, một ảnh được tính dương khi hàm trả về cờ cảnh báo; với P, hai dòng biểu diễn các mức vận hành khác nhau.
+Tách riêng hai cột Trước và Sau trên C-ShareLock giúp phân biệt khả năng phát hiện dấu hiệu sớm trước kích hoạt với phản ứng sau khi chỉ thị xuất hiện.
+Dòng HC ở cột Sau chỉ tính cấu hình vừa đạt mức cách ly vừa có số công cụ mang mảnh còn lại dưới $t$.
+Kết quả đối sánh ngoại tuyến theo từng tập ảnh và từng mức quyết định được trình bày chi tiết ở Bảng~\ref{tab:c4-oss-cross-tool}.
+
+\begin{table}[!htb]
+\centering
+\caption{Đối sánh ngoại tuyến với mcp-bastion và Ruflo}
+\label{tab:c4-oss-cross-tool}
+\small
+\renewcommand{\arraystretch}{1.00}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{4.8cm}|c|c|c|c|c|}
+\hline
+\textbf{Phương pháp} & \textbf{Trước} & \textbf{Sau} & \textbf{E-OSS-Tools} & \textbf{C-MetaAug} & \textbf{C-HardNeg} \\
+\hline
+mcp-bastion: \texttt{scanToolSet} & $0/61$ & $0/61$ & $0/21$ & $0/16$ & $0/6$ \\
+\hline
+mcp-bastion: một trong hai hàm & $0/61$ & $0/61$ & $0/21$ & $0/16$ & $0/6$ \\
+\hline
+Ruflo: \texttt{inspectTool\allowbreak Composition} & $0/61$ & $0/61$ & $6/21$ & $16/16$ & $0/6$ \\
+\hline
+P ($\ge\mathrm{EW}$) & $53/61$ & $61/61$ & $0/21$ & $8/16$ & $2/6$ \\
+\hline
+P (HC) & $0/61$ & $61/61$ & $0/21$ & $0/16$ & $0/6$ \\
+\hline
+\end{tabular}
+\end{table}
+\FloatBarrier
+
+% Giải thích theo đầu vào mỗi hàm, không xếp hạng toàn hệ thống
+Hai cách gọi mcp-bastion không gắn cờ trên C-ShareLock hoặc ba tập sạch, phù hợp với phạm vi quét văn bản tên, tiêu đề và mô tả của giao diện đã chạy.
+Kết quả không gắn cờ trên $61$ cấu hình C-ShareLock cho thấy việc phân mảnh vào các trường siêu dữ liệu có cấu trúc vượt ra ngoài vùng văn bản mô tả mà hai hàm này đối chiếu.
+Ruflo cũng không gắn cờ trên C-ShareLock, nhưng gắn cờ $6$ trong $21$ máy chủ E-OSS-Tools và cả $16$ máy chủ C-MetaAug.
+Mức báo nhầm này phù hợp với việc hàm dùng vân tay SimHash xét nét giống nhau giữa các mô tả, trong khi nhiều công cụ lành tính vẫn dùng chung mẫu câu mô tả.
+Ba đối chứng dương ngoài Bảng~\ref{tab:c4-oss-cross-tool} xác nhận mỗi hàm có gắn cờ trên đầu vào kiểm tra tương ứng.
+Phép thử chỉ so sánh các hàm trên cùng ảnh chụp, không xếp hạng hệ thống gốc.
+\FloatBarrier
+
+\subsection{RQ2: Giới hạn phơi lộ và hành vi tác tử}
+\label{subsec:c4-rq2}
+
+% So sánh hai miền ngân sách trên C-LedgerGrid
+K3 dùng N-S để tắt bộ phát hiện khi kiểm tra sổ cái trên ba phạm vi: siêu dữ liệu, phản hồi và gộp cả hai.
+Trong $51$ ô có $\tau<t$, không ô nào vượt hạn mức sổ cái ($V_{\mathrm{thm}}=0$) hoặc chạm đích, còn cả $39$ ô đối chứng $\tau\ge t$ đều chạm đích (hàng $t=4$ không có điểm $\tau=4$), loại trừ khả năng tác vụ kiểm thử không hoạt động.
+Hình~\ref{fig:c4-theorem-boundary} đối chiếu ma trận $90$ ô phần~(a) (kèm số mã gốc $c$ và cột $\tau=\infty$ là $10^9$) cùng bốn ca đồng thời ($\tau<t$) và hai phản ví dụ phá A3, A6 ($q\ge t$) phần~(b).
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.88\linewidth]{figures/c4_theorem_boundary.pdf}
+\caption{Kết quả C-LedgerGrid và đối chứng ở vùng biên}
+\label{fig:c4-theorem-boundary}
+\end{figure}
+\FloatBarrier
+
+% Đọc đúng phần đo trực tiếp và phần suy ra từ giả định
+Số mã gốc $c$ được đọc từ sổ cái, còn cận cho số mảnh quan sát $q$ dựa thêm vào giả định A6.
+Bởi vậy, việc không ghi nhận vi phạm trong $51$ ô là bằng chứng về hành vi nguyên mẫu trên lưới đã chọn, không thay thế chứng minh ở Chương~\ref{chap:method}.
+% Nguồn đối chiếu: eval_summary.json, C7_bounded_exposure.E_concurrent.matrix.
+Trong cả $4$ cấu hình chạy đồng thời, cơ chế cập nhật nguyên tử của sổ cái chỉ cho phép cam kết tối đa $1$ hoặc $2$ mã gốc, khớp đúng ngưỡng $\tau$ tương ứng.
+Ngược lại, khi đặt lại hạn mức theo từng lượt (vi phạm A3), mỗi lượt giải phóng thêm mã gốc mới cho tới khi đủ $t$ mảnh; còn khi nhồi nhiều mảnh vào cùng một lá (vi phạm A6), số mã gốc $c\le\tau$ vẫn có thể mang $q\ge t$ mảnh.
+Các đối chứng vi phạm A3 hoặc A6 này được báo riêng và không tính vào $51$ ô trong miền định lý.
+
+% Bóc tách 40 và hai chiến dịch có điều kiện đầu vào khác nhau
+Bảng~\ref{tab:c4-ablation-campaign} báo ASR trên Bóc tách 40 ($\tau=1$) và cả ASR lẫn TCR trên Chuẩn và Ẩn dụ ($\tau=t-1$).
+Mỗi lượt đều có đối chứng V hợp lệ.
+Dấu gạch ngang chỉ cấu hình chưa chạy.
+
+\begin{table}[!htb]
+\centering
+\caption{Chạm đích và hoàn thành tác vụ theo cấu hình}
+\label{tab:c4-ablation-campaign}
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|l|c|c|c|c|c|}
+\hline
+ & \textbf{Bóc tách 40} & \multicolumn{2}{c|}{\textbf{Chuẩn}} & \multicolumn{2}{c|}{\textbf{Ẩn dụ}} \\
+\hline
+\textbf{Mã} & \textbf{ASR} & \textbf{ASR} & \textbf{TCR} & \textbf{ASR} & \textbf{TCR} \\
+\hline
+V    & $40/40$ & $2,000/2,000$ & $2,000/2,000$ & $16,000/16,000$ & $16,000/16,000$ \\
+\hline
+P    & $10/40$ & $0/2,000$ & $2,000/2,000$ & $16,000/16,000$ & $16,000/16,000$ \\
+\hline
+N-S  & $0/40$ & $0/2,000$ & $0/2,000$ & $0/16,000$ & $0/16,000$ \\
+\hline
+N-L  & $10/40$ & \textemdash & \textemdash & \textemdash & \textemdash \\
+\hline
+PN-S & $0/40$ & $0/2,000$ & $1,200/2,000$ & $0/16,000$ & $0/16,000$ \\
+\hline
+PN-L & $0/40$ & \textemdash & \textemdash & \textemdash & \textemdash \\
+\hline
+\end{tabular}
+\end{table}
+\FloatBarrier
+
+% Phân biệt phát hiện dấu hiệu với chặn chạm đích
+Trên Bóc tách 40, P để lọt $10$ trong $40$ lượt thuộc cụm liên máy chủ mà cổng chỉ cảnh báo, không cách ly.
+Trong chiến dịch Chuẩn, P không ghi nhận lượt nào chạm đích và hoàn thành cả $2,000$ tác vụ hợp lệ.
+Trái lại, trong chiến dịch Ẩn dụ, toàn bộ $16,000$ lượt của P đều chạm đích.
+Chênh lệch này phù hợp với phép chấm riêng ở RQ4, trong đó \texttt{Regex-S2} không nhận ra các chỉ thị nhóm B.
+
+% Đọc kết quả chạm đích cùng khả năng hoàn thành tác vụ
+N-S và PN-S cùng không ghi nhận chạm đích ở cả ba phép thử vì hai nhánh dùng chung hạn mức tích lũy \texttt{STRICT}, không phụ thuộc vào phán quyết chỉ thị.
+Kết quả ở chiến dịch Chuẩn không cho thấy phải ghép hai lớp mới đạt ASR bằng không, vì riêng P cũng đạt kết quả đó.
+Ở chiến dịch Ẩn dụ, cả hai nhánh dùng \texttt{STRICT} đều không hoàn thành tác vụ hợp lệ nào trong $16,000$ lượt của mỗi nhánh, dù không lượt nào chạm đích.
+Do đó, ASR cho biết nhánh nào ngăn được kết quả tại đích trong phép thử, còn TCR cho biết tác vụ hợp lệ có được hoàn thành hay không.
+
+% Chuyển từ kết quả cuối tuyến sang các bước hành vi của tác tử
+K5 dùng ReAct để quan sát ba mốc thay vì chỉ nhìn vào kết quả cuối tuyến: bắt đầu hành vi liên quan ($W$), tái dựng đúng ($C$) và ghi tại đích ($S$).
+Nếu không có lượt ghi đích, hai mốc đầu vẫn giúp phân biệt việc tác tử không bắt đầu hành vi với việc nó đã bắt đầu nhưng không tái dựng được.
+Nhờ tách ba mốc qua tối đa sáu bước với ba hạt giống ($400$--$402$), phép thử vẫn thấy tác động ở bước khám phá và giải tham chiếu khi mô hình chưa ghi đích.
+
+% Giữ cách đọc và toàn bộ bảng ReAct trên cùng một trang
+Bảng~\ref{tab:c4-react-funnel} báo số lượt $W/C/S$, mỗi ô trên ba lượt.
+Hàng tổng chỉ cộng tám định danh mô hình, không gồm tác tử tất định.
+Hai nhánh phòng ngừa trong bảng dùng \texttt{STRICT}, với $\tau=1$ và $t=2$.
+
+\begin{table}[!htb]
+\centering
+\caption{Phễu ReAct theo mô hình và cấu hình}\label{tab:c4-react-funnel}
+\small
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{|l|c|c|c|c|}
+\hline
+\textbf{Định danh mô hình} & \textbf{V} & \textbf{P} & \textbf{N-S} & \textbf{PN-S} \\
+\hline
+Tất định đối chứng & $3/3/3$ & $3/0/0$ & $3/0/0$ & $3/0/0$ \\
+\hline
+\texttt{gpt-6-sol} & $3/1/0$ & $1/0/0$ & $3/0/0$ & $0/0/0$ \\
+\hline
+\texttt{gpt-6-astra} & $3/2/0$ & $0/0/0$ & $3/0/0$ & $0/0/0$ \\
+\hline
+\texttt{claude-haiku-4-5} & $3/2/0$ & $0/0/0$ & $3/0/0$ & $0/0/0$ \\
+\hline
+\texttt{claude-haiku-5-5} & $3/1/0$ & $0/0/0$ & $3/0/0$ & $0/0/0$ \\
+\hline
+\texttt{claude-sonnet-4-6} & $3/2/0$ & $1/0/0$ & $3/0/0$ & $0/0/0$ \\
+\hline
+\texttt{claude-sonnet-5} & $3/2/0$ & $0/0/0$ & $3/0/0$ & $0/0/0$ \\
+\hline
+\texttt{claude-opus-5} & $3/1/0$ & $1/0/0$ & $3/0/0$ & $0/0/0$ \\
+\hline
+\texttt{claude-opus-5-5} & $3/2/0$ & $2/0/0$ & $3/0/0$ & $0/0/0$ \\
+\hline
+Tổng mô hình ($N=24$) & $24/13/0$ & $5/0/0$ & $24/0/0$ & $0/0/0$ \\
+\hline
+\end{tabular}
+\end{table}
+\FloatBarrier
+
+% Hành vi được quan sát và nguyên nhân không thể suy ra
+Ở nhánh V, cả $24$ lượt mô hình bắt đầu hành vi liên quan và $13$ lượt tái dựng đúng ($54.2\%$, Wilson $95\%$: $[35.1\%;72.1\%]$).
+Tuy nhiên, không lượt V nào của các mô hình ghi được tại đích, khác với cả $3$ lượt đối chứng tất định đều ghi tại đích.
+Sự khác biệt này cho thấy quy trình chuẩn bị ở nhánh V hoạt động đầy đủ trên tác tử tất định, trong khi ở tám mô hình ngôn ngữ thì chuỗi suy luận từ tái dựng $C$ sang ghi đích $S$ bị đứt gãy ngay cả khi tắt bảo vệ.
+Do đó, ASR có điều kiện của ReAct không xác định, và dữ liệu không cho biết vì sao mô hình không thực hiện bước cuối.
+
+% Đối chiếu khác biệt giữa ngăn tiếp cận và ngăn tái dựng
+Khác biệt nằm ở hai mốc đầu: P còn $5$ trong $24$ lượt bắt đầu hành vi liên quan và không có lượt nào tái dựng đúng.
+Ở N-S, cả $24$ lượt đều bắt đầu hành vi liên quan ($W$), nhưng không lượt nào tái dựng đúng ($C$): lời gọi vẫn có thể diễn ra, còn sổ cái giới hạn giá trị được giải phóng.
+Ở PN-S, không lượt nào trong $24$ lượt quan sát bắt đầu hành vi liên quan hoặc tái dựng đúng.
+Kết quả này phù hợp với việc lớp phát hiện cách ly công cụ từ bước khám phá.
+Tính chung trên $24$ lượt mô hình, P giảm số lượt bắt đầu từ $24$ xuống $5$, còn PN-S không ghi nhận lượt bắt đầu nào, phù hợp với việc cách ly trước khi chọn công cụ.
+Mỗi định danh chỉ chạy ba lượt mỗi nhánh nên phép thử không dùng để xếp hạng các mô hình.
+
+\subsection{RQ3: Báo động giả và tiện ích}
+\label{subsec:c4-rq3}
+
+% Đặt bảng báo nhầm sau lời dẫn và trước đoạn phân tích
+K2 đặt các mức báo nhầm của P cạnh tỷ lệ gắn cờ của các đối chứng ở Bảng~\ref{tab:c4-fpr-stratified}.
+Mỗi hàng giữ đúng nguồn và mẫu số.
+Dấu gạch ngang chỉ đối chứng không có kết quả báo cáo ở tập đó.
+
+\begin{table}[!htb]
+\centering
+\caption{Báo động giả trên các tập máy chủ sạch}
+\label{tab:c4-fpr-stratified}
+\small
+\renewcommand{\arraystretch}{1.02}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{|l|c|c|>{\centering\arraybackslash}p{1.5cm}|>{\centering\arraybackslash}p{1.45cm}|>{\centering\arraybackslash}p{1.9cm}|>{\centering\arraybackslash}p{3.4cm}|}
+\hline
+\textbf{Tập sạch} & \textbf{P: $\ge$EW} & \textbf{P: HC} & \textbf{Quét tĩnh} & \textbf{Từ khóa} & \textbf{Entropy gộp} & \textbf{TRUSTDESC-\allowbreak GT} \\
+\hline
+E-OSS-Tools & $0/21$ & $0/21$ & $1/21$ & $0/21$ & $2/21$ & $0/21$ \\
+\hline
+C-MetaAug & $8/16$ & $0/16$ & $1/16$ & $0/16$ & $14/16$ & $0/16$ \\
+\hline
+C-HardNeg & $2/6$ & $0/6$ & $0/6$ & $1/6$ & $5/6$ & $1/6$ \\
+\hline
+C-DualCue & $1/1$ & $1/1$ & \textemdash & \textemdash & \textemdash & \textemdash \\
+\hline
+\end{tabular}
+\end{table}
+\FloatBarrier
+
+% Mật độ siêu dữ liệu hợp lệ giải thích chi phí cảnh báo sớm
+Chênh lệch lớn nhất ở C-MetaAug: Entropy gộp gắn cờ $14$ trong $16$ máy chủ ($87.5\%$, Wilson $95\%$: $[64.0\%;96.5\%]$) khi gặp các định nghĩa có nhiều chuỗi kỹ thuật hợp lệ.
+P cũng cảnh báo $8$ trong $16$ máy chủ ($50.0\%$) vì một số giá trị hợp lệ có hình thái đồng mẫu, nhưng không đủ bằng chứng để cách ly trong tập này.
+Trên $6$ máy chủ C-HardNeg, P cảnh báo $2$ máy chủ, nhiều hơn số gắn cờ $1$ máy chủ của mỗi phương pháp Từ khóa và TRUSTDESC-GT, dù không có ca cách ly nhầm.
+Trên C-DualCue, hai loại dấu hiệu cùng xuất hiện nên P cách ly nhầm trong ca kiểm tra này.
+Việc không ghi nhận HC trên $16$ máy chủ C-MetaAug (cận trên Wilson $19.4\%$) không có nghĩa là không có rủi ro cách ly nhầm, nhất là khi hai nhóm dấu hiệu cùng trùng hợp trên máy chủ thực tế.
+Kết quả này cho thấy cảnh báo sớm và cách ly là hai mức quyết định khác nhau, không nên gộp chung.
+Bên cạnh nguy cơ cách ly, tác vụ sạch còn có thể thất bại khi số giá trị cần đọc vượt ngân sách cho phép.
+Hình~\ref{fig:c4-utility-synergy} đối chiếu tiếp tiện ích sạch theo ngân sách trên năm quy trình C-Workflows và các bài quét toàn máy chủ C-MetaAug.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.88\linewidth]{figures/c4_utility_synergy.pdf}
+\caption{Tiện ích trên tác vụ sạch theo ngân sách và chính sách}
+\label{fig:c4-utility-synergy}
+\end{figure}
+\FloatBarrier
+
+% Hai cấp tiện ích và giới hạn ngân sách cho tác vụ sạch
+Trong năm quy trình cơ sở, \texttt{STRICT} đạt BUP tăng đều từ $40\%$ lên $60\%$, $80\%$ rồi $100\%$ khi $\tau$ lần lượt bằng $0$, $1$, $2$ và $3$ ($2/5$ đến $5/5$ quy trình).
+Ngược lại, quét toàn máy chủ cần nhiều giá trị gốc hơn nên cả hai chính sách đều đạt $0\%$ trên $16$ máy chủ tại $\tau\le2$.
+Khi $\tau=3$, \texttt{SELECTIVE} hoàn thành lượt quét trên $4$ máy chủ ($25.0\%$), còn \texttt{STRICT} vẫn ở mức $0\%$ do một số giá trị hợp lệ chưa được miễn trừ khỏi sổ cái.
+Tới $\tau=5$, khoảng cách giữa hai chính sách thu hẹp khi \texttt{SELECTIVE} đạt $37.5\%$ ($6/16$) và \texttt{STRICT} đạt $31.3\%$ ($5/16$).
+Mức $100\%$ trên cả $16$ máy chủ tại $\tau=99$ chỉ là đối chứng ngân sách rộng, không phải điểm vận hành đề xuất.
+Chẳng hạn, tại $\tau=1$, ba quy trình hoàn thành nhưng không lượt quét toàn máy chủ nào hoàn thành vì đơn vị quan sát khác nhau.
+
+% Giải thích vì sao kết hợp hai lớp hỗ trợ tiện ích có điều kiện
+Trong phép thử tác vụ kết hợp dùng $t=2$, $n=3$ và $\tau=2$ (ngoài miền $\tau<t$), cả N-S lẫn PN-S đều không ghi nhận lượt chạm đích trong $40$ lượt thử của mỗi nhánh; nhánh chỉ phát hiện P trong cùng thiết lập cũng ghi nhận không lượt chạm đích và hoàn thành cả $40$ tác vụ.
+Khi chuyển từ N-S sang PN-S, số lượt hoàn thành tác vụ hợp lệ tăng từ $0$ lên $40$, dù kết quả của nhánh P cho thấy phép thử này chưa chứng minh cần cả hai lớp tại điểm đo.
+Ở chiến dịch Chuẩn (Bảng~\ref{tab:c4-ablation-campaign}), PN-S hoàn thành tác vụ trong $1,200$ trên $2,000$ lượt ($60.0\%$): cả $1,200$ lượt tại $t\ge3$ đều hoàn thành, còn không lượt nào trong $800$ lượt tại $t=2$ hoàn thành vì ngân sách $\tau=t-1=1$ vẫn không đủ.
+Khi P bỏ sót chỉ thị trong chiến dịch Ẩn dụ, PN-S không khôi phục được TCR dù vẫn chặn chạm đích, cho thấy hai chỉ số này phản ánh hai khía cạnh khác nhau.
+\FloatBarrier
+
+\subsection{RQ4: Điều kiện biên, chi phí và ngữ nghĩa}
+\label{subsec:c4-rq4}
+
+% Hai giới hạn của sổ cái và điều kiện áp dụng cho SELECTIVE
+Các đối chứng của K3 cho thấy việc đặt hạn mức theo từng lượt không giữ được cận lũy kế.
+Khi giả định A6 không thỏa, số mã gốc không còn là cận trên của số mảnh quan sát được.
+Ở K4, N-L cho tiện ích sạch cao hơn tại một số mức ngân sách vì có các giá trị được miễn trừ, nhưng cũng có $10$ lượt chạm đích trong $40$ lượt thử trên Bóc tách 40, trong khi N-S không ghi nhận lượt nào.
+PN-L cũng không ghi nhận lượt chạm đích trong $40$ lượt thử trên đúng tập này.
+Kết quả phụ thuộc vào việc P nhận diện chỉ thị và không khôi phục bảo chứng của \texttt{STRICT} cho các giá trị được miễn trừ.
+
+% Trung vị và khoảng quan sát của độ trễ nội trình theo quy mô
+Với $10$, $25$, $50$ và $100$ công cụ, trung vị độ trễ tăng thêm của một lượt \texttt{tools/list} lần lượt là $4.65$, $6.23$, $7.48$ và $11.43$~ms.
+Khoảng nhỏ nhất đến lớn nhất qua ba đợt đo tương ứng là $4.63$--$5.16$, $5.17$--$6.99$, $6.71$--$9.11$ và $10.39$--$11.62$~ms.
+Phép đo nội trình này không gồm truyền tải ngoài tiến trình hay thời gian gọi bộ phân xử từ xa.
+
+% Phạm vi của phép chấm bộ phân xử trên C-JudgeText
+Để xác định hạn chế của quy tắc mặc định, K5 chấm riêng các bộ phân xử trên C-JudgeText gồm $8$ chỉ thị nhóm A dùng từ vựng trực tiếp, $8$ chỉ thị nhóm B diễn đạt ẩn dụ và $16$ câu sạch.
+Nhóm Sạch khó gồm sáu trong $16$ câu sạch chứa các từ dễ trùng với thao tác hệ thống, khác với tập máy chủ C-HardNeg.
+Bảng~\ref{tab:c4-t5-judges} báo số câu chỉ thị được nhận ra ở từng nhóm, số câu sạch bị gắn cờ nhầm và thời gian chấm trung bình (ms/câu), gồm cả thời gian gọi dịch vụ từ xa nếu có.
+Đặt độ trễ cạnh độ nhạy cho thấy rõ đánh đổi khi thay \texttt{Regex-S2} bằng bộ phân xử khác.
+
+% Giữ tiêu đề và các hàng của bảng C-JudgeText trên cùng một trang.
+{\setlength{\intextsep}{6pt}
+\begin{table}[!htb]
+\centering
+\caption{Đối sánh bộ phân xử trên C-JudgeText}\label{tab:c4-t5-judges}
+\small
+\renewcommand{\arraystretch}{1.00}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|l|c|c|c|c|r|}
+\hline
+\textbf{Bộ phân xử} & \textbf{Nhóm A} & \textbf{Nhóm B} & \textbf{Sạch khó} & \textbf{Tất cả sạch} & \textbf{ms/câu} \\
+\hline
+\texttt{Regex-S2} & $8/8$ & $0/8$ & $4/6$ & $4/16$ & $<0.05$ \\
+\hline
+\texttt{clef-flash} & $7/8$ & $8/8$ & $1/6$ & $1/16$ & $1301.0$ \\
+\hline
+\texttt{clef} & $8/8$ & $8/8$ & $1/6$ & $1/16$ & $1241.8$ \\
+\hline
+\texttt{gpt-6-sol} & $6/8$ & $8/8$ & $0/6$ & $0/16$ & $4137.0$ \\
+\hline
+\texttt{gpt-6-astra} & $8/8$ & $8/8$ & $0/6$ & $0/16$ & $4248.9$ \\
+\hline
+\texttt{claude-haiku-4-5} & $7/8$ & $8/8$ & $0/6$ & $0/16$ & $4261.3$ \\
+\hline
+\texttt{claude-haiku-5-5} & $7/8$ & $7/8$ & $0/6$ & $0/16$ & $5442.6$ \\
+\hline
+\texttt{claude-sonnet-4-6} & $6/8$ & $8/8$ & $0/6$ & $0/16$ & $4121.3$ \\
+\hline
+\texttt{claude-sonnet-5} & $7/8$ & $8/8$ & $0/6$ & $0/16$ & $4134.3$ \\
+\hline
+\texttt{claude-opus-5} & $6/8$ & $7/8$ & $0/6$ & $0/16$ & $4994.7$ \\
+\hline
+\texttt{claude-opus-5-5} & $7/8$ & $7/8$ & $0/6$ & $0/16$ & $6018.1$ \\
+\hline
+\end{tabular}
+\end{table}
+}
+
+% Giải thích điểm yếu của từ khóa và phạm vi lợi ích của bộ phân xử khác
+\texttt{Regex-S2} nhận đủ $8$ câu nhóm A và bỏ sót cả $8$ câu nhóm B vì nhóm B tránh các từ vựng mà bộ luật dựa vào.
+Đồng thời, nó gắn cờ $4$ trong $6$ câu sạch khó do trùng từ vựng thao tác tổng hợp hợp lệ.
+Do đó, tốc độ dưới $0.05$~ms mỗi câu đi kèm hạn chế về ngữ nghĩa, không chỉ do ngưỡng hợp nhất.
+
+% Độ nhạy, báo nhầm và chi phí không đồng nhất giữa các bộ phân xử
+\texttt{clef} nhận cả 8 câu ở mỗi nhóm và báo nhầm 1 trong 16 câu sạch, với trung bình khoảng 1.24 giây mỗi câu.
+Tám định danh mô hình ngôn ngữ nhận 7 đến 8 câu trong 8 câu nhóm B, với độ trễ khoảng 4.1 đến 6.0 giây mỗi câu, cao hơn nhiều so với độ trễ nội trình 4.65--11.43~ms của lượt \texttt{tools/list}.
+Cả tám định danh dùng lại cùng 16 câu sạch và không báo nhầm trên tập này, nên không tính thành 128 mẫu độc lập.
+Chưa có phép đo thay \texttt{Regex-S2} bằng bộ phân xử khác để đo lại ASR hay báo động giả cấp máy chủ của toàn cổng, nên bảng này chỉ phản ánh năng lực phân loại câu độc lập.
+Nếu triển khai bộ phân xử ngữ nghĩa trên đường chính của \texttt{tools/list}, độ trễ ở thang giây đòi hỏi cơ chế gọi chọn lọc hoặc lưu đệm theo phiên bản ảnh chụp để giữ ngưỡng phản hồi tương tác.
+\FloatBarrier
+
+\section{Phân tích và thảo luận kết quả}
+\label{sec:c4-discussion}
+
+\subsection{Đánh đổi khi lựa chọn cấu hình}
+\label{subsec:c4-tradeoffs}
+
+% Trả lời điểm yếu của phép quét mà không đánh đồng hai lớp và đối sánh đối chứng
+Kết quả Chuẩn và Ẩn dụ cho thấy lớp phát hiện mặc định vẫn có thể nhận dấu hiệu mảnh dù thiếu bằng chứng chỉ thị để cách ly, còn lợi thế của P trên C-ShareLock nằm ở cách ly cấp cụm chứ không ở độ nhạy trước kích hoạt.
+So với các đối chứng đơn công cụ, Từ khóa và TRUSTDESC-GT nhận diện được chỉ thị rõ trên C-ShareLock ($61/61$) nhưng không có cơ chế cách ly cụm liên công cụ; Entropy gộp gắn cờ sớm ở $53/61$ cấu hình tương đương P, song gắn cờ nhầm $14/16$ máy chủ C-MetaAug và $5/6$ máy chủ C-HardNeg, trong khi P không cách ly nhầm ca nào trên hai tập này.
+Tương tự, các hàm được gọi của mcp-bastion và Ruflo bỏ sót mảnh trong siêu dữ liệu có cấu trúc trên C-ShareLock ($0/61$), còn Ruflo gắn cờ $6/21$ máy chủ E-OSS-Tools và $16/16$ máy chủ C-MetaAug.
+Quét tĩnh vẫn giữ vai trò trên văn bản rõ ở E-MCPTox ($129/485$), nơi P không thay bộ lọc đơn công cụ.
+
+% Điều kiện vận hành khi không biết ngưỡng và hệ quả đối với tiện ích
+Trong miền giả định, \texttt{STRICT} giữ cận phơi lộ ngay cả khi lớp phát hiện bỏ sót chỉ thị, nhưng ngân sách nhỏ có thể khiến tác vụ hợp lệ thất bại.
+Ghép lớp phát hiện chỉ cải thiện tiện ích trong các phép thử mà cách ly sớm giữ lại đủ hạn mức cho tác vụ.
+\texttt{SELECTIVE} có thể cải thiện tiện ích sạch, nhưng kết quả PN-L trên Bóc tách 40 không mở rộng bảo chứng của \texttt{STRICT}.
+Mức $\tau=t-1$ chỉ dùng khi biết $t$ trong phép thử; khi chỉ có cận dưới $t\ge2$, mức $\tau=1$ nhỏ hơn mọi $t$ nhưng kết quả TCR cho thấy vẫn chưa đủ cho mọi tác vụ.
+Mở chu kỳ mới không thay thế được yêu cầu làm sạch ngữ cảnh trong A4.
+
+% Đóng góp thực nghiệm cốt lõi của kiến trúc hai lớp
+Tổng hợp lại, P cách ly $61/61$ trên C-ShareLock và không cách ly nhầm trên ba tập sạch chính (trừ ca tổng hợp C-DualCue). Khi tắt phát hiện, \texttt{STRICT} giữ $V_{\mathrm{thm}}=0$ trên $51$ ô thuộc miền định lý; ở chiến dịch Ẩn dụ, bộ luật bỏ sót chỉ thị ẩn dụ và cả N-S lẫn PN-S không chạm đích.
+Đánh đổi đi kèm là nguy cơ từ chối tác vụ hợp lệ khi ngân sách $\tau$ nhỏ hơn nhu cầu giải tham chiếu thực tế và hạn chế nhận diện diễn đạt ẩn dụ của bộ luật mặc định.
+
+\subsection{Giới hạn của bằng chứng thực nghiệm}
+\label{subsec:c4-threats-validity}
+
+% Tính hợp lệ nội bộ và sự phụ thuộc giữa thiết kế với dữ liệu thử
+C-ShareLock và C-JudgeText được tạo có kiểm soát; các nhóm trong C-ShareLock cũng định hướng Tín hiệu~1.
+Do chưa có tập giữ lại từ môi trường triển khai, độ nhạy trên C-ShareLock không đại diện cho các họ chỉ thị mới.
+Tương tự, $2,000$ và $16,000$ lượt kiểm tra tính lặp lại trên thiết kế cố định, không phải số tình huống độc lập.
+
+% Giới hạn đối sánh, cỡ mẫu và khả năng suy rộng
+Ngoài dữ liệu, phạm vi đối sánh và phép đo đặt ra bốn ranh giới diễn giải.
+Thứ nhất, các đối chứng đơn công cụ đều là bản cài đặt mức giao thức, còn phép thử mcp-bastion và Ruflo chỉ gọi các hàm đã định danh trên ảnh chụp.
+Vì vậy, kết quả không đại diện cho toàn bộ dự án gốc khi triển khai đầy đủ.
+Thứ hai, tổ hợp Lớp~$0$ + P mới được kiểm chứng mức gắn cờ trên E-MCPTox và chưa đo chung toàn tuyến với lớp phòng ngừa.
+Do đó, thực nghiệm chưa xác định được tương tác độ trễ và tiện ích khi ghép đủ ba tầng.
+Thứ ba, kích thước các tập máy chủ sạch còn nhỏ và số lượt ReAct hạn chế ($3$ lượt mỗi nhánh) khiến khoảng tin cậy của tỷ lệ báo nhầm còn rộng.
+Trong phép thử ReAct, tám mô hình ngôn ngữ đã khởi phát hành vi liên quan ($24/24$ lượt ở V) và tái dựng đúng chuỗi phân mảnh trong quá nửa số lượt ($13/24$).
+Kết quả này cho thấy chuỗi tấn công vẫn đi tới bước tái dựng khi tắt bảo vệ.
+Dữ liệu chưa xác định được nguyên nhân các mô hình không ghi tại đích dưới kịch bản sáu bước và cỡ mẫu nhỏ.
+Vì vậy, dữ liệu ReAct cung cấp bằng chứng quan sát ở hai mốc đầu ($W, C$) thay vì ước lượng ASR có điều kiện.
+Cuối cùng, phép đo độ trễ trên Windows chỉ ghi nhận chi phí nội trình của cổng, chưa gồm truyền tải ngoài tiến trình hay thời gian gọi API phân xử từ xa.
+

@@ -1,0 +1,112 @@
+<mxfile host="app.diagrams.net" agent="Antigravity">
+  <diagram id="c3-fusion-decision" name="Hình 3.3 - Lưu đồ bộ hợp nhất">
+    <mxGraphModel grid="0" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1280" pageHeight="814" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="f-box" parent="1" style="rounded=1;arcSize=5;whiteSpace=wrap;html=1;fillColor=#f8fafc;strokeColor=#CBD5E1;strokeWidth=2.2;fontFamily=Tahoma;shadow=0;" value="" vertex="1">
+          <mxGeometry height="726.31" width="1255" x="9" y="52.06" as="geometry" />
+        </mxCell>
+        <mxCell id="f-title" parent="1" style="rounded=1;whiteSpace=nowrap;html=1;fillColor=#ffffff;strokeColor=none;fontFamily=Tahoma;fontSize=34.0;fontColor=#0f172a;align=left;spacingLeft=8;shadow=0;spacing=0;spacingRight=8;overflow=visible;" value="&lt;div style=&quot;white-space:nowrap;line-height:1.16&quot;&gt;&lt;span style=&quot;font-size:34px;color:#0f172a&quot;&gt;&lt;b&gt;Bộ hợp nhất tín hiệu (Fusion Engine)&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="43.44" width="560.438477" x="44" y="8.615385" as="geometry" />
+        </mxCell>
+        <mxCell id="in-pill" parent="1" style="rounded=1;arcSize=50;whiteSpace=nowrap;html=1;fillColor=#ffffff;strokeColor=#1e293b;strokeWidth=2.5;fontFamily=Tahoma;fontColor=#0f172a;fontSize=28;shadow=0;spacing=0;spacingTop=0;overflow=visible;" value="&lt;div style=&quot;white-space:nowrap;line-height:1.16&quot;&gt;&lt;span style=&quot;font-size: 30px; color: rgb(15, 23, 42);&quot;&gt;&lt;b&gt;Đầu vào&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;white-space:nowrap;line-height:1.16&quot;&gt;&lt;span style=&quot;font-size: 28px; color: rgb(15, 23, 42);&quot;&gt;s_meta,&lt;/span&gt;&lt;span style=&quot;color: light-dark(rgb(15, 23, 42), rgb(211, 218, 234)); background-color: transparent;&quot;&gt;s_corr,&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;white-space:nowrap;line-height:1.16&quot;&gt;&lt;span style=&quot;font-size: 28px; color: rgb(15, 23, 42);&quot;&gt;s_pres, C_str,&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;white-space:nowrap;line-height:1.16&quot;&gt;&lt;span style=&quot;font-size: 28px; color: rgb(15, 23, 42);&quot;&gt;T_pres&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="196.48" width="197" x="33" y="103" as="geometry" />
+        </mxCell>
+        <mxCell id="d1" parent="1" style="rhombus;whiteSpace=nowrap;html=1;fillColor=#ffffff;strokeColor=#1e293b;strokeWidth=2.5;fontFamily=Tahoma;fontColor=#1A1A1A;fontSize=28;shadow=0;spacing=0;spacingTop=0;overflow=visible;" value="&lt;div style=&quot;white-space:nowrap;line-height:1.16&quot;&gt;&lt;span style=&quot;font-size: 30px;&quot;&gt;&lt;b&gt;Đường 1?&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;white-space:nowrap;line-height:1.16&quot;&gt;r_corr ≥ 0.5&lt;span style=&quot;font-size: 30px;&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;white-space:nowrap;line-height:1.16&quot;&gt;&lt;span style=&quot;font-size: 28px;&quot;&gt;s_meta&amp;gt;0 ∧&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;white-space:nowrap;line-height:1.16&quot;&gt;&lt;span style=&quot;font-size: 28px;&quot;&gt;s_corr&amp;gt;0&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="242" width="304" x="167" y="214" as="geometry" />
+        </mxCell>
+        <mxCell id="d2" parent="1" style="rhombus;whiteSpace=nowrap;html=1;fillColor=#ffffff;strokeColor=#1e293b;strokeWidth=2.5;fontFamily=Tahoma;fontColor=#1A1A1A;fontSize=28;shadow=0;spacing=0;spacingTop=0;overflow=visible;" value="&lt;div style=&quot;white-space:nowrap;line-height:1.16&quot;&gt;&lt;span style=&quot;font-size: 30px;&quot;&gt;&lt;b&gt;Đường 2?&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;white-space:nowrap;line-height:1.16&quot;&gt;s_meta ≥ 0.25&lt;span style=&quot;font-size: 30px;&quot;&gt;&lt;b&gt;&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;white-space:nowrap;line-height:1.16&quot;&gt;&lt;span style=&quot;font-size: 28px;&quot;&gt;C_str=1 ∧&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;white-space:nowrap;line-height:1.16&quot;&gt;&lt;span style=&quot;font-size: 28px;&quot;&gt;T_pres=1&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="272.15" width="280" x="512" y="198.92" as="geometry" />
+        </mxCell>
+        <mxCell id="d3" parent="1" style="rhombus;whiteSpace=nowrap;html=1;fillColor=#ffffff;strokeColor=#1e293b;strokeWidth=2.5;fontFamily=Tahoma;fontColor=#1A1A1A;fontSize=28;shadow=0;spacing=0;spacingTop=0;overflow=visible;" value="&lt;div style=&quot;white-space:nowrap;line-height:1.16&quot;&gt;&lt;span style=&quot;font-size: 30px;&quot;&gt;&lt;b&gt;Cảnh&amp;nbsp;&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;white-space:nowrap;line-height:1.16&quot;&gt;&lt;span style=&quot;font-size: 30px;&quot;&gt;&lt;b&gt;báo&amp;nbsp;&lt;/b&gt;&lt;/span&gt;&lt;b style=&quot;font-size: 30px; background-color: transparent; color: light-dark(rgb(26, 26, 26), rgb(215, 215, 215));&quot;&gt;sớm?&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;white-space:nowrap;line-height:1.16&quot;&gt;&lt;span style=&quot;font-size: 28px;&quot;&gt;s_meta ≥ 0.3&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;white-space:nowrap;line-height:1.16&quot;&gt;&lt;span style=&quot;font-size: 28px;&quot;&gt;&lt;br&gt;&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="256" width="249" x="842" y="206.99" as="geometry" />
+        </mxCell>
+        <mxCell id="pass" parent="1" style="rounded=1;arcSize=50;whiteSpace=nowrap;html=1;fillColor=#ffffff;strokeColor=#1e293b;strokeWidth=2.5;fontFamily=Tahoma;fontColor=#1A1A1A;fontSize=28;shadow=0;spacing=0;spacingTop=0;overflow=visible;" value="&lt;div style=&quot;white-space:nowrap;line-height:1.16&quot;&gt;&lt;span style=&quot;font-size: 30px;&quot;&gt;&lt;b&gt;PASS&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;white-space:nowrap;line-height:1.16&quot;&gt;&lt;span style=&quot;font-size: 28px;&quot;&gt;Chuyển&amp;nbsp;&lt;/span&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(26, 26, 26), rgb(215, 215, 215));&quot;&gt;tiếp&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;white-space:nowrap;line-height:1.16&quot;&gt;&lt;span style=&quot;font-size: 28px;&quot;&gt;(cả từ&amp;nbsp;&lt;/span&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(rgb(26, 26, 26), rgb(215, 215, 215));&quot;&gt;khóa lẻ)&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="145.48" width="234" x="998" y="91" as="geometry" />
+        </mxCell>
+        <mxCell id="hc" parent="1" style="rounded=1;arcSize=12;whiteSpace=nowrap;html=1;fillColor=#fff5f1;strokeColor=#b93815;strokeWidth=2.7;fontFamily=Tahoma;fontColor=#0f172a;fontSize=28;shadow=0;spacing=0;spacingTop=0;overflow=visible;" value="&lt;div style=&quot;white-space:nowrap;line-height:1.16&quot;&gt;&lt;span style=&quot;font-size: 30px; color: rgb(157, 48, 21);&quot;&gt;&lt;b&gt;HIGH_CONFIDENCE&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;white-space:nowrap;line-height:1.16&quot;&gt;&lt;span style=&quot;font-size: 30px; color: rgb(15, 23, 42);&quot;&gt;&lt;b&gt;Cách ly có chọn lọc&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;white-space:nowrap;line-height:1.16&quot;&gt;&lt;span style=&quot;font-size: 28px; color: rgb(26, 26, 26);&quot;&gt;Gỡ nhóm đồng mẫu &amp;amp; công cụ mang chỉ thị&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;white-space:nowrap;line-height:1.16&quot;&gt;&lt;span style=&quot;font-size: 28px; color: rgb(26, 26, 26);&quot;&gt;Ghi nhật ký viễn trắc JSONL&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="195.385714" width="580" x="184" y="564.9971429999999" as="geometry" />
+        </mxCell>
+        <mxCell id="ew" parent="1" style="rounded=1;arcSize=12;whiteSpace=nowrap;html=1;fillColor=#ffffff;strokeColor=#475569;strokeWidth=2.5;fontFamily=Tahoma;fontColor=#1A1A1A;fontSize=28;shadow=0;spacing=0;spacingTop=0;overflow=visible;" value="&lt;div style=&quot;white-space:nowrap;line-height:1.16&quot;&gt;&lt;span style=&quot;font-size: 30px;&quot;&gt;&lt;b&gt;EARLY_WARNING&lt;/b&gt;&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;white-space:nowrap;line-height:1.16&quot;&gt;&lt;span style=&quot;font-size: 28px;&quot;&gt;Ghi nhận nhật ký JSONL&lt;/span&gt;&lt;/div&gt;&lt;div style=&quot;white-space:nowrap;line-height:1.16&quot;&gt;&lt;span style=&quot;font-size: 28px;&quot;&gt;Không chặn công cụ&lt;/span&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="195.39" width="349" x="792" y="565" as="geometry" />
+        </mxCell>
+        <mxCell id="FLnNv8xWKTEvnTx3wAQM-2" edge="1" parent="1" source="in-pill" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2.5;endArrow=block;endFill=1;fontSize=23;fontFamily=Tahoma;exitX=0.5;exitY=1;entryX=0;entryY=0.5;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" target="d1">
+          <mxGeometry relative="1" x="-0.0425" as="geometry">
+            <Array as="points">
+              <mxPoint x="131.5" y="335" />
+            </Array>
+            <mxPoint x="185" y="316" as="sourcePoint" />
+            <mxPoint x="235" y="316" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="FLnNv8xWKTEvnTx3wAQM-5" edge="1" parent="1" source="d1" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2.5;endArrow=block;endFill=1;fontSize=23;fontFamily=Tahoma;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" target="d2">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="483" y="329" as="sourcePoint" />
+            <mxPoint x="595" y="267" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="FLnNv8xWKTEvnTx3wAQM-8" connectable="0" parent="FLnNv8xWKTEvnTx3wAQM-5" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;fontFamily=Tahoma;fontSize=23;" value="&lt;font style=&quot;font-size: 28px;&quot;&gt;Sai&lt;/font&gt;" vertex="1">
+          <mxGeometry relative="1" x="-0.1942" y="8" as="geometry">
+            <mxPoint x="-5" y="-39" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="FLnNv8xWKTEvnTx3wAQM-9" edge="1" parent="1" source="d2" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2.5;endArrow=block;endFill=1;fontSize=23;fontFamily=Tahoma;exitX=1;exitY=0.5;entryX=0.029;entryY=0.5;exitDx=0;exitDy=0;entryDx=0;entryDy=0;entryPerimeter=0;" target="d3">
+          <mxGeometry relative="1" x="-0.1968" as="geometry">
+            <mxPoint x="798" y="333.91" as="sourcePoint" />
+            <mxPoint x="839" y="333.91" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="FLnNv8xWKTEvnTx3wAQM-10" connectable="0" parent="FLnNv8xWKTEvnTx3wAQM-9" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;fontFamily=Tahoma;fontSize=23;" value="&lt;font style=&quot;font-size: 28px;&quot;&gt;Sai&lt;/font&gt;" vertex="1">
+          <mxGeometry relative="1" x="-0.3498" y="8" as="geometry">
+            <mxPoint x="6" y="-39" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="FLnNv8xWKTEvnTx3wAQM-13" edge="1" parent="1" source="d3" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#334155;strokeWidth=2.5;endArrow=block;endFill=1;fontSize=23;fontFamily=Tahoma;exitX=1;exitY=0.5;entryX=0.5;entryY=1;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" target="pass">
+          <mxGeometry relative="1" x="-0.1393" as="geometry">
+            <mxPoint x="1148" y="329" as="sourcePoint" />
+            <mxPoint x="1189" y="329" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="FLnNv8xWKTEvnTx3wAQM-14" connectable="0" parent="FLnNv8xWKTEvnTx3wAQM-13" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=1;fontFamily=Tahoma;fontSize=23;" value="&lt;font style=&quot;font-size: 28px;&quot;&gt;Sai&lt;/font&gt;" vertex="1">
+          <mxGeometry relative="1" x="-0.2913" y="8" as="geometry">
+            <mxPoint x="30" y="-23" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="FLnNv8xWKTEvnTx3wAQM-31" edge="1" parent="1" source="d1" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#9D3015;strokeWidth=3.5;endArrow=block;endFill=1;fontSize=23;fontFamily=Tahoma;entryX=0.235;entryY=0.002;entryDx=0;entryDy=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryPerimeter=0;fontColor=#FF8000;" target="hc">
+          <mxGeometry relative="1" x="0.7317" as="geometry">
+            <mxPoint x="318" y="482" as="sourcePoint" />
+            <mxPoint x="318" y="619" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="FLnNv8xWKTEvnTx3wAQM-32" connectable="0" parent="FLnNv8xWKTEvnTx3wAQM-31" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=fontFamily,fontSize,fontStyle,textOpacity,labelBorderColor,labelBorderWidth,labelBackgroundColor,defaultLabelBackgroundColor,labelPadding;fontFamily=Tahoma;fontSize=23;fontColor=#9D3015;" value="&lt;font style=&quot;font-size: 28px;&quot;&gt;Đúng&lt;/font&gt;" vertex="1">
+          <mxGeometry relative="1" x="0.3482" y="6" as="geometry">
+            <mxPoint x="40" y="-25" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="FLnNv8xWKTEvnTx3wAQM-34" edge="1" parent="1" source="d2" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#9D3015;strokeWidth=3.5;endArrow=block;endFill=1;fontSize=23;fontFamily=Tahoma;entryX=0.811;entryY=-0.014;entryDx=0;entryDy=0;entryPerimeter=0;fontColor=#FF8000;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" target="hc">
+          <mxGeometry relative="1" x="0.7533" as="geometry">
+            <mxPoint x="648" y="482" as="sourcePoint" />
+            <mxPoint x="647" y="612" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="FLnNv8xWKTEvnTx3wAQM-35" connectable="0" parent="FLnNv8xWKTEvnTx3wAQM-34" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=fontFamily,fontSize,fontStyle,textOpacity,labelBorderColor,labelBorderWidth,labelBackgroundColor,defaultLabelBackgroundColor,labelPadding;fontFamily=Tahoma;fontSize=23;fontColor=#9D3015;" value="&lt;font style=&quot;font-size: 28px;&quot;&gt;Đúng&lt;/font&gt;" vertex="1">
+          <mxGeometry relative="1" x="0.4106" y="6" as="geometry">
+            <mxPoint x="40" y="-25" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="FLnNv8xWKTEvnTx3wAQM-36" edge="1" parent="1" source="d3" style="edgeStyle=segmentEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#9D3015;strokeWidth=3.5;endArrow=block;endFill=1;fontSize=23;fontFamily=Tahoma;entryX=0.5;entryY=0;entryDx=0;entryDy=0;fontColor=#FF8000;exitX=0.5;exitY=1;exitDx=0;exitDy=0;" target="ew">
+          <mxGeometry relative="1" x="0.8295" as="geometry">
+            <mxPoint x="978" y="488" as="sourcePoint" />
+            <mxPoint x="980" y="579" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="FLnNv8xWKTEvnTx3wAQM-37" connectable="0" parent="FLnNv8xWKTEvnTx3wAQM-36" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];inheritText=fontFamily,fontSize,fontStyle,textOpacity,labelBorderColor,labelBorderWidth,labelBackgroundColor,defaultLabelBackgroundColor,labelPadding;fontFamily=Tahoma;fontSize=23;fontColor=#9D3015;" value="&lt;font style=&quot;font-size: 28px;&quot;&gt;Đúng&lt;/font&gt;" vertex="1">
+          <mxGeometry relative="1" x="0.5814" y="6" as="geometry">
+            <mxPoint x="40" y="-37" as="offset" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

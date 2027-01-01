@@ -1,0 +1,193 @@
+\begin{thebibliography}{10}
+
+\bibitem{anthropic2024}
+Anthropic.
+\newblock Introducing the {Model Context Protocol}.
+\newblock \url{https://www.anthropic.com/news/model-context-protocol}, 2024.
+\newblock Published 25 November; accessed 25 November 2026.
+
+\bibitem{aaif2025}
+{The Linux Foundation}.
+\newblock {Linux Foundation} announces the formation of the {Agentic AI
+  Foundation} ({AAIF}), anchored by new project contributions including {Model
+  Context Protocol} ({MCP}), goose and {AGENTS.md}.
+\newblock
+  \url{https://www.linuxfoundation.org/press/linux-foundation-announces-the-formation-of-the-agentic-ai-foundation},
+  2025.
+\newblock Published 9 December; accessed 26 November 2026.
+
+\bibitem{aaif2026}
+{The Linux Foundation}.
+\newblock {Agentic AI Foundation} surpasses 300 members in less than one year.
+\newblock
+  \url{https://www.linuxfoundation.org/press/agentic-ai-foundation-surpasses-300-members-in-less-than-one-year},
+  2026.
+\newblock Published 22 October; accessed 26 November 2026.
+
+\bibitem{mcpbuilders2026}
+D.~Soria~Parra and D.~Delimarsky.
+\newblock Two years of {MCP} builders.
+\newblock Model Context Protocol Blog,
+  \url{https://blog.modelcontextprotocol.io/posts/mcp-turns-two/}, 2026.
+\newblock Published 24 November; accessed 26 November 2026.
+
+\bibitem{guo2025}
+H.~Guo, Y.~Hao, Y.~Zhang, M.~Xu, P.~Lv, J.~Chen, and X.~Cheng.
+\newblock A measurement study of {Model Context Protocol} ecosystem.
+\newblock {\em arXiv preprint arXiv:2509.25292v3}, 2025.
+\newblock Version 3, published 15 November 2025.
+
+\bibitem{li2026}
+X.~Li and X.~Gao.
+\newblock A first look at the security issues in the {Model Context Protocol}
+  ecosystem.
+\newblock In {\em Proceedings of the IEEE/IFIP International Conference on
+  Dependable Systems and Networks (DSN)}, 2026.
+\newblock Accepted to DSN 2026; arXiv:2510.16558v2, 27 April 2026.
+
+\bibitem{postmark2025}
+{Postmark Team}.
+\newblock Information regarding malicious ``postmark-mcp'' package.
+\newblock
+  \url{https://postmarkapp.com/blog/information-regarding-malicious-postmark-mcp-package},
+  2025.
+\newblock Published 25 September; updated 11 November 2026; accessed 25
+  November 2026.
+
+\bibitem{greshake2023}
+K.~Greshake, S.~Abdelnabi, S.~Mishra, C.~Endres, T.~Holz, and M.~Fritz.
+\newblock Not what you have signed up for: Compromising real-world
+  {LLM}-integrated applications with indirect prompt injection.
+\newblock In {\em Proceedings of AISec}, 2023.
+
+\bibitem{invariant2025}
+L.~Beurer-Kellner and M.~Fischer.
+\newblock {MCP} security notification: Tool poisoning attacks.
+\newblock Invariant Labs,
+  \url{https://invariantlabs.ai/blog/mcp-security-notification-tool-poisoning-attacks},
+  2025.
+\newblock Published 1 April; accessed 25 November 2026.
+
+\bibitem{mcptox2025}
+Z.~Wang, Y.~Gao, Y.~Wang, S.~Liu, H.~Sun, H.~Cheng, G.~Shi, H.~Du, and X.~Li.
+\newblock {MCPTox}: A benchmark for tool poisoning attack on real-world {MCP}
+  servers.
+\newblock {\em arXiv preprint arXiv:2508.14925v1}, 2025.
+\newblock Version 1, published 19 August 2025.
+
+\bibitem{trustdesc2026}
+H.~Ye, Z.~Zhang, J.~Jia, and H.~Hu.
+\newblock {TRUSTDESC}: Preventing tool poisoning in {LLM} applications via
+  trusted description generation.
+\newblock {\em arXiv preprint arXiv:2604.07536}, 2026.
+
+\bibitem{etdi2025}
+M.~Bhatt, V.~S. Narajala, and I.~Habler.
+\newblock {ETDI}: Mitigating tool squatting and rug pull attacks in {Model
+  Context Protocol (MCP)} by using {OAuth}-enhanced tool definitions and
+  policy-based access control.
+\newblock {\em arXiv preprint arXiv:2506.01333}, 2025.
+
+\bibitem{mcpguard2026}
+W.~Xing, Z.~Qi, Y.~Qin, Y.~Li, C.~Chang, J.~Yu, C.~Lin, Z.~Xie, and M.~Han.
+\newblock {MCP-Guard}: A multi-stage defense-in-depth framework for securing
+  {Model Context Protocol} in {Agentic AI}.
+\newblock {\em arXiv preprint arXiv:2508.10991v4}, 2026.
+
+\bibitem{shieldmcp2026}
+S.~Yergattikar.
+\newblock Securing the tool layer: A threat taxonomy and runtime defense
+  framework for {Model Context Protocol} deployments.
+\newblock In {\em Proceedings of the 64th Annual Meeting of the Association for
+  Computational Linguistics (Volume 6: Industry Track)}, pages 865--871, 2026.
+
+\bibitem{liu2026}
+L.~Liu, T.~Han, Z.~Liu, Z.~Dong, and N.~Ruan.
+\newblock {ShareLock}: A stealthy multi-tool threshold poisoning attack against
+  {MCP}.
+\newblock {\em arXiv preprint arXiv:2606.27027v1}, 2026.
+\newblock Version 1, published 25 June 2026.
+
+\bibitem{shamir1979}
+A.~Shamir.
+\newblock How to share a secret.
+\newblock {\em Communications of the ACM}, 22(11):612--613, 1979.
+
+\bibitem{zhan2024}
+Q.~Zhan, Z.~Liang, Z.~Ying, and D.~Kang.
+\newblock {InjecAgent}: Benchmarking indirect prompt injections in
+  tool-integrated large language model agents.
+\newblock In {\em Findings of ACL}, 2024.
+\newblock arXiv:2403.02691.
+
+\bibitem{bi2025}
+J.~Shi, Z.~Yuan, G.~Tie, P.~Zhou, N.~Z. Gong, and L.~Sun.
+\newblock Prompt injection attack to tool selection in {LLM} agents.
+\newblock {\em arXiv preprint arXiv:2504.19793}, 2025.
+
+\bibitem{adaptive2025}
+Q.~Zhan, R.~Fang, H.~S. Panchal, and D.~Kang.
+\newblock Adaptive attacks break defenses against indirect prompt injection
+  attacks on {LLM} agents.
+\newblock {\em arXiv preprint arXiv:2503.00061}, 2025.
+
+\bibitem{chen2025}
+S.~Chen, J.~Piet, C.~Sitawarin, and D.~Wagner.
+\newblock {StruQ}: Defending against prompt injection with structured queries.
+\newblock In {\em USENIX Security Symposium}, 2025.
+\newblock arXiv:2402.06363.
+
+\bibitem{xiang2024}
+S.~Chen, A.~Zharmagambetov, S.~Mahloujifar, K.~Chaudhuri, D.~Wagner, and
+  C.~Guo.
+\newblock {SecAlign}: Defending against prompt injection with preference
+  optimization.
+\newblock {\em arXiv preprint arXiv:2410.05451}, 2024.
+
+\bibitem{mcpbastion2026}
+G.~Arumugam.
+\newblock mcp-bastion: Cross-tool correlation module.
+\newblock GitHub repository,
+  \url{https://github.com/Gowthaman90/mcp-bastion/blob/v1.5.1/src/security/correlation.ts},
+  2026.
+\newblock Release v1.5.1 (\texttt{src/security/correlation.ts} and
+  \texttt{poisoning.ts}); accessed 2 December 2026.
+
+\bibitem{ruflo2026}
+{ruvnet and contributors}.
+\newblock Ruflo: {MCP} tool composition inspector v2.
+\newblock GitHub repository,
+  \url{https://github.com/ruvnet/ruflo/blob/27410d4/v3/%40claude-flow/security/src/mcp-composition-inspector.ts},
+  2026.
+\newblock Commit 27410d4 (PR \#2791); accessed 2 December 2026.
+
+\bibitem{toolguard2026}
+S.~Shi, X.~Wang, C.~Zhang, H.~Li, W.~Lou, T.~Hou, Y.~Vorobeychik, C.~Zhang, and
+  N.~Zhang.
+\newblock Think twice before you act: Protecting {LLM} agents against tool
+  description poisoning via isolated planning.
+\newblock In {\em Proceedings of the 43rd International Conference on Machine
+  Learning (ICML)}, volume 306 of {\em Proceedings of Machine Learning
+  Research}, 2026.
+
+\bibitem{camel2025}
+E.~Debenedetti, I.~Shumailov, T.~Fan, J.~Hayes, N.~Carlini, D.~Fabian, C.~Kern,
+  C.~Shi, A.~Terzis, and F.~Tram{\`e}r.
+\newblock Defeating prompt injections by design.
+\newblock {\em arXiv preprint arXiv:2503.18813v2}, 2025.
+\newblock Version 2, published 24 June 2025.
+
+\bibitem{secureclaw2026}
+Y.~Ma and S.~Schmid.
+\newblock {SecureClaw}: Clawing back control of {LLM} agents.
+\newblock {\em arXiv preprint arXiv:2606.09549v3}, 2026.
+\newblock Version 3, published 15 October 2026.
+
+\bibitem{ocelot2026}
+J.~Xie and S.~Li.
+\newblock {OCELOT}: Inference-leakage budgets for privacy-preserving {LLM}
+  agents.
+\newblock {\em arXiv preprint arXiv:2606.12341v1}, 2026.
+\newblock Version 1, published 10 June 2026.
+
+\end{thebibliography}

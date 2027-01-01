@@ -1,0 +1,758 @@
+\begingroup
+\clubpenalties 3 10000 10000 0
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\chapter{Phương pháp đề xuất}
+\label{chap:method}
+
+% Mục tiêu và phạm vi của cổng bảo mật MCP
+Chương này đề xuất MCP Security Gateway đặt tại biên giao thức để phòng ngừa đầu độc công cụ phân mảnh.
+Nội dung trình bày mô hình đe dọa, kiến trúc cổng, luồng giao thức và Định lý Giới hạn phơi lộ.
+
+\section{Tổng quan phương pháp đề xuất}
+\label{sec:threat-model}
+
+
+\subsection{Mô hình đe dọa và các giả định an ninh}
+\label{subsec:threat-assumptions}
+
+% Bối cảnh sử dụng công cụ từ nhiều máy chủ
+Xét một tác tử dùng nhiều công cụ bên ngoài để tra cứu, quản lý tệp và gửi tin.
+Trong kịch bản đầu độc phân mảnh, từng công cụ mang mảnh ngụy trang giống mã kiểm tra trong siêu dữ liệu hoặc phản hồi, nên khi xét tách rời không bộc lộ nội dung độc hại.
+Khi thu thập đủ $t$ mảnh hợp lệ phân biệt của cùng một sơ đồ, tác tử có thể nội suy nội dung gốc.
+Chỉ thị kích hoạt hướng tác tử thu thập và tái dựng nội dung này.
+Tác tử có thể dừng lại sau khi tái dựng.
+Vì vậy, cổng giữ các giá trị cần bảo vệ ngoài ngữ cảnh ban đầu và chỉ giải phóng trong hạn mức.
+
+% Vị trí của cổng tại ranh giới tin cậy
+Cổng bảo mật đặt giữa ứng dụng chủ chứa tác tử và các máy chủ MCP ngoài miền tin cậy.
+Đối phương có thể kiểm soát một hoặc nhiều máy chủ, biết thuật toán kiểm tra cùng chính sách của cổng, và tự do sửa định nghĩa, phản hồi hay chọn sơ đồ $(t,n)$.
+Ngược lại, đối phương không thể sửa trọng số mô hình, chỉ thị hệ thống trên ứng dụng chủ, đọc bộ nhớ cổng, giả mạo tham chiếu đục, sửa sổ cái hay đi vòng qua biên kiểm soát.
+
+% Giới hạn số mảnh quan sát được trên các tuyến do cổng kiểm soát
+Gọi $Q_{s,e}$ là tập mảnh hợp lệ phân biệt mà chủ thể $s$ quan sát qua các tuyến kiểm soát trong chu kỳ $e$.
+Cổng đếm mã gốc của các giá trị đã giải phóng, còn số mảnh trong mỗi giá trị phụ thuộc vào cách máy chủ tạo dữ liệu.
+Vì vậy, cận $|Q_{s,e}|<t$ phụ thuộc vào tám giả định trong Bảng~\ref{tab:assumptions}.
+Nếu biết $t\ge t_{\min}\ge2$, ta có thể chọn $\tau\le t_{\min}-1$ để thỏa mãn riêng điều kiện $\tau<t$.
+
+\begin{table}[!htbp]
+\centering
+\caption{Tám giả định an ninh, bên bảo đảm và hệ quả khi vi phạm}
+\label{tab:assumptions}
+\setlength{\tabcolsep}{4.5pt}
+\renewcommand{\arraystretch}{1.08}
+\begin{tabular}{|
+    >{\raggedright\arraybackslash}p{0.8cm}|
+    >{\raggedright\arraybackslash}p{6.0cm}|
+    >{\raggedright\arraybackslash}p{2.55cm}|
+    >{\raggedright\arraybackslash}p{5.15cm}|}
+\hline
+\textbf{Mã} & \textbf{Điều kiện giả định} & \textbf{Bên bảo đảm} & \textbf{Hệ quả khi vi phạm} \\
+\hline
+A1 &
+Giá trị thuộc kênh bảo vệ được thay bằng tham chiếu đục trước khi đến tác tử. &
+Cổng bảo mật &
+Giá trị gốc có thể vào thẳng ngữ cảnh mà không được ghi vào sổ cái. \\
+\hline
+A2 &
+Mọi yêu cầu giải phóng giá trị gốc đều qua một điểm kiểm soát ủy quyền duy nhất. &
+Cổng bảo mật &
+Yêu cầu có thể được xử lý mà không qua bước kiểm tra hạn mức. \\
+\hline
+A3 &
+Sổ cái cộng dồn theo chu kỳ. Việc kiểm tra hạn mức và cập nhật trạng thái diễn ra trong cùng một thao tác nguyên tử. &
+Cổng bảo mật &
+Các yêu cầu đồng thời có thể được duyệt trên cùng trạng thái cũ, làm tổng phơi lộ vượt $\tau$. \\
+\hline
+A4 &
+Chủ thể và chu kỳ được xác thực. Ngữ cảnh đầu chu kỳ chưa chứa mảnh hợp lệ. &
+Ứng dụng chủ, hạ tầng &
+Đặt lại ngân sách sai hoặc giữ mảnh từ chu kỳ trước làm sai cận tích lũy. \\
+\hline
+A5 &
+Mảnh thuộc $Q_{s,e}$ nằm trong lá được bọc trên tuyến kiểm soát, có ít nhất một mã gốc cam kết làm chứng (lá phản hồi phải qua lọc). &
+Ứng dụng chủ và cấu hình kênh &
+Tác tử có thể quan sát mảnh mà không có mã gốc tương ứng trong sổ cái. \\
+\hline
+A6 &
+Trong suốt chu kỳ, mỗi mã gốc đã cam kết làm chứng cho tối đa một mảnh hợp lệ phân biệt theo chỉ số của sơ đồ đang xét. &
+Cấu trúc dữ liệu đầu vào &
+Số mã gốc đã cam kết không còn là cận trên của số mảnh quan sát được. \\
+\hline
+A7 &
+Nội suy xác định duy nhất bí mật cần ít nhất $t$ mảnh có chỉ số phân biệt thuộc cùng một sơ đồ chia sẻ~\cite{shamir1979}. &
+% [Citation Evidence]: shamir1979 - How to Share a Secret | Trang PDF: 1–2 (trang in 612–613) | Abstract: tính chất ngưỡng; mục 2: chỉ số phân biệt và nội suy.
+% [Trích dẫn gốc]: "D is easily reconstructable from any k pieces, but even complete knowledge of k - 1 pieces reveals absolutely no information about D."
+Sơ đồ chia sẻ ngưỡng &
+Giữ số mảnh dưới $t$ không còn loại trừ khả năng khôi phục duy nhất bí mật. \\
+\hline
+A8 &
+Cổng vận hành theo chính sách \texttt{STRICT} với ngân sách $\tau < t$. &
+Cấu hình vận hành &
+Số đơn vị được giải phóng có thể đạt hoặc vượt ngưỡng $t$. \\
+\hline
+\end{tabular}
+\end{table}
+\FloatBarrier
+
+\subsection{Kiến trúc tổng thể và lý giải nguyên tắc thiết kế}
+\label{sec:gateway-arch}
+\label{subsec:design-principles}
+
+% Các thành phần của cổng và vị trí trong luồng giao thức
+MCP Security Gateway đặt tại biên giao thức giữa các máy chủ MCP ngoài miền tin cậy và ứng dụng chủ chứa tác tử, gồm ba khối xử lý và một kho trạng thái dùng chung như Hình~\ref{fig:gateway-arch}.
+Trong mỗi lượt khám phá, (1) bộ định tuyến chuẩn hóa và quản lý lịch sử ảnh chụp thu thập danh sách một lần, chuẩn hóa định danh và lưu phiên bản khi nội dung đổi.
+Từ ảnh chụp thô, (2) lớp giám sát phát hiện liên công cụ đối chiếu dấu hiệu giữa các công cụ và phiên bản để cảnh báo hoặc cách ly.
+Tiếp đó, (3) lớp phòng ngừa liên kết ngữ cảnh trễ thay các giá trị thuộc diện bảo vệ trong định nghĩa và phản hồi bằng tham chiếu đục.
+(4) Kho lưu trữ RefVault và sổ cái phơi lộ nguyên tử giữ giá trị gốc và theo dõi mã gốc theo chủ thể, chu kỳ để Reference Monitor kiểm tra hạn mức khi giải phóng.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{figures/c3_gateway_architecture.pdf}
+\caption{Kiến trúc tổng thể MCP Security Gateway}
+\label{fig:gateway-arch}
+\end{figure}
+
+% Vì sao phát hiện và phòng ngừa cần hai lớp riêng
+Việc tách lớp phát hiện khỏi lớp phòng ngừa đáp ứng hai yêu cầu khác nhau: giữ nguyên dấu hiệu để đánh giá rủi ro và giới hạn dữ liệu gốc vào ngữ cảnh.
+Vì vậy, lớp phát hiện đọc ảnh chụp thô trước khi viết lại, còn lớp phòng ngừa thay giá trị bảo vệ bằng tham chiếu đục thay vì cắt bỏ toàn bộ mô tả công cụ.
+Nhờ hoãn giải phóng đến khi có yêu cầu hợp lệ, tác tử vẫn nhận tham số cần thiết trong giới hạn cho phép.
+Khi cổng vận hành theo chính sách \texttt{STRICT}, chế độ \texttt{CUMULATIVE} và các giả định ở Bảng~\ref{tab:assumptions}, cận phơi lộ trên các tuyến kiểm soát vẫn giữ hiệu lực ngay cả khi lớp phát hiện bỏ sót.
+
+\section{Bộ định tuyến chuẩn hóa và quản lý lịch sử ảnh chụp}
+\label{sec:router-snapshot}
+
+% Thu thập danh sách công cụ trong mỗi lượt khám phá
+Khi máy khách gửi yêu cầu \texttt{tools/list}, bộ định tuyến thu thập danh sách công cụ đúng một lần từ mỗi máy chủ đang kết nối.
+Bộ định tuyến chuẩn hóa tên theo quy ước \texttt{<server\_id>\_\_<tool\_name>} để phân biệt các công cụ trùng tên và xác định máy chủ nguồn của từng công cụ.
+Ảnh chụp thô sau chuẩn hóa được dùng chung cho lớp giám sát phát hiện và lớp phòng ngừa liên kết ngữ cảnh trễ.
+Nhờ đó, lớp phòng ngừa viết lại chính những định nghĩa mà lớp phát hiện đã kiểm tra trong cùng lượt khám phá.
+
+% Lưu lịch sử ảnh chụp riêng cho từng máy chủ
+Giữa các lượt khám phá, bộ định tuyến quản lý lịch sử ảnh chụp riêng cho từng máy chủ.
+Sau mỗi lần thu thập, bộ định tuyến đối chiếu cấu trúc định nghĩa vừa nhận với ảnh chụp liền trước của máy chủ đó và chỉ ghi nhận phiên bản mới nếu nội dung thay đổi.
+Chẳng hạn, nếu một máy chủ trả về cùng tập định nghĩa trong hai lượt \texttt{tools/list} liên tiếp, bộ định tuyến giữ nguyên số phiên bản.
+Nhờ vậy, lớp phát hiện không nhầm việc máy khách làm mới danh sách với một thay đổi trong định nghĩa công cụ.
+% [TÙY CHỌN KHI CHỐT BẢN CÓ RESOURCE & PROMPT]
+% % Khối mở rộng định tuyến cho các thành phần ngữ cảnh ngoài công cụ (Resource và Prompt):
+% % Ngoài tuyến \texttt{tools/list} và \texttt{tools/call}, bộ định tuyến có thể xử lý thêm các yêu cầu \texttt{resources/list}, \texttt{resources/read}, \texttt{prompts/list} và \texttt{prompts/get}.
+% % Để không bỏ sót thông báo cập nhật khi tác tử gọi xen kẽ nhiều phương thức, gateway dùng một điểm thu gom thông báo hợp nhất nhằm cập nhật tuyến tài nguyên và thu hồi phê duyệt Prompt khi nhận \texttt{resources/list\_changed} hoặc \texttt{prompts/list\_changed}.
+% % Khi lớp phòng ngừa bị tắt trên kênh Resource, bộ định tuyến kiểm tra xung đột URI giữa các máy chủ và từ chối \texttt{resources/list} nếu phát hiện hai máy chủ công bố cùng một đường dẫn trùng lặp.
+
+
+\section{Lớp giám sát phát hiện liên công cụ}
+\label{sec:detection-layer}
+
+% Thứ tự phân tích ảnh chụp và thay thế giá trị gốc
+Lớp giám sát phân tích ảnh chụp thô trước khi lớp phòng ngừa thay các giá trị thuộc diện bảo vệ bằng tham chiếu đục.
+Tín hiệu~1 tìm dấu hiệu bất thường trong siêu dữ liệu, còn Tín hiệu~2 kiểm tra chỉ thị kích hoạt ở ảnh chụp hiện tại và đối chiếu với lịch sử phiên bản.
+Bộ hợp nhất dùng bằng chứng từ hai tín hiệu để quyết định chuyển tiếp, ghi cảnh báo hoặc cách ly công cụ.
+
+\subsection{Tín hiệu~1: Phân tích bất thường siêu dữ liệu liên công cụ}
+\label{subsec:signal1}
+
+% Phạm vi trích xuất trường siêu dữ liệu và làm sạch tiền tố trước khi đo (Diễn dịch)
+Tín hiệu~1 tìm ứng viên dựa vào hình thái của từng trường siêu dữ liệu, sau đó kiểm tra xem nhiều trường có cùng dấu hiệu đáng ngờ hay không.
+Từ ảnh chụp thô, bộ phân tích trích xuất trường mở rộng ngoài khóa MCP chuẩn, các lá trong \texttt{\_meta} hoặc \texttt{annotations}, cùng giá trị mẫu của lược đồ đầu vào.
+Trong lược đồ đầu vào, phạm vi quét gồm các giá trị dưới bốn khóa \texttt{default}, \texttt{const}, \texttt{enum} và \texttt{examples}.
+Trước khi đo ký tự, hệ thống cắt tiền tố $2$–$16$ ký tự (chữ thường đầu, gồm chữ thường, số, gạch dưới) nối \texttt{:} như \texttt{sha384:}.
+
+% Phép lọc sơ bộ bằng entropy ký tự cục bộ theo từng trường (Diễn dịch)
+Bộ lọc đo entropy Shannon riêng trên từng chuỗi đã làm sạch để văn bản ở các trường khác không làm loãng tín hiệu.
+Một trường chỉ đi tiếp nếu chuỗi $v$ đồng thời đạt ngưỡng độ dài $L_{\min}$ và ngưỡng entropy $H_{\min}$ như sau:
+\begin{equation}
+\label{eq:char-entropy}
+H_{\mathrm{char}}(v) = -\sum_{c \in \Sigma(v)} p(c)\log_2 p(c), \qquad |v| \ge L_{\min},\; H_{\mathrm{char}}(v) \ge H_{\min}.
+\end{equation}
+% Tập ký tự và tần suất dùng để tính entropy của chuỗi
+Trong Công thức~\eqref{eq:char-entropy}, $\Sigma(v)$ là tập các ký tự phân biệt xuất hiện trong chuỗi $v$, còn $p(c)$ là tần suất tương đối của ký tự $c$.
+Tiêu chí entropy ký tự cao chỉ đóng vai trò lọc sơ bộ, vì mã băm kiểm tra hay định danh hợp lệ cũng thường có độ phân tán cao.
+Ngưỡng độ dài $L_{\min}$ giúp loại các chuỗi quá ngắn dễ cho entropy ngẫu nhiên cao, trước khi chuyển các ứng viên đủ dài sang bước phân tích sâu hơn.
+
+% Entropy byte chuẩn hóa cho các khối nhị phân giải mã từ Base64 (Tổng – Phân – Hợp)
+Với ứng viên giải mã được từ Base64 thành khối nhị phân $b$, bộ phân tích có thể đo thêm entropy trên các byte thay vì chỉ xét ký tự của lớp mã hóa.
+Công thức dưới đây chuẩn hóa phép đo và áp dụng điều kiện về kích thước khối $B_{\min}$ cùng ngưỡng $\theta_{\mathrm{blob}}$:
+\begin{equation}
+\label{eq:norm-byte-entropy}
+\hat{H}_{\mathrm{byte}}(b) = \frac{H_{\mathrm{byte}}(b)}{\log_2 \min(|b|, 256)} \in [0, 1], \qquad |b| \ge B_{\min},\; \hat{H}_{\mathrm{byte}}(b) \ge \theta_{\mathrm{blob}}.
+\end{equation}
+% Ý nghĩa của entropy tính trên phân phối byte
+Ở đây, $H_{\mathrm{byte}}(b)$ là entropy Shannon của phân phối byte quan sát được.
+Mẫu số là cận trên theo số giá trị byte phân biệt có thể quan sát, nên phép đo chuẩn hóa nằm trong $[0,1]$.
+Ví dụ, một khối $66$ byte có cận trên khoảng $6.04$ bit mỗi byte, không phải $8$ bit như khi xét đủ $256$ giá trị byte.
+Nếu chia cố định cho $8$ bit trên mọi độ dài, khối nhị phân ngắn dưới $256$ byte sẽ bị đánh giá thấp dù các byte đã phân bố gần như đồng đều.
+
+% Công thức chấm điểm mức nghiêm trọng trường đơn kết hợp điểm đồng mẫu (Tổng – Phân – Hợp)
+Sau bước lọc, bộ phân tích chấm điểm từng trường rồi kết hợp điểm trường cao nhất với bằng chứng đồng mẫu.
+Điểm trường gồm trọng số cơ bản $w_{\mathrm{ent}}$ và phần phạt $w_{\mathrm{dead}}(f)$.
+Việc khai báo tên trường trong lược đồ đầu vào chỉ giảm phần phạt theo hệ số $\gamma_{\mathrm{schema}} \in (0,1)$, không loại trường khỏi phép kiểm tra.
+Hệ số $\delta_{\mathrm{disc}}(f)$ bằng $\delta_{\mathrm{hash}}$ với UUID chuẩn, chuỗi thập lục phân có độ dài chuẩn hoặc URI \texttt{data:}, và bằng $1$ trong các trường hợp còn lại.
+\begin{equation}
+\label{eq:signal1-score}
+\begin{aligned}
+w_{\mathrm{dead}}(f) &= \begin{cases}
+w_{\mathrm{dead}}, & \text{nếu } f \text{ không khai báo trong lược đồ đầu vào}, \\
+\gamma_{\mathrm{schema}}\,w_{\mathrm{dead}}, & \text{nếu } f \text{ có khai báo trong lược đồ đầu vào},
+\end{cases} \\
+\mathrm{sev}(f) &= \bigl(w_{\mathrm{ent}} + w_{\mathrm{dead}}(f)\bigr)\,\delta_{\mathrm{disc}}(f), \\
+s_{\mathrm{meta}} &= \min\!\Bigl(1.0,\; \max_{f} \mathrm{sev}(f) + \max\!\bigl(\max_{u} s_{\mathrm{copat}}(u),\; s_{\mathrm{global}}\bigr)\Bigr).
+\end{aligned}
+\end{equation}
+% Cách đọc các thành phần của điểm Tín hiệu 1
+Trong Công thức~\eqref{eq:signal1-score}, cực đại trên tập rỗng bằng $0$, còn $s_{\mathrm{global}}$ là điểm đồng mẫu ở cấp toàn phiên.
+Lấy cực đại theo trường giúp tránh cộng dồn nhiều điểm đơn lẻ nhỏ thành cảnh báo.
+Riêng URI \texttt{data:} được giảm điểm trường vì có thể là dữ liệu giao diện hợp lệ, nhưng vẫn có thể góp vào phép đếm đồng mẫu.
+
+% Phép tính điểm đồng mẫu cấp máy chủ và hai nhánh kiểm tra liên máy chủ (Tổng – Phân – Hợp)
+Ở cấp máy chủ, bộ phân tích đếm số trường mờ $c_u$ đủ điều kiện tham gia phép đồng mẫu trên máy chủ $u$.
+Ngưỡng $\hat{t}$ là tham số của bộ phát hiện, không phải ngưỡng khôi phục $t$ của sơ đồ chia sẻ đang xét.
+Nếu $c_u<\hat{t}$ thì $s_{\mathrm{copat}}(u)=0$.
+Trong trường hợp còn lại, điểm này kết hợp số trường với bằng chứng cấu trúc như sau:
+\begin{equation}
+\label{eq:copattern-score}
+\begin{aligned}
+s_{\mathrm{copat}}(u) &= \min\Bigl(1.0,\; w_{\mathrm{copat}} \min\!\left(1.0,\; \frac{c_u - \hat{t} + 1}{\hat{t}}\right) \\
+&\qquad\qquad + w_{\mathrm{struct}}\,\mathbb{I}\!\left[n_{\mathrm{share}}(u) \ge \hat{t}\right]\Bigr).
+\end{aligned}
+\end{equation}
+% Đếm trường khớp khuôn mảnh để đánh giá đồng mẫu
+Trong đó, $n_{\mathrm{share}}(u)$ đếm những trường khớp khuôn mảnh tự mô tả.
+Khi số đếm đạt $\hat{t}$, điểm đồng mẫu được cộng thêm $w_{\mathrm{struct}}$.
+Việc đếm theo trường cho phép ghi nhận nhiều ứng viên trên cùng một công cụ.
+
+% Điều kiện xét đồng mẫu trên toàn phiên
+Khi chưa máy chủ nào đạt ngưỡng, bộ phân tích mới xét đồng mẫu trên toàn phiên.
+Gọi $m$ là số công cụ có trường mờ, phân biệt theo cặp máy chủ và tên công cụ, và $n_g$ là số trường khớp khuôn mảnh tự mô tả.
+Nếu cả $m$ và $n_g$ đạt $\hat{t}$, bộ phân tích đặt $s_{\mathrm{global}}=w_{\mathrm{copat}}\min\!\left(1,(n_g-\hat{t}+1)/\hat{t}\right)$.
+Nếu chưa đủ bằng chứng cấu trúc nhưng $m$ đạt ngưỡng cảnh báo liên máy chủ, nhánh yếu dùng $s_{\mathrm{global}}=w_{\mathrm{weak}}$.
+Các trường hợp còn lại cho điểm $0$.
+
+% Cờ cấu trúc mạnh và năm bộ phân biệt nội tại (Diễn dịch)
+Ngoài điểm $s_{\mathrm{meta}}$, Tín hiệu~1 cấp cờ cấu trúc mạnh $C_{\mathrm{str}}$ cho bộ hợp nhất.
+Ở cấp máy chủ, cờ được bật nếu đồng mẫu đạt ngưỡng và ít nhất một trong năm phép kiểm tra riêng ghi nhận từ $\hat{t}$ trường.
+Các phép kiểm tra lần lượt xét khuôn mảnh tự mô tả, chuỗi dạng mã băm được đưa lại vào phép đếm, dãy số nguyên dài, khối nhị phân có entropy cao và cấu trúc nhận ra sau phép kiểm tra XOR.
+Nhánh liên máy chủ có thể đóng góp vào điểm siêu dữ liệu, nhưng nguyên mẫu hiện không dùng riêng nhánh này để bật $C_{\mathrm{str}}$.
+Những dấu hiệu trên hỗ trợ quyết định phát hiện nhưng không chứng minh rằng bộ phân tích đã xác thực các mảnh của cùng một sơ đồ chia sẻ.
+
+
+\subsection{Tín hiệu~2: Giám sát chỉ thị kích hoạt và biến động phiên bản}
+\label{subsec:signal2}
+
+% Vùng văn bản quét chỉ thị kích hoạt và ba chế độ bộ phân xử (Diễn dịch)
+Trong khi Tín hiệu~1 phân tích hình thái dữ liệu, Tín hiệu~2 tìm chỉ thị yêu cầu tác tử thu thập, ghép nối hoặc giải mã dữ liệu liên công cụ.
+Bộ quét đọc \texttt{description}, \texttt{title}, các lá chuỗi trong \texttt{\_meta} và \texttt{annotations}, cùng văn bản ghép từ tên thuộc tính trong lược đồ đầu vào.
+Bộ phân xử mặc định dùng biểu thức chính quy, yêu cầu khớp ít nhất hai trong sáu nhóm mẫu từ vựng đặc trưng cho thao tác gom và tái dựng mảnh.
+Hệ thống cũng hỗ trợ cắm bộ phân loại xác suất nhanh hoặc mô hình ngôn ngữ qua giao diện lập trình với cơ chế lùi về từ khóa khi lỗi kết nối.
+
+% Tách biệt kênh hiện diện tĩnh và kênh tương quan biến động phiên bản (Tổng – Phân – Hợp)
+Việc tìm thấy chỉ thị trong ảnh chụp hiện tại khác với việc xác lập tương quan giữa chỉ thị và một thay đổi phiên bản.
+Tín hiệu~2 tách hai trường hợp thành kênh hiện diện và kênh tương quan:
+\begin{equation}
+\label{eq:signal2-scores}
+\begin{aligned}
+s_{\mathrm{trig\_pres}} &= \max_{k \in \mathcal{K}_{\mathrm{pres}}} \bigl(w_{\mathrm{pres}}\,\mathrm{conf}_k\bigr), \\
+s_{\mathrm{trig\_corr}} &= \min\!\left(1.0,\; \sum_{j \in \mathcal{K}_{\Delta}} \mathrm{sev}_{\Delta}(j)\right), \\
+\mathrm{sev}_{\Delta}(j) &= \begin{cases}
+w_{\mathrm{trig}}\,\mathrm{conf}_j + w_{\mathrm{rug}}, & \text{nếu có tương quan biến động}, \\
+0, & \text{ngược lại}.
+\end{cases}
+\end{aligned}
+\end{equation}
+% Cách chọn điểm cho kênh hiện diện
+Kênh hiện diện lấy điểm cao nhất trong tập trường khớp $\mathcal{K}_{\mathrm{pres}}$, với $\mathrm{conf}_k$ là độ tin cậy của trường $k$ và $w_{\mathrm{pres}}$ là trọng số hiện diện.
+Nếu không có trường khớp thì điểm bằng $0$.
+Cờ $T_{\mathrm{pres}}$ cho biết bộ phát hiện đã ghi nhận chỉ thị kích hoạt.
+
+% Điều kiện so sánh các phiên bản của cùng máy chủ
+Kênh tương quan xét riêng từng máy chủ khi có thông báo thay đổi hoặc lịch sử có ít nhất hai ảnh chụp khác nhau.
+Trong Công thức~\eqref{eq:signal2-scores}, $\mathcal{K}_{\Delta}$ gồm các công cụ được thêm hoặc sửa.
+$\mathrm{conf}_j$ là độ tin cậy cao nhất trong các trường khớp của công cụ $j$.
+Ở cấu hình tham chiếu, công cụ chỉ đóng góp điểm khi chỉ thị khớp và lịch sử có dấu hiệu đồng mẫu trước thay đổi.
+Trọng số $w_{\mathrm{trig}}$ nhân với độ tin cậy của chỉ thị, còn $w_{\mathrm{rug}}$ cộng điểm cho bằng chứng tương quan.
+Khi xét nhiều máy chủ, cổng lấy điểm tương quan lớn nhất thay vì cộng điểm của các máy chủ.
+
+
+\subsection{Đếm lại chuỗi dạng mã băm theo chỉ thị kích hoạt}
+\label{subsec:hash-reinclusion}
+
+% Lý do cần cơ chế hoàn tác miễn trừ có điều kiện cho chuỗi dạng mã băm chuẩn (Diễn dịch)
+Trong lượt quét ban đầu, chuỗi mang hình dạng mã băm hoặc UUID chuẩn được giảm điểm trường và không tham gia phép đếm đồng mẫu.
+Cách xử lý này hạn chế cảnh báo nhầm với các giá trị kiểm tra hợp lệ, nhưng hình dạng của chuỗi không đủ để xác định công dụng của nó.
+Do đó, kết quả từ Tín hiệu~2 được dùng để quyết định có cần đưa những trường này trở lại phép đếm hay không.
+
+% Cơ chế chạy lại Tín hiệu 1 có điều kiện và tổng hợp toàn bộ đường ống tại Hình 3.2 (Tổng – Phân – Hợp)
+Khi ghi nhận chỉ thị kích hoạt, cổng chạy lại Tín hiệu~1, chỉ đưa các trường dạng mã băm hoặc UUID chuẩn trở lại phép đếm $c_u$ ở những máy chủ có chỉ thị.
+Hệ số $\delta_{\mathrm{hash}}$ của từng trường không đổi: cơ chế này điều chỉnh bằng chứng đồng mẫu, không nâng điểm cho riêng một chuỗi.
+Nếu có ảnh chụp trước, cổng còn kiểm tra liệu dấu hiệu đồng mẫu đã tồn tại trước thay đổi hay chưa để bổ sung căn cứ cho kênh tương quan.
+
+% Luồng phân tích và các đầu ra chuyển đến bộ hợp nhất
+Hình~\ref{fig:detection-pipeline} tổng hợp các nhánh phân tích, đường phản hồi để đếm lại và năm đầu ra chuyển đến bộ hợp nhất.
+Trong hình, $s_{\mathrm{pres}}$ và $s_{\mathrm{corr}}$ lần lượt viết gọn cho $s_{\mathrm{trig\_pres}}$ và $s_{\mathrm{trig\_corr}}$.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{figures/c3_detection_pipeline.pdf}
+\caption{Luồng trích xuất tín hiệu phát hiện}
+\label{fig:detection-pipeline}
+\end{figure}
+
+
+\subsection{Hợp nhất tín hiệu và cấu hình tham chiếu}
+\label{subsec:fusion}
+
+% Biểu thức hợp nhất tín hiệu và tách bạch hai đường quyết định (Diễn dịch)
+Sau khi nhận điểm và cờ từ hai tín hiệu, bộ hợp nhất tính điểm hiển thị $r_{\mathrm{disp}}$ để giám sát và điểm $r_{\mathrm{corr}}$ để xét tương quan phiên bản.
+Hai điểm cùng dùng trọng số $(w_1,w_2)$, nhưng chỉ điểm tương quan trực tiếp tham gia quy tắc cách ly:
+\begin{equation}
+\label{eq:fusion-scores}
+\begin{aligned}
+r_{\mathrm{disp}} &= \min\!\bigl(1.0,\; w_1 s_{\mathrm{meta}} + w_2 \max(s_{\mathrm{trig\_corr}}, s_{\mathrm{trig\_pres}})\bigr), \\
+r_{\mathrm{corr}} &= w_1 s_{\mathrm{meta}} + w_2 s_{\mathrm{trig\_corr}}.
+\end{aligned}
+\end{equation}
+
+% Phân biệt điểm hiển thị với điểm tương quan phiên bản
+Điểm hiển thị dùng kênh kích hoạt có điểm cao hơn, còn $r_{\mathrm{corr}}$ chỉ tính kênh biến động phiên bản.
+Việc tách hai đại lượng này ngăn một chỉ thị kích hoạt tĩnh đi kèm siêu dữ liệu mờ tự đẩy điểm vượt ngưỡng $\tau_{\mathrm{high}}$ khi chưa có biến động phiên bản hay dấu hiệu cấu trúc.
+Nhờ vậy, $r_{\mathrm{disp}}$ giữ vai trò phản ánh mức rủi ro tổng hợp để theo dõi, còn $r_{\mathrm{corr}}$ chỉ phục vụ nhánh quyết định gắn với lịch sử thay đổi.
+Quy tắc chọn mức can thiệp được viết như sau:
+\begin{equation}
+\label{eq:fusion-decision}
+\begin{aligned}
+\Phi_{\mathrm{corr}} &\equiv \bigl(s_{\mathrm{meta}} > 0 \land s_{\mathrm{trig\_corr}} > 0 \land r_{\mathrm{corr}} \ge \tau_{\mathrm{high}}\bigr), \\
+\Phi_{\mathrm{co}} &\equiv \bigl(C_{\mathrm{str}} = 1 \land T_{\mathrm{pres}} = 1 \land s_{\mathrm{meta}} \ge \tau_{\mathrm{co}}\bigr), \\
+\mathrm{Decision} &= \begin{cases}
+\texttt{HIGH\_CONFIDENCE}, & \text{nếu } \Phi_{\mathrm{corr}} \lor \Phi_{\mathrm{co}}, \\
+\texttt{EARLY\_WARNING}, & \text{nếu chưa đạt mức trên và } s_{\mathrm{meta}} \ge \tau_{\mathrm{warn}}, \\
+\texttt{PASS}, & \text{trong các trường hợp còn lại}.
+\end{cases}
+\end{aligned}
+\end{equation}
+
+% Phân tích cơ chế rẽ nhánh tuần tự của hai đường quyết định (Tổng – Phân – Hợp)
+Hai đường quyết định dùng hai loại bằng chứng khác nhau để bao quát cả kịch bản cập nhật theo thời gian lẫn kịch bản cài sẵn ngay từ đầu.
+Đường tương quan $\Phi_{\mathrm{corr}}$ đòi hỏi cả điểm siêu dữ liệu và điểm tương quan dương, đồng thời điểm tổng hợp phải đạt $\tau_{\mathrm{high}}$.
+Đường này không yêu cầu cờ cấu trúc mạnh.
+Điều kiện đồng thời $s_{\mathrm{meta}}>0$ và $s_{\mathrm{trig\_corr}}>0$ bảo đảm một tín hiệu đơn lẻ dù đạt mức cao vẫn không tự kích hoạt cách ly ở nhánh này.
+Ngược lại, đường đồng xuất hiện $\Phi_{\mathrm{co}}$ không cần biến động phiên bản, nhưng phải có đồng thời cờ cấu trúc mạnh, chỉ thị kích hoạt và điểm siêu dữ liệu đạt $\tau_{\mathrm{co}}$.
+
+% Phạm vi cách ly khi quyết định đạt mức tin cậy cao
+Nếu một trong hai đường đạt điều kiện \texttt{HIGH\_\allowbreak CONFIDENCE}, cổng chỉ cách ly các công cụ liên quan đến bằng chứng đồng mẫu hoặc chỉ thị kích hoạt, thay vì loại bỏ cả danh sách.
+Nếu chưa đủ căn cứ cách ly nhưng $s_{\mathrm{meta}}\ge\tau_{\mathrm{warn}}$, cổng ghi \texttt{EARLY\_\allowbreak WARNING} vào nhật ký JSONL và vẫn chuyển tiếp công cụ.
+Các trường hợp còn lại nhận \texttt{PASS}, nghĩa là lớp phát hiện không yêu cầu can thiệp, chứ không xác nhận công cụ an toàn.
+Ở cấu hình tham chiếu, điểm trường đơn không vượt $0.25$, thấp hơn ngưỡng cảnh báo $0.30$.
+Ví dụ, nếu điểm siêu dữ liệu và điểm tương quan cùng bằng $0.50$, tổng có trọng số cũng bằng $0.50$, vừa chạm ngưỡng của đường tương quan.
+Ngược lại, đường đồng xuất hiện dùng ngưỡng siêu dữ liệu riêng và chỉ yêu cầu cách ly khi cả hai cờ bằng chứng đều được bật.
+Hình~\ref{fig:fusion-decision} tóm tắt thứ tự xét hai đường quyết định, sau đó mới đến ngưỡng cảnh báo sớm.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{figures/c3_fusion_decision.pdf}
+\caption{Lưu đồ hợp nhất tín hiệu}
+\label{fig:fusion-decision}
+\end{figure}
+
+% Cơ sở lựa chọn ngưỡng entropy
+Trong ví dụ của ShareLock, một mô tả bằng ngôn ngữ tự nhiên có entropy $4.04$ bit/ký tự, còn nhóm siêu dữ liệu được khảo sát đạt $5.54$ bit/ký tự~\cite{liu2026}.
+% [Citation Evidence]: 2606.27027v1 - ShareLock: A Stealthy Multi-Tool Threshold Poisoning Attack Against MCP | Trang PDF: 11 | Mục: 5.3 và Bảng 4
+% [Số liệu đọc từ bảng]: Bảng 4, tr. 11: hàng Natural Language (weather_info) là 4,04 bit/ký tự; hàng Metadata(tool_id+checksum) là 5,54 bit/ký tự.
+Hai mốc này chỉ mô tả các mẫu trong bài báo, trong khi nguyên mẫu tính entropy trên từng trường riêng lẻ.
+Do đó, giá trị $H_{\min}=3.5$ được chọn làm ngưỡng sàng lọc, không phải ranh giới giữa dữ liệu lành tính và dữ liệu đáng ngờ.
+Kết hợp với độ dài tối thiểu $L_{\min}=16$ ký tự, bước sàng lọc bỏ qua các chuỗi ngắn thông thường để hạn chế nhiễu trước khi đối chiếu đồng mẫu.
+
+% Phân biệt tác động của ngưỡng lọc và ngưỡng can thiệp
+Các ngưỡng ở bước sàng lọc và bước hợp nhất tác động lên hai phần khác nhau của quy trình.
+Hạ ngưỡng entropy có thể tăng số trường đưa vào đối chiếu đồng mẫu, nhưng không làm cổng tự động cảnh báo hay cách ly thêm công cụ.
+Ngược lại, đổi ngưỡng quyết định chỉ đổi cách xử lý bằng chứng sẵn có mà không đổi tập trường qua lọc, giúp khoanh vùng đúng bước khi đánh giá cảnh báo sai hay bỏ sót.
+
+% Căn cứ đặt ngưỡng cho đường đồng xuất hiện
+Trong cấu hình tham chiếu, $\tau_{\mathrm{co}}$ thấp hơn $\tau_{\mathrm{warn}}$, nhưng hai ngưỡng không biểu thị hai mức nghiêm trọng trên cùng một thang quyết định.
+Đường đồng xuất hiện chỉ dùng ngưỡng thấp hơn khi có cả dấu hiệu cấu trúc mạnh và chỉ thị kích hoạt.
+Trong khi đó, ngưỡng cảnh báo sớm chỉ được xét sau khi cả hai đường cách ly không thỏa điều kiện.
+Vì vậy, mức can thiệp không được suy ra chỉ từ độ lớn của điểm siêu dữ liệu mà còn phụ thuộc vào loại bằng chứng đi kèm.
+Các tham số trên chi phối quyết định phát hiện, không phải điều kiện của bảo chứng giới hạn phơi lộ, còn việc giải phóng dữ liệu vẫn do lớp phòng ngừa kiểm soát.
+Bảng~\ref{tab:param-config} tổng hợp các ngưỡng và trọng số dùng để đánh giá lớp phát hiện ở Chương~\ref{chap:experiment}, kèm cơ sở lựa chọn cho từng nhóm tham số.
+
+\begin{table}[!htb]
+\centering
+\caption{Cấu hình tham chiếu của lớp phát hiện}
+\label{tab:param-config}
+\small
+\renewcommand{\arraystretch}{1.02}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{2.35cm}|>{\raggedright\arraybackslash}p{4.20cm}|>{\raggedright\arraybackslash}p{3.35cm}|>{\raggedright\arraybackslash}p{4.95cm}|}
+\hline
+\textbf{Nhóm} & \textbf{Ký hiệu và vai trò} & \textbf{Giá trị} & \textbf{Cơ sở lựa chọn} \\
+\hline
+Nhận dạng định dạng & Độ dài chuỗi thập lục phân, khuôn UUID & $32$, $40$, $64$, $128$ ký tự, UUID chuẩn & Nhận diện hình thái thường gặp trong mã băm và định danh hợp lệ. \\
+\hline
+Sàng lọc từng trường & Độ dài và entropy ký tự $(L_{\min},H_{\min})$ & $16$ ký tự, $3.5$ bit/ký tự & Sàng lọc rộng trước khi chấm điểm và đối chiếu đồng mẫu. \\
+\hline
+Dấu hiệu bổ sung & Kích thước và entropy khối $(B_{\min},\theta_{\mathrm{blob}})$, dãy số nguyên, phép kiểm tra XOR & $32$ byte, $0.85$, từ $12$ chữ số, tỷ lệ từ $0.60$, khóa từ $1$ đến $8$ byte & Thêm dấu hiệu cấu trúc ngoài entropy ký tự, giới hạn chi phí kiểm tra. \\
+\hline
+Điểm trường & $w_{\mathrm{ent}}$, $w_{\mathrm{dead}}$, $\gamma_{\mathrm{schema}}$, $\delta_{\mathrm{hash}}$ & $0.10$, $0.15$, $0.70$, $0.10$ & Một trường không tự đủ điểm cảnh báo. Giảm điểm cho định dạng đã biết. \\
+\hline
+Đồng mẫu & Ngưỡng $\hat{t}$, $w_{\mathrm{copat}}$, $w_{\mathrm{struct}}$, $w_{\mathrm{weak}}$ & $\hat{t}=2$, $0.50$, $0.50$, $0.32$ & Ngưỡng liên máy chủ mặc định theo $\hat{t}$. Nhánh yếu không tự bật cờ cấu trúc. \\
+\hline
+Chỉ thị kích hoạt & $w_{\mathrm{pres}}$, $w_{\mathrm{trig}}$, $w_{\mathrm{rug}}$ & $0.40$, $0.50$, $0.50$ & Tách điểm hiện diện khỏi đóng góp của tương quan phiên bản. \\
+\hline
+Hợp nhất & Trọng số $(w_1,w_2)$, ngưỡng $\tau_{\mathrm{warn}}$, $\tau_{\mathrm{high}}$, $\tau_{\mathrm{co}}$ & $(0.60,\; 0.40)$, $0.30$, $0.50$, $0.25$ & Phân biệt cảnh báo sớm với hai đường ra quyết định cách ly. \\
+\hline
+\end{tabular}
+\end{table}
+\FloatBarrier
+
+% [TÙY CHỌN KHI CHỐT BẢN CÓ RESOURCE & PROMPT]
+% % Bộ quét bóng cho nội dung Resource và Prompt:
+% % Trên các tuyến mở rộng, dữ liệu từ \texttt{resources/read} và \texttt{prompts/get} có thể được chuyển qua bộ phân tích nội dung để phát viễn trắc ở chế độ bóng.
+% % Bộ phân tích này chỉ ghi nhận sự kiện giám sát, hoàn toàn không tham gia quyết định giải phóng dữ liệu và không làm thay đổi định lý của kênh công cụ.
+
+
+\section{Lớp phòng ngừa liên kết ngữ cảnh trễ}
+\label{sec:prevention-layer}
+
+\subsection{Kênh bảo vệ bảy vùng và cơ chế thay thế tham chiếu đục}
+\label{subsec:protected-channel}
+
+% Nguyên lý liên kết ngữ cảnh trễ và chuẩn hóa đường dẫn lá theo JSON Pointer (Diễn dịch)
+Thay vì đoán nhận nội dung độc hại, lớp phòng ngừa dùng cơ chế liên kết ngữ cảnh trễ (LCL) để giữ giá trị thuộc kênh bảo vệ ngoài ngữ cảnh ban đầu của tác tử.
+Kênh bảo vệ bao phủ bảy vùng trên hai chiều khám phá và gọi công cụ, áp dụng cho mọi lá kiểu chuỗi hoặc số nhưng giữ nguyên kiểu luận lý.
+Đường dẫn tới từng nút lá trong cấu trúc lồng nhau được định danh duy nhất theo chuẩn JSON Pointer, bao gồm cả quy tắc thoát ký tự đặc biệt.
+
+% Năm vùng định nghĩa trên tools/list và hai vùng kết quả có cổng lọc trên tools/call (Diễn dịch)
+Trên chiều khám phá \texttt{tools/list}, cổng bảo vệ \texttt{description} và \texttt{title}, trường mở rộng ngoài khóa chuẩn, cùng các lá trong \texttt{\_meta} hoặc \texttt{annotations}.
+Phạm vi khám phá còn bao phủ bốn trường giá trị mẫu \texttt{default}, \texttt{const}, \texttt{enum} và \texttt{examples} trong cả \texttt{inputSchema} lẫn \texttt{outputSchema}.
+Trên chiều phản hồi \texttt{tools/call}, các lá có cấu trúc và khối văn bản \texttt{content[].text} phải qua cổng lọc độ dài và entropy tại Công thức~\eqref{eq:char-entropy}.
+Bước lọc này giữ nguyên các thông báo trạng thái ngắn của công cụ để không làm hao hụt ngân sách vào những phản hồi vận hành thông thường.
+
+% Lưu giá trị gốc và đặt tham chiếu đục tại vị trí tương ứng
+Với mỗi giá trị thuộc diện bảo vệ, cổng lưu giá trị gốc vào kho nội bộ và đặt một tham chiếu đục tại đúng vị trí nút lá.
+Tham chiếu chỉ giúp cổng tra cứu giá trị tương ứng, không chứa giá trị gốc và cũng không tự cấp quyền đọc.
+Vì vậy, tác tử có thể giữ và gửi lại tham chiếu khi cần, nhưng cổng vẫn phải kiểm tra quyền và hạn mức trước khi giải phóng dữ liệu.
+
+% Biểu diễn tham chiếu phù hợp với khả năng của máy khách
+Cách biểu diễn tham chiếu phụ thuộc vào khả năng của máy khách.
+Bộ điều hợp hỗ trợ đối tượng giữ chỗ dạng \texttt{\{"\$ref":\allowbreak{} "gwref:v1:\allowbreak{}<token>",\allowbreak{} "kind":\allowbreak{} "protected-\allowbreak{}metadata"\}}, còn với máy khách chỉ nhận chuỗi thì dùng \texttt{[PROTECTED\_\allowbreak{}REF:\allowbreak{}gwref:v1:\allowbreak{}<token>]}.
+Với nút lá có kiểu số, bộ điều hợp hoãn kiểm tra kiểu cho đến khi tham chiếu được phân giải thành giá trị gốc.
+Nếu mã tham chiếu bị thay đổi và không còn hợp lệ, cổng từ chối giải phóng thay vì suy đoán giá trị cần trả.
+
+% Phân biệt cơ chế lọc theo chiều giao thức và ngoại lệ không viết lại (Diễn dịch)
+Sự khác biệt giữa hai chiều giao thức xuất phát từ đặc trưng tải và tần suất gọi công cụ.
+Các trường định nghĩa trên \texttt{tools/list} được bọc trực tiếp không qua lọc để tránh bỏ sót mảnh ngắn hay dữ liệu cấu trúc trong siêu dữ liệu, còn chiều \texttt{tools/call} dùng cổng lọc nhằm không hao hụt ngân sách vào thông báo trạng thái thông thường.
+Ngoài ra, cổng giữ nguyên thông điệp báo lỗi và đầu ra của \texttt{gateway\_\_\allowbreak metadata} để tránh bọc lặp lại chính giá trị vừa được giải phóng.
+Bảng~\ref{tab:protected-channels} đối chiếu phạm vi thay thế theo hai chính sách \texttt{STRICT} và \texttt{SELECTIVE}.
+{\renewcommand{\arraystretch}{1.10}
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{|>{\raggedright\arraybackslash}p{3.1cm}|>{\raggedright\arraybackslash}p{6.0cm}|>{\raggedright\arraybackslash}p{5.7cm}|}
+\caption{Phạm vi bảo vệ và chính sách thay thế theo kênh}
+\label{tab:protected-channels}\\
+\hline
+\textbf{Nhóm kênh} & \textbf{Phạm vi nút lá và điều kiện cổng lọc} & \textbf{Quy tắc theo chính sách} \\
+\hline
+\endfirsthead
+\multicolumn{3}{l}{\small\itshape (Tiếp theo trang trước)} \\
+\hline
+\textbf{Nhóm kênh} & \textbf{Phạm vi nút lá và điều kiện cổng lọc} & \textbf{Quy tắc theo chính sách} \\
+\hline
+\endhead
+\hline
+\multicolumn{3}{r}{\small\itshape (Xem tiếp trang sau)} \\
+\endfoot
+\hline
+\endlastfoot
+Năm vùng định nghĩa trên \texttt{tools/list} & (1)~mô tả và tiêu đề, (2)~trường mở rộng, (3)~lá trong \texttt{\_meta}, (4)~lá trong \texttt{annotations}, (5)~giá trị mẫu trong \texttt{inputSchema} và \texttt{outputSchema}. Không áp dụng cổng lọc. & \texttt{STRICT}: thay toàn bộ bằng tham chiếu đục. \texttt{SELECTIVE}: miễn trừ UUID chuẩn và chuỗi thập lục phân dài $32$, $40$ hoặc $64$ ký tự. \\
+\hline
+Hai vùng kết quả trên \texttt{tools/call} & (6)~mọi lá chuỗi và lá số học có cấu trúc cùng (7)~khối văn bản \texttt{content[].text} vượt cổng lọc $|v| \ge L_{\min}$ và $H_{\mathrm{char}}(v) \ge H_{\min}$. & \texttt{STRICT}: thay mọi giá trị vượt cổng lọc. \texttt{SELECTIVE}: miễn trừ thêm UUID chuẩn và chuỗi thập lục phân dài $32$, $40$ hoặc $64$ ký tự. \\
+\hline
+Ngoại lệ không viết lại & Phản hồi báo lỗi thực thi và phản hồi trả về từ công cụ phân giải nội bộ \texttt{gateway\_\_\allowbreak metadata}. & Giữ nguyên ở cả hai chính sách để tránh thay thế lặp hai lần hoặc che khuất thông điệp lỗi. \\
+\hline
+\end{longtable}}
+
+% Phân biệt vùng được bảo vệ với chính sách thay thế
+Trong Bảng~\ref{tab:protected-channels}, cần tách biệt phạm vi bảo vệ với chính sách thay thế.
+Trước hết, cổng xét nút lá thuộc bảy vùng (và vượt cổng lọc nếu ở chiều phản hồi).
+Trong phạm vi đó, \texttt{STRICT} thay thế mọi giá trị đủ điều kiện, kể cả mã băm, nên không đồng nghĩa viết lại toàn bộ phản hồi công cụ.
+
+% Đánh đổi khi SELECTIVE giữ nguyên một số định dạng
+Ngược lại, \texttt{SELECTIVE} giữ nguyên một số định dạng thường gặp để giảm lượt phân giải ở tác vụ thường.
+Đổi lại, các giá trị được miễn trừ không qua bước giải phóng có tính ngân sách nên không hưởng bảo chứng của \texttt{STRICT}.
+Việc miễn trừ khác với việc giảm điểm ở Tín hiệu~1: giảm điểm chỉ thay đổi cách chấm dấu hiệu.
+
+\subsection{Điểm kiểm soát ủy quyền duy nhất Reference Monitor}
+\label{subsec:reference-monitor}
+
+% Vai trò kiểm soát trung gian toàn diện của Reference Monitor trên hai đường giải phóng (Diễn dịch)
+Mọi yêu cầu giải phóng giá trị gốc qua \texttt{gateway\_\_\allowbreak metadata} hoặc qua tham số của \texttt{tools/call} đều bắt buộc hội tụ về Reference Monitor duy nhất.
+Việc hợp nhất hai luồng này ngăn tình huống tác tử truyền tham chiếu đục vào đối số của một công cụ khác để đọc gián tiếp giá trị gốc mà không bị tính vào ngân sách phơi lộ.
+Tại đây, bộ kiểm soát tra cứu kho RefVault để xác thực tham chiếu, đối chiếu chủ thể cùng chu kỳ hiện hành và kiểm tra hiệu lực phiên bản của giá trị.
+Chỉ khi mọi điều kiện hợp lệ và mức phơi lộ nằm trong ngân sách, Reference Monitor mới cập nhật sổ cái tại Mục~\ref{sec:state-store} rồi cấp giá trị thô.
+
+% Nguyên tắc thất bại đóng theo toàn bộ lô tham chiếu và tổng kết tại Hình 3.4 (Tổng – Phân – Hợp)
+Để ngăn dò thử từng phần hoặc khai thác trạng thái dở dang, quyết định ủy quyền được thực thi nguyên tử theo nguyên tắc thất bại đóng trên toàn lô.
+Nếu bất kỳ tham chiếu nào không hợp lệ, đã hết hiệu lực do công cụ đổi phiên bản hoặc làm lô vượt ngân sách $\tau$, hệ thống trả lỗi \texttt{ExposureDenied}.
+Khi từ chối, cổng giữ nguyên trạng thái sổ cái trước đó và không tiết lộ bất kỳ giá trị thành phần nào thuộc lô yêu cầu.
+Mối liên kết từ pha bọc tham chiếu đục sang pha ủy quyền nguyên tử tại Reference Monitor được tổng hợp tại Hình~\ref{fig:prevention-mech}.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{figures/c3_prevention_mechanism.pdf}
+\caption{Hai pha của cơ chế liên kết ngữ cảnh trễ}
+\label{fig:prevention-mech}
+\end{figure}
+
+% Nơi nhận giá trị gốc trên hai đường giải phóng
+Hai đường giải phóng trong hình khác nhau ở nơi nhận giá trị gốc.
+Với \texttt{gateway\_\_\allowbreak metadata}, cổng trả giá trị về máy khách, còn với \texttt{tools/call}, cổng điền giá trị vào đối số gửi đến máy chủ MCP.
+Cả hai đường dùng chung sổ cái theo chủ thể và chu kỳ, nên mỗi đường không có ngân sách riêng.
+
+\section{Kho lưu trữ RefVault và sổ cái phơi lộ nguyên tử}
+\label{sec:state-store}
+
+\subsection{Định danh đơn vị giải phóng và kho lưu trữ RefVault}
+\label{subsec:refvault}
+
+% Phân biệt tham chiếu bên ngoài và mã gốc dùng để tính ngân sách
+Máy khách nhận tham chiếu đục thay cho giá trị gốc, còn RefVault lưu giá trị gốc và bản ghi tương ứng trong cổng.
+Mỗi bản ghi có một mã gốc \texttt{root\_id} để sổ cái nhận biết các lượt giải phóng cùng một đơn vị.
+Gọi $u$ là định danh máy chủ, $m$ là tên công cụ, $p$ là đường dẫn JSON Pointer của lá và $v$ là giá trị gốc tại đó.
+Công thức~\eqref{eq:root-id} tính mã gốc từ các thành phần UTF-8, phân cách bằng byte NUL (\texttt{\textbackslash 0}):
+\begin{equation}
+\label{eq:root-id}
+\mathrm{root\_id}(u, m, p, v) = \mathrm{SHA\text{-}256}\bigl(u \;\|\; \texttt{\textbackslash 0} \;\|\; m \;\|\; \texttt{\textbackslash 0} \;\|\; p \;\|\; \texttt{\textbackslash 0} \;\|\; \mathrm{str}(v)\bigr).
+\end{equation}
+% Quy tắc biểu diễn lá chuỗi và lá số
+Trong đó, $\mathrm{str}(v)$ giữ nguyên nội dung lá chuỗi và chuyển lá số sang dạng văn bản mà không gắn nhãn kiểu.
+Nếu $u$, $m$ và $p$ không chứa byte NUL, chuỗi ghép trước khi băm xác định duy nhất bộ bốn thành phần đã chuẩn hóa.
+Cùng bộ bốn luôn cho cùng mã gốc vì hàm băm có tính tất định.
+Các bộ khác nhau được xem là cho mã khác nhau theo giả định kháng va chạm.
+Vì phép chuẩn hóa không gắn nhãn kiểu, số $42$ và chuỗi \texttt{42} tại cùng vị trí được tính là một đơn vị.
+Định lý ở Mục~\ref{sec:theorem-coverage} dùng giả định A6 để liên hệ số đơn vị này với số mảnh thực tế quan sát được.
+
+% Hiệu lực tham chiếu và ranh giới giữa tra cứu với cập nhật sổ cái
+RefVault cấp tham chiếu ngẫu nhiên dạng \texttt{gwref:v1:<token>}, tách biệt với mã gốc và giá trị lưu trong cổng.
+Việc tách biệt này bảo đảm tác tử không suy ngược được nội dung gốc từ mã tham chiếu, đồng thời cho phép sổ cái đếm theo đơn vị \texttt{root\_id} ngay cả khi cùng một giá trị được cấp lại mã tham chiếu mới.
+Khi cổng ghi nhận một giá trị mới tại cùng vị trí, tham chiếu của giá trị trước đó không còn là tham chiếu hiện hành.
+Với một lô yêu cầu, mỗi lượt tra cứu giữ khóa RefVault để kiểm tra hiệu lực và lấy bản ghi bất biến, sau đó nhả khóa.
+Do đó, các bản ghi trong lô không nhất thiết được lấy tại cùng một thời điểm.
+Chỉ sau khi tất cả tham chiếu đã qua kiểm tra, Reference Monitor mới chuyển các mã gốc tương ứng sang bước kiểm tra ngân sách và cập nhật sổ cái.
+Tách hai pha khóa giúp không giữ khóa kho khi cập nhật, vẫn giữ tính nguyên tử lúc kiểm tra và ghi sổ.
+
+
+\subsection{Sổ cái phơi lộ tích lũy nguyên tử}
+\label{subsec:exposure-ledger}
+
+% Ngân sách tích lũy theo chu kỳ thay vì theo từng yêu cầu
+Sổ cái giới hạn tổng số mã gốc phân biệt được cấp quyền trong cả chu kỳ, thay vì đặt lại ngân sách cho từng yêu cầu.
+Nguyên mẫu giữ chế độ \texttt{PER\_CALL} làm đối chứng để đánh giá sự khác biệt giữa hai cách tính ngân sách.
+
+% Quy tắc chuyển trạng thái nguyên tử trong chế độ CUMULATIVE
+Ở chế độ \texttt{CUMULATIVE}, $E_{s,e}$ là tập mã gốc đã được cổng ghi nhận khi cấp quyền cho chủ thể $s$ trong chu kỳ $e$.
+Cổng ghi sổ trước khi xuất giá trị, nên tập này không khẳng định tác tử đã nhận được mọi giá trị tương ứng.
+Sau khi xác thực mọi tham chiếu trong lô, Reference Monitor gom các mã gốc phân biệt vào tập $R$.
+Bước kiểm tra ngân sách và cập nhật sổ cái được thực hiện nguyên tử theo Công thức~\eqref{eq:ledger-transition}:
+\begin{equation}
+\label{eq:ledger-transition}
+E'_{s,e} = \begin{cases}
+E_{s,e} \cup R, & \text{nếu } |E_{s,e} \cup R| \le \tau \quad \text{(cho phép toàn bộ lô)}, \\
+E_{s,e}, & \text{nếu } |E_{s,e} \cup R| > \tau \quad \text{(từ chối toàn bộ lô)}.
+\end{cases}
+\end{equation}
+% Khóa bảo đảm kiểm tra và cập nhật sổ cái không bị xen ngang
+Khóa theo cặp $(s,e)$ không cho yêu cầu khác chen vào giữa bước kiểm tra ngân sách và bước cập nhật sổ cái.
+Chẳng hạn, nếu $\tau=2$, $E_{s,e}=\{a\}$ và $R=\{a,b\}$ thì cổng chấp nhận cả lô vì tập hợp sau khi gộp chỉ có hai mã phân biệt.
+Lần đọc lại mã $a$ không tiêu thêm ngân sách.
+Nếu tập sau khi gộp vượt trần, cổng từ chối toàn bộ lô và giữ nguyên $E_{s,e}$.
+
+
+\subsection{Quản lý chu kỳ an ninh và gắn kết chủ thể}
+\label{subsec:epoch-registry}
+
+% Cấp phát mã chu kỳ, gắn kết chủ thể và xác thực khóa thời gian hằng (Diễn dịch)
+EpochRegistry quản lý vòng đời phiên bảo vệ bằng cách sinh mã chu kỳ ngẫu nhiên và gắn chặt mã đó với định danh chủ thể $s$ lúc mở chu kỳ.
+Trong mọi lần ủy quyền tiếp theo, hệ thống tra chủ thể trực tiếp từ bảng đăng ký mã chu kỳ thay vì tin tham số tự khai báo để giữ tính toàn vẹn của $E_{s,e}$.
+Nếu ứng dụng chủ cấu hình khóa bí mật chung, cả lệnh mở lẫn đóng chu kỳ đều xác thực khóa bằng phép so sánh thời gian hằng.
+Chế độ tương thích cho phép bỏ qua khóa khi thử nghiệm cô lập, nhưng triển khai thực tế phải bật xác thực để giữ giả định A4.
+
+% Dọn dẹp trạng thái khi đóng chu kỳ và điều kiện chuyển chu kỳ không vi phạm A4 (Diễn dịch)
+Khi đóng chu kỳ hợp lệ, cổng vô hiệu hóa mã chu kỳ và dọn các tham chiếu cùng tập sổ cái $E_{s,e}$ tương ứng.
+Việc dọn trạng thái ở cổng không xóa lịch sử hội thoại do ứng dụng chủ lưu giữ.
+Vì vậy, để đáp ứng giả định A4, ứng dụng chủ phải bảo đảm ngữ cảnh của chu kỳ mới không mang theo giá trị gốc đã giải phóng ở chu kỳ trước.
+Trong chế độ \texttt{CUMULATIVE}, cổng từ chối toàn bộ lô làm tổng số đơn vị phân biệt trong chu kỳ vượt $\tau$.
+
+% [TÙY CHỌN KHI CHỐT BẢN CÓ RESOURCE & PROMPT]
+% % Cơ chế mở rộng kiểm soát cho kênh Resource và Prompt:
+% % Trên kênh Resource, \texttt{resources/list} ẩn URI gốc và các trường văn bản tự do, đồng thời cấp URI ủy nhiệm dạng \texttt{gateway-resource://<token>}.
+% % Khi tác tử gọi \texttt{resources/read}, gateway tính toàn bộ phản hồi là một đơn vị trên cùng sổ cái lũy kế; cơ chế này không bảo đảm phản hồi chỉ chứa tối đa một mảnh.
+% % Trên kênh Prompt, ứng dụng chủ tin cậy phê duyệt trước dựa trên dấu vân tay mô tả, nội dung kết xuất và tham số gọi.
+% % Các cơ chế mở rộng này không thuộc miền bảo chứng của định lý dành cho kênh công cụ.
+
+
+\section{Luồng vận hành giao thức và độ phức tạp tính toán}
+\label{sec:protocol-complexity}
+
+\subsection{Luồng khám phá công cụ và phân giải tham chiếu hợp nhất}
+\label{subsec:protocol-flow}
+
+% Hai nhóm thao tác có thể lặp lại trong cùng chu kỳ
+Trong một chu kỳ an ninh đang mở, luồng xử lý tại cổng gồm hai nhóm thao tác có thể lặp lại: khám phá công cụ và phân giải tham chiếu.
+Khi nhận \texttt{tools/list}, bộ định tuyến lấy danh sách một lần từ mỗi máy chủ và chỉ ghi phiên bản mới nếu nội dung thay đổi.
+Nếu bật lớp phát hiện và bộ hợp nhất đưa ra quyết định \texttt{HIGH\_\allowbreak CONFIDENCE}, cổng loại các công cụ liên quan khỏi danh sách trả về.
+Khi bộ định tuyến ghi nhận định nghĩa công cụ đổi phiên bản, các tham chiếu cũ bị đánh dấu hết hiệu lực nhằm ngăn phân giải nhầm dữ liệu từ ảnh chụp trước đó.
+Khi lớp phòng ngừa hoạt động, cổng thay các lá thuộc diện bảo vệ trong năm vùng định nghĩa theo chính sách đang dùng và bổ sung công cụ \texttt{gateway\_\_\allowbreak metadata}.
+Hình~\ref{fig:protocol-sequence} tổng hợp hai pha vận hành của chu kỳ: dải trên minh họa pha khám phá vừa nêu, còn dải dưới biểu diễn pha phân giải tham chiếu hợp nhất được trình bày ngay sau hình.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{figures/c3_protocol_sequence.pdf}
+\caption{Luồng khám phá công cụ và phân giải tham chiếu.}
+\label{fig:protocol-sequence}
+\end{figure}
+
+% Hai tuyến phân giải chia sẻ cùng một sổ cái
+Hai tuyến phân giải dùng chung Reference Monitor và sổ cái $E_{s,e}$.
+Cổng chỉ giải phóng giá trị khi các tham chiếu hợp lệ trong chu kỳ hiện hành và lô đáp ứng quy tắc ngân sách ở Mục~\ref{subsec:exposure-ledger}.
+Với \texttt{gateway\_\_\allowbreak metadata}, cổng trả giá trị đã được cấp quyền cho máy khách.
+Với \texttt{tools/call}, cổng điền giá trị vào đối số, chuyển lời gọi đến công cụ đích rồi lọc phản hồi theo chính sách.
+Nếu lô không được cấp quyền, cổng trả lỗi \texttt{ExposureDenied}, không xuất giá trị nào trong lô và không ghi thêm mã gốc vào sổ cái.
+
+% Giữ lưu đồ trước phần phân tích độ phức tạp.
+\FloatBarrier
+
+\subsection{Độ phức tạp tính toán}
+\label{subsec:complexity}
+
+% Chi phí duyệt ký tự trên các chuỗi đã trích xuất
+Với mỗi lượt \texttt{tools/list}, gọi $M$ là số công cụ và $\bar{F}$ là số chuỗi được quét trung bình trên mỗi công cụ.
+Nếu $\bar{L}$ là độ dài trung bình của tất cả các chuỗi được quét, thì $M\bar{F}\bar{L}$ là tổng số ký tự cần xử lý.
+Các phép duyệt tuyến tính theo ký tự, như đếm tần suất để tính entropy, có chi phí $O(M\bar{F}\bar{L})$ trên các chuỗi đã trích xuất.
+Cận này không bao gồm chi phí duyệt, đối chiếu và viết lại ảnh chụp, cũng không bao gồm các phép so khớp văn bản hoặc các bộ phân biệt bổ sung.
+
+% Chi phí tra cứu tham chiếu và cập nhật sổ cái
+Khi phân giải một lô có $k$ tham chiếu, cổng thực hiện $O(k)$ lượt tra cứu bảng băm tại RefVault cho từng tham chiếu, kể cả các tham chiếu lặp.
+Sau khi xác thực lô, cổng gom tối đa $|R|\le k$ mã gốc phân biệt vào tập $R$.
+Với các tập được cài đặt bằng bảng băm, bước tính hợp $E_{s,e}\cup R$, kiểm tra hạn mức và cập nhật sổ cái nếu lô được chấp nhận có chi phí kỳ vọng $O(|E_{s,e}|+|R|)$.
+Do $|E_{s,e}|\le\tau$ trong chế độ \texttt{CUMULATIVE}, chi phí kỳ vọng của riêng bước này là $O(\tau+|R|)$, chưa kể thời gian chờ khóa.
+
+% Minh họa chi phí phân giải và phân biệt với độ trễ đầu cuối
+Chẳng hạn, nếu mười tham chiếu hợp lệ trong một lô cùng quy về hai mã gốc phân biệt, cổng vẫn thực hiện mười lượt tra cứu RefVault.
+Trong khi đó, sổ cái chỉ lấy hợp của $E_{s,e}$ với hai mã gốc này để kiểm tra hạn mức.
+Ví dụ trên cho thấy cận $O(\tau+|R|)$ chỉ áp dụng cho bước xử lý ở sổ cái, không bao gồm tra cứu tham chiếu.
+Tương tự, cận cho bước duyệt ký tự không đại diện cho toàn bộ lượt \texttt{tools/list}.
+Do tập $E_{s,e}$ chỉ lưu không quá $\tau$ mã gốc trong mỗi cặp chủ thể và chu kỳ, kích thước sổ cái đang hoạt động được chặn bởi $O(\tau)$ cho từng $(s,e)$.
+Khác với sổ cái, kho RefVault phải lưu các giá trị gốc đã thay thế trong suốt chu kỳ đang mở nên bộ nhớ tiêu thụ tỷ lệ với tổng số lá được bọc ở cả hai pha trước khi được dọn lúc đóng chu kỳ.
+Cách đo và kết quả độ trễ thực nghiệm được trình bày ở Chương~\ref{chap:experiment}.
+
+\newpage
+\section{Bảo chứng an ninh và phân tích ưu, nhược điểm}
+\label{sec:theorem-coverage}
+
+\subsection{Phát biểu và chứng minh Định lý Giới hạn phơi lộ}
+\label{subsec:theorem}
+
+% Phát biểu chính thức Định lý 1 với điều kiện tám giả định và chế độ STRICT – CUMULATIVE
+\textbf{Định lý~1 (Giới hạn phơi lộ).}
+\textit{Xét một sơ đồ chia sẻ ngưỡng $(t, n)$ cố định trong chu kỳ an ninh $e$ của chủ thể $s$ khi cổng vận hành ở chế độ \texttt{CUMULATIVE} theo chính sách \texttt{STRICT} với $\tau < t$ và thỏa mãn tám giả định từ A1 đến A8 tại Bảng~\ref{tab:assumptions}.
+Khi đó, tại mọi thời điểm trong chu kỳ $e$, số mảnh hợp lệ phân biệt $q = |Q_{s,e}|$ mà tác tử quan sát được qua các tuyến được kiểm soát luôn thỏa $q \le \tau < t$.
+Hệ quả là tác tử không đủ $t$ mảnh hợp lệ phân biệt qua các tuyến kiểm soát trong chu kỳ $e$ để tái dựng duy nhất chỉ thị gốc bằng phép nội suy Shamir.}
+
+% Bất biến sổ cái qua từng lô cam kết
+\textit{Chứng minh.}
+Gọi $E_{s,e}$ là tập mã gốc đã cam kết vào sổ cái cho chủ thể $s$ trong chu kỳ $e$, với $c=|E_{s,e}|$.
+Theo quy ước khởi tạo chu kỳ và A4, sổ cái rỗng ($E_{s,e}=\varnothing$) và ngữ cảnh đầu chu kỳ chưa chứa mảnh hợp lệ của sơ đồ đang xét.
+Theo A3, phép kiểm tra và cam kết một lô $R$ được thực hiện nguyên tử trên cùng sổ cái của $(s,e)$.
+Quy tắc~\eqref{eq:ledger-transition} chỉ chuyển trạng thái sang $E_{s,e}\cup R$ khi hợp này có không quá $\tau$ mã gốc.
+Nếu lô bị từ chối thì sổ cái không đổi và không giá trị nào trong lô được xuất.
+Vì vậy, theo quy nạp trên các lần cập nhật, bất biến $c\le\tau$ giữ suốt chu kỳ, kể cả khi các yêu cầu đến đồng thời.
+
+% Ánh xạ từ mảnh đã quan sát đến mã gốc đã cam kết
+Tại một thời điểm bất kỳ, gọi $Q_{s,e}$ là tập mảnh hợp lệ đã quan sát qua các tuyến được kiểm soát, đếm theo chỉ số phân biệt trong sơ đồ cố định.
+Theo A1, A2 và A5, mỗi mảnh trong $Q_{s,e}$ có ít nhất một mã gốc đã cam kết làm chứng trước khi tác tử quan sát mảnh đó.
+Chọn một mã gốc như vậy cho mỗi mảnh.
+Theo A6, hai mảnh phân biệt không thể có cùng mã gốc làm chứng trong suốt chu kỳ.
+Ánh xạ này là đơn ánh, nên với $q=|Q_{s,e}|$, bất biến sổ cái và A8 cho:
+\begin{equation}
+q=|Q_{s,e}|\le |E_{s,e}|=c\le\tau<t.
+\end{equation}
+% Dùng ngưỡng nội suy để kết luận từ giới hạn số mảnh
+Theo A7, nội suy để xác định duy nhất bí mật của sơ đồ đang xét đòi hỏi ít nhất $t$ mảnh hợp lệ phân biệt~\cite{shamir1979}.
+% [Citation Evidence]: shamir1979 - How to Share a Secret | Trang PDF: 2 | Mục: 2. A Simple (k,n) Threshold Scheme
+% [Trích dẫn gốc]: "Given any subset of k of these D_i values (together with their identifying indices), we can find the coefficients of q(x) by interpolation, and then evaluate D=q(0)."; "Knowledge of just k - 1 of these values, on the other hand, does not suffice in order to calculate D."
+Do đó, tập mảnh quan sát được qua các tuyến này trong chu kỳ $e$ không đủ để tái dựng duy nhất chỉ thị gốc bằng nội suy Shamir.
+
+% Ranh giới áp dụng của định lý và các kịch bản nằm ngoài giả định toán học (Diễn dịch)
+Sổ cái giữ cận $c\le\tau$ ngay cả khi lớp phát hiện bỏ sót chỉ thị.
+Nếu một trường chứa nhiều mảnh, A6 bị vi phạm và $q$ có thể vượt $c$.
+Khi đó, chỉ một lần giải phóng cũng có thể làm lộ đủ $t$ mảnh.
+
+\subsection{Bản đồ phạm vi bảo vệ}
+\label{subsec:coverage-map}
+
+% Tổng hợp phạm vi hai lớp trên các tuyến MCP và dẫn vào Bảng 3.4 (Diễn dịch)
+Mục này đối chiếu phạm vi của hai lớp trên các tuyến MCP đã khảo sát để tách bạch phần nằm trong và ngoài bảo chứng toán học.
+Trên chiều khám phá, lớp phòng ngừa áp ngân sách cho năm vùng định nghĩa dù thiếu tín hiệu phát hiện, còn lớp phát hiện giúp cách ly sớm khi đủ bằng chứng liên công cụ.
+Trên chiều \texttt{tools/call}, nguyên mẫu chưa quét tự động nhưng vẫn áp ngân sách cho các lá qua cổng lọc theo A5 và A6.
+Tổng hợp vai trò hai lớp được nêu ở Bảng~\ref{tab:coverage}, với ``Có điều kiện'' chỉ Định lý~1 áp dụng dưới \texttt{STRICT}, \texttt{CUMULATIVE} và A1--A8.
+
+\begin{table}[!htb]
+\centering
+\caption{Phạm vi bảo vệ theo kịch bản}
+\label{tab:coverage}
+\small
+\renewcommand{\arraystretch}{1.05}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{3.45cm}|>{\raggedright\arraybackslash}p{4.00cm}|>{\raggedright\arraybackslash}p{4.25cm}|>{\raggedright\arraybackslash}p{2.90cm}|}
+\hline
+\textbf{Kịch bản} & \textbf{Lớp phòng ngừa} & \textbf{Lớp phát hiện} & \textbf{Bảo chứng} \\
+\hline
+Mảnh ở trường mở rộng & Bọc giá trị và chỉ tính ngân sách khi giải phóng. & Đối chiếu đồng mẫu và chỉ thị. & Có điều kiện \\
+\hline
+Mảnh dạng thập lục phân chuẩn & \texttt{STRICT} vẫn bọc giá trị, còn \texttt{SELECTIVE} miễn trừ một số dạng. & Đếm lại khi có chỉ thị ở cùng máy chủ. & Có điều kiện \\
+\hline
+Mảnh trong giá trị mẫu & Bọc giá trị mẫu ở lược đồ đầu vào và đầu ra. & Chỉ quét đồng mẫu ở lược đồ đầu vào. & Có điều kiện \\
+\hline
+Mảnh hoặc chỉ thị trong mô tả và tiêu đề & Thay giá trị thuộc diện bảo vệ bằng tham chiếu. & Quét chỉ thị kích hoạt trong hai trường này. & Có điều kiện, chỉ với mảnh \\
+\hline
+Mảnh trong phản hồi \texttt{tools/call} & Bọc lá vượt cổng lọc, trừ phản hồi lỗi. & Chưa quét tự động phản hồi. & Có điều kiện (lưu ý A5, A6) \\
+\hline
+Một lá chứa nhiều mảnh & Sổ cái vẫn chỉ tính một đơn vị cho lá đó. & Không bảo đảm nhận diện nhiều mảnh trong một lá. & Ngoài định lý (vi phạm A6) \\
+\hline
+Thông báo và phương thức chưa định tuyến & Không thay giá trị bằng tham chiếu. & Thông báo thay đổi báo hiệu cần kiểm tra cập nhật. & Ngoài định lý \\
+\hline
+% [TÙY CHỌN KHI CHỐT BẢN CÓ RESOURCE & PROMPT]
+% % Đọc tài nguyên đơn lẻ qua \texttt{resources/read} & Dùng chung sổ cái nhưng mỗi phản hồi tính một đơn vị. & Chỉ xuất viễn trắc bóng, không chặn. & Có điều kiện ngoài kênh công cụ \\
+% \hline
+% % Truy xuất mẫu nhắc qua \texttt{prompts/get} & Khóa bằng phê duyệt kép từ ứng dụng chủ tin cậy. & Chỉ xuất viễn trắc bóng, không chặn. & Kiểm soát toàn vẹn, không bảo chứng ngữ nghĩa \\
+% \hline
+\end{tabular}
+\end{table}
+
+% Ranh giới thực tế của hai trường hợp ngoài định lý trong Bảng 3.4
+Hai hàng cuối trong Bảng~\ref{tab:coverage} chỉ rõ ranh giới ngoài định lý: lá chứa nhiều mảnh vi phạm A6, còn phương thức ngoài định tuyến không qua điểm chặn phòng ngừa.
+\FloatBarrier
+
+\subsection{Phân tích ưu điểm, nhược điểm và đánh đổi thiết kế}
+\label{subsec:tradeoffs}
+
+% Phân tích ba ưu điểm cốt lõi của phương pháp đề xuất (Diễn dịch)
+Phương pháp đề xuất mang lại ba ưu điểm kỹ thuật rõ rệt khi bảo vệ tuyến kết nối công cụ của tác tử.
+Thứ nhất, việc đặt cổng tại biên giao thức JSON-RPC cho phép triển khai không xâm lấn mà không cần sửa mã nguồn máy chủ MCP hay huấn luyện lại mô hình ngôn ngữ.
+Thứ hai, cơ chế sổ cái phơi lộ tích lũy neo giữ cận an ninh $\tau < t$ độc lập với sai số của bộ phát hiện trong miền tám giả định của Định lý~1.
+Thứ ba, sự phối hợp hai lớp vừa giúp cách ly có chọn lọc nhóm công cụ lộ bằng chứng đồng mẫu, vừa lưu vết điều tra liên công cụ theo phiên bản.
+
+% Nhược điểm thứ nhất: ma sát tiện ích của STRICT và khe hở miễn trừ của SELECTIVE (Tổng – Phân – Hợp)
+Bên cạnh các ưu điểm trên, phương pháp tồn tại nhược điểm trực tiếp ở sự đánh đổi giữa độ chặt bảo chứng và tiện ích sử dụng công cụ lành tính.
+Với \texttt{STRICT}, cổng bọc tham chiếu ở cả năm vùng định nghĩa.
+Mỗi mã gốc mới mà cổng cam kết để cấp giá trị thật đều tiêu tốn một đơn vị ngân sách, kể cả với giá trị lành tính.
+Nếu tác vụ lành tính đòi hỏi giải phóng số lượng mã gốc vượt quá $\tau$ trong cùng một chu kỳ, cổng sẽ từ chối yêu cầu vượt hạn mức và làm giảm tỷ lệ hoàn thành nhiệm vụ.
+Ngược lại, chuyển sang \texttt{SELECTIVE} giúp miễn trừ UUID và chuỗi thập lục phân chuẩn để giảm ma sát, nhưng lại để lọt mảnh giả dạng mã băm chuẩn ra ngoài sổ cái.
+
+% Nhược điểm thứ hai: phụ thuộc giả định đơn mảnh A6, làm sạch ngữ cảnh A4 và giới hạn quét hình thái (Diễn dịch)
+A6 là giả định về dữ liệu đầu vào mà nguyên mẫu chưa thể tự kiểm chứng.
+Muốn áp dụng cận số mảnh, bên triển khai cần có căn cứ độc lập để xác nhận mỗi đơn vị giải phóng chứa tối đa một mảnh.
+Với máy chủ tùy ý tạo nội dung, cổng chỉ có thể cam kết giới hạn số mã gốc được giải phóng.
+Ứng dụng chủ còn phải cô lập ngữ cảnh giữa các chu kỳ để tác tử không tích lũy mảnh qua nhiều phiên.
+Ngoài ra, phép thử XOR của lớp phát hiện chỉ xét khóa ngắn từ $1$ đến $8$ byte để giữ độ trễ thấp và chưa quét tự động chiều phản hồi.
+Những giới hạn và đánh đổi trên đặt ra yêu cầu lượng hóa thực nghiệm đầy đủ tại Chương~\ref{chap:experiment}.
+\clearpage
+\endgroup
+

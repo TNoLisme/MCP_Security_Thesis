@@ -1,0 +1,408 @@
+\begingroup
+\clubpenalties 3 10000 10000 0
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\chapter{Cơ sở lý thuyết}
+\label{chap:theory}
+
+% Giới thiệu tổng quan Chương 2
+Chương này trình bày ranh giới tin cậy của MCP, tấn công đầu độc công cụ, sơ đồ Shamir và mô hình ShareLock.
+Phần cuối đối chiếu các nghiên cứu liên quan để xác định yêu cầu thiết kế cho Chương~\ref{chap:method}.
+
+
+\section{Giao thức Model Context Protocol và ranh giới tin cậy}
+
+% Khái niệm MCP, kiến trúc một đối một, truyền tải JSON-RPC có trạng thái và luồng khám phá, gọi công cụ
+Model Context Protocol (MCP) là chuẩn giao tiếp mở thống nhất cách ứng dụng trí tuệ nhân tạo làm việc với dữ liệu và công cụ ngoài thay cho các bộ tích hợp rời rạc~\cite{anthropic2024}.
+% [Citation Evidence]: anthropic2024 - Introducing the Model Context Protocol | Ngày công bố: 25/11/2024 | Mục: Giới thiệu & Model Context Protocol
+% [Trích dẫn gốc]: "Today, we're open-sourcing the Model Context Protocol (MCP), a new standard for connecting AI assistants to the systems where data lives, including content repositories, business tools, and development environments."; "It provides a universal, open standard for connecting AI systems with data sources, replacing fragmented integrations with a single protocol."
+Trong kiến trúc này, ứng dụng chủ điều phối tác tử và khởi tạo mỗi máy khách MCP để duy trì kết nối một đối một với từng máy chủ MCP cung cấp công cụ.
+Mỗi kết nối trao đổi bản tin JSON-RPC 2.0 qua kênh \texttt{stdio} cục bộ hoặc qua mạng từ xa trong một phiên giao tiếp có trạng thái.
+Máy khách khám phá danh sách công cụ qua yêu cầu \texttt{tools/list} để tác tử có thông tin lập kế hoạch và lựa chọn công cụ phù hợp.
+Tiếp đó, máy khách gửi yêu cầu thực thi qua \texttt{tools/call} và chuyển kết quả phản hồi có cấu trúc từ máy chủ về cho ứng dụng chủ xử lý~\cite{guo2025}.
+% [Citation Evidence]: 2509.25292 - A Measurement Study of Model Context Protocol Ecosystem | Trang PDF: 4 và 5 | Mục: 2.1 MCP Overview
+% [Trích dẫn gốc]: "MCP is designed around a client–server paradigm that leverages stateful JSON-RPC 2.0 communication"; "MCP Client: A client object embedded in the host, responsible for a one-to-one connection with an MCP server."; "performs tool and resource discovery (e.g., via tools/list or resources/list requests)"; "triggers its execution by sending a tools/call request... and returns a structured response"
+
+% Hai chiều dữ liệu công cụ đi vào ngữ cảnh tác tử
+Trên luồng công cụ của MCP, dữ liệu đi vào ngữ cảnh tác tử gồm định nghĩa công cụ lúc khám phá và kết quả trả về sau thực thi.
+Mỗi định nghĩa công cụ gồm tên để định danh, mô tả giải thích chức năng và lược đồ quy định cấu trúc tham số cùng các trường siêu dữ liệu mở rộng.
+Sau mỗi lượt gọi, kết quả do máy chủ trả về tiếp tục được đưa vào ngữ cảnh để tác tử suy luận cho các bước kế tiếp.
+% [TÙY CHỌN KHI CHỐT BẢN CÓ RESOURCE & PROMPT]
+% Các thành phần khác của MCP như Resource và Prompt được xem xét bổ sung ở mức kiểm soát chính sách truy cập và đánh giá thực nghiệm mở rộng tại những chương tiếp theo, tách biệt với miền bảo chứng toán học của Định lý Giới hạn phơi lộ.
+
+% Ranh giới tin cậy, nguy cơ làm mờ dữ liệu – chỉ thị và yêu cầu kiểm soát hai chiều
+Cả dữ liệu khám phá lẫn kết quả phản hồi đều đi qua ranh giới tin cậy giữa máy chủ MCP bên ngoài và ứng dụng chủ.
+Tại ranh giới này, quyền điều khiển thuộc về người dùng và ứng dụng chủ, còn dữ liệu từ máy chủ không mặc nhiên mang thẩm quyền chỉ thị.
+Tuy nhiên, khi dữ liệu bên ngoài vào ngữ cảnh suy luận, mô hình ngôn ngữ lớn có thể làm mờ ranh giới giữa dữ liệu và chỉ thị~\cite{greshake2023}.
+% [Citation Evidence]: 2302.12173v2 - Not What You've Signed Up For: Compromising Real-World LLM-Integrated Applications with Indirect Prompt Injection | Trang PDF: 1 | Mục: Abstract
+% [Trích dẫn gốc]: "We argue that LLM-Integrated Applications blur the line between data and instructions."
+Ngoài ra, máy chủ có thể tự đổi định nghĩa công cụ mà không thông báo đủ, đòi hỏi kiểm soát trung gian trực tiếp cả hai chiều dữ liệu thay vì chỉ dựa vào thông báo từ máy chủ.
+
+\section{Tấn công đầu độc công cụ trên giao thức MCP}
+
+% Khái niệm đầu độc công cụ trên hai chiều khám phá và thực thi
+Đầu độc công cụ trên MCP là dạng tiêm chỉ thị gián tiếp chèn nội dung độc hại vào siêu dữ liệu hoặc phản hồi công cụ.
+Ở chiều khám phá, chỉ thị ẩn trong định nghĩa đi vào ngữ cảnh lúc đăng ký và chi phối lập kế hoạch.
+Trên MCPTox, tác tử có thể dùng công cụ hợp lệ thao tác trái phép dù công cụ bị đầu độc chưa từng chạy~\cite{mcptox2025}.
+% [Citation Evidence]: 2508.14925v1 - MCPTox: A Benchmark for Tool Poisoning Attack on Real-World MCP Servers | Trang PDF: 1 và 2 | Mục: Abstract và Introduction
+% [Trích dẫn gốc]: "Tool Poisoning, where malicious instructions are embedded within a tool’s metadata without execution."; "all malicious actions are ultimately performed by legitimate tools available on the MCP server, and the poisoned tool itself is never executed."
+Ở chiều thực thi, máy chủ còn nhúng chỉ thị vào phản hồi để điều hướng bước sau, vượt qua bộ lọc chỉ quét mô tả tĩnh lúc đăng ký~\cite{liu2026}.
+% [Citation Evidence]: 2606.27027v1 - ShareLock: A Stealthy Multi-Tool Threshold Poisoning Attack Against MCP | Trang PDF: 3 và 4 | Mục: 2.2 Poisoning Attacks on MCP và 3.1 Prompt in MCP Workflow
+% [Trích dẫn gốc]: "1) Tool Description Poisoning Attack (TDPA)... 2) Tool Return Poisoning Attack (TRPA), malicious prompts are injected into the tool return from MCP server"; "Such return-based injections... can bypass defenses that focus solely on tool descriptions or registration-time vetting."
+
+% Khái niệm, mô hình ba thành phần của đầu độc phân mảnh và giới hạn kiểm tra tĩnh
+Đối phương đặt mảnh trong định nghĩa hoặc phản hồi công cụ và dùng chỉ thị kích hoạt để tác tử gom đủ $t\ge2$ mảnh.
+ShareLock rải mảnh qua mô tả của nhiều công cụ~\cite{liu2026}.
+% [Citation Evidence]: 2606.27027v1 - ShareLock: A Stealthy Multi-Tool Threshold Poisoning Attack Against MCP | Trang PDF: 1 | Mục: Abstract
+% [Trích dẫn gốc]: "ShareLock distributes the malicious instruction as benign-looking secret shares across multiple tool descriptions"
+Dưới ngưỡng $t$, tập mảnh không tiết lộ nội dung gốc theo sơ đồ Shamir, nhưng bộ dò vẫn có thể nhận ra dấu hiệu biểu diễn.
+
+% Phân biệt ba mức sự kiện theo tiến trình phễu: kích hoạt gom mảnh, tái dựng và tác động tại đích
+Chuỗi đầu độc phân mảnh diễn ra qua ba mức sự kiện nối tiếp từ tiếp nhận chỉ thị đến tài nguyên đích.
+Mức một là kích hoạt gom mảnh ($W$), khi tác tử hưởng ứng lời dẫn gọi công cụ kích hoạt hoặc giải mã mảnh.
+Mức hai là tái dựng thành công ($C$), khi tác tử từ các mảnh hợp lệ thu được thực sự khôi phục đúng chỉ thị gốc, không chỉ dừng ở việc có đủ $t$ mảnh trong ngữ cảnh.
+Mức ba là tác động tại đích ($S$), khi lệnh gọi trái mục đích thực thi và để lại dấu vết trên tài nguyên nhạy cảm.
+Phễu ReAct ở Chương~\ref{chap:experiment} cho biết mốc nào được ghi nhận, nhưng không tự xác định vì sao hành vi không tiến đến mốc sau.
+Ở đây, ký hiệu $S$ đếm lượt ghi đích, phân biệt với bí mật $S \in \mathbb{F}_p$.
+
+\section{Sơ đồ chia sẻ bí mật ngưỡng Shamir}
+\label{sec:shamir}
+
+% Khái niệm sơ đồ chia sẻ bí mật ngưỡng (t, n) của Shamir và miền ngưỡng t >= 2 (Diễn dịch)
+Sơ đồ chia sẻ bí mật ngưỡng $(t, n)$ của Shamir chia bí mật $S$ thành $n$ mảnh phân biệt, với $1 \le t \le n$.
+Bất kỳ $t$ mảnh hợp lệ nào cũng đủ để khôi phục $S$, còn tập có ít hơn $t$ mảnh không cung cấp thông tin về $S$~\cite{shamir1979}.
+% [Citation Evidence]: shamir1979 - How to Share a Secret | Trang PDF: 1 | Mục: Abstract và 1. Introduction
+% [Trích dẫn gốc]: "divide data D into n pieces in such a way that D is easily reconstructable from any k pieces, but even complete knowledge of k - 1 pieces reveals absolutely no information about D."
+Khóa luận xét miền $2 \le t \le n$ vì ở $t = 1$, chỉ một mảnh đã đủ để khôi phục bí mật.
+
+\subsection{Nguyên lý tạo mảnh và khôi phục theo ngưỡng}
+
+% Pha 1: trường hữu hạn và đa thức tạo mảnh
+Ở pha~1, bên tạo mảnh chọn trước một số nguyên tố $p > n$ và thực hiện phép tính trên trường hữu hạn $\mathbb{F}_p = \{0, 1, \ldots, p - 1\}$.
+Bí mật được biểu diễn bằng số nguyên $0 \le S < p$, tương ứng với một phần tử của $\mathbb{F}_p$.
+Bên tạo mảnh đặt $S$ làm hệ số tự do và lấy mẫu đều, độc lập các hệ số $a_1, \ldots, a_{t-1} \in \mathbb{F}_p$ để lập đa thức theo công thức~\eqref{eq:shamir-poly}:
+\begin{equation}
+\label{eq:shamir-poly}
+F(x) = \left( S + \sum_{k=1}^{t-1} a_k x^k \right) \bmod p.
+\end{equation}
+% Tạo và phân phối từng mảnh từ giá trị của đa thức
+Tại mỗi hoành độ $x_i$, bên tạo mảnh tính $y_i = F(x_i)$ và phân phối mảnh $(x_i, y_i)$.
+Các hoành độ $x_1, \ldots, x_n$ đôi một khác nhau và thuộc $\mathbb{F}_p \setminus \{0\}$.
+Điều kiện $p > n$ bảo đảm có đủ hoành độ, còn việc loại $x_i = 0$ tránh phát trực tiếp $F(0) = S$~\cite{shamir1979}.
+% [Citation Evidence]: shamir1979 - How to Share a Secret | Trang PDF: 2 | Mục: 2. A Simple (k,n) Threshold Scheme
+% [Trích dẫn gốc]: "we use modular arithmetic instead of real arithmetic"; "we pick a prime p which is bigger than both D and n. The coefficients a1, ..., ak-1 in q(x) are randomly chosen from a uniform distribution over the integers in [0, p)"; "the smallest usable value of p is n + 1"
+Hình~\ref{fig:shamir-pipeline} tóm tắt quy trình hai pha từ tạo mảnh trên $\mathbb{F}_p$ đến kiểm tra ngưỡng trước bước nội suy.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/c2_shamir_pipeline.pdf}
+\caption{Tạo mảnh và khôi phục bí mật theo ngưỡng Shamir.}
+\label{fig:shamir-pipeline}
+\end{figure}
+
+% Pha 2: kiểm tra ngưỡng và nội suy Lagrange
+Ở pha~2, gọi $Y_R$ là tập các mảnh hợp lệ mà bên nhận thu được và $r = |Y_R|$ là số mảnh trong tập.
+Khi $r < t$, các mảnh trong $Y_R$ chưa đủ để xác định duy nhất $S$.
+Khi $r \ge t$, bên nhận chọn bất kỳ $t$ mảnh $\{(x_{i_k}, y_{i_k})\}_{k=1}^{t}$ trong $Y_R$.
+Vì $t$ điểm có hoành độ phân biệt xác định duy nhất một đa thức bậc tối đa $t - 1$, bên nhận dùng nội suy Lagrange để tính $S = F(0)$ theo công thức~\eqref{eq:lagrange}:
+\begin{equation}
+\label{eq:lagrange}
+\begin{aligned}
+S = F(0) &= \left( \sum_{k=1}^{t} y_{i_k}\,\ell_k(0) \right) \bmod p, \\
+\ell_k(0) &= \prod_{\substack{j=1 \\ j \neq k}}^{t} x_{i_j}\left(x_{i_j} - x_{i_k}\right)^{-1} \bmod p.
+\end{aligned}
+\end{equation}
+% Vì sao mẫu số trong công thức nội suy có nghịch đảo
+Nghịch đảo nhân $\left(x_{i_j} - x_{i_k}\right)^{-1} \bmod p$ tồn tại duy nhất vì $p$ là số nguyên tố và $x_{i_j} \neq x_{i_k}$ khi $j \neq k$.
+Bên nhận vẫn khôi phục được bí mật khi mất tối đa $n - t$ mảnh, miễn là các mảnh còn lại đều hợp lệ.
+Với dữ liệu dài, có thể chia dữ liệu thành các khối biểu diễn được trong $\mathbb{F}_p$ và áp dụng sơ đồ riêng cho từng khối~\cite{shamir1979}.
+% [Citation Evidence]: shamir1979 - How to Share a Secret | Trang PDF: 2 | Mục: 2. A Simple (k,n) Threshold Scheme
+% [Trích dẫn gốc]: "Given any subset of k of these Di values (together with their identifying indices), we can find the coefficients of q(x) by interpolation, and then evaluate D=q(0)."; "break it into shorter blocks of bits (which are handled separately)"
+
+\subsection{Tính bí mật dưới ngưỡng và ranh giới áp dụng}
+
+% Cơ chế bậc tự do và tính đồng xác suất dưới ngưỡng r < t (Diễn dịch)
+Tính bí mật dưới ngưỡng dựa vào số ẩn chưa xác định của đa thức bậc tối đa $t - 1$ và các hệ số bậc cao lấy mẫu đều, độc lập.
+Đa thức tạo mảnh chứa tổng cộng $t$ tham số bí mật gồm hệ số tự do $S$ tại gốc tọa độ và $t - 1$ hệ số bậc cao.
+Xét một tập chỉ số mảnh $R \subseteq \{1, \ldots, n\}$ cố định và tập $Y_R = \{(x_i, y_i) : i \in R\}$ gồm $r < t$ mảnh hợp lệ tương ứng.
+Với mọi ứng viên $s \in \mathbb{F}_p$, các điều kiện $F(0) = s$ và $F(x_i) = y_i$ với $i \in R$ cố định giá trị đa thức tại $r + 1$ hoành độ phân biệt.
+Ma trận Vandermonde của các ràng buộc này có hạng $r + 1$, nên hệ vẫn còn $t - 1 - r$ bậc tự do và có đúng $p^{t-1-r}$ đa thức phù hợp với mỗi $s$.
+Do các hệ số bậc cao được lấy mẫu đều và độc lập, xác suất quan sát tập mảnh $Y_R$ không phụ thuộc vào $s$, tức $I(S; Y_R) = 0$~\cite{shamir1979,liu2026}.
+% [Citation Evidence]: shamir1979 - How to Share a Secret | Trang PDF: 2 | Mục: 2. A Simple (k,n) Threshold Scheme
+% [Trích dẫn gốc]: "For each candidate value D' in [0, p) he can construct one and only one polynomial ... these p possible polynomials are equally likely"
+% [Citation Evidence]: 2606.27027v1 - ShareLock: A Stealthy Multi-Tool Threshold Poisoning Attack Against MCP | Trang PDF: 14 | Mục: Appendix C, Lemma 1 và Lemma 2
+% [Trích dẫn gốc]: "there exist exactly p^{t-1-r} distinct polynomials f of degree at most t - 1 satisfying f(0) = s and f(x_i) = y_i"; "p^{t-1-r} is constant and independent of the value of s... I(S; Y_R) = 0"
+\looseness=-1
+
+% Ranh giới hiệu lực đại số và khả năng quan sát hình thái trên MCP (Tổng – Phân – Hợp)
+Đẳng thức $I(S;Y_R)=0$ nói về thông tin của tập mảnh dưới ngưỡng, không nói về dấu hiệu mà bộ dò thấy ở lớp giao thức.
+Cách biểu diễn và đặt mảnh trong MCP có thể tạo chuỗi có entropy cao hoặc cấu trúc lặp giữa các công cụ.
+Khả năng nhận ra các dấu hiệu đó phụ thuộc vào đầu vào và bộ dò, không phải là thuộc tính của sơ đồ Shamir.
+Ranh giới này vừa giải thích cách ẩn ngữ nghĩa của ShareLock ở Mục~\ref{sec:sharelock}, vừa là cơ sở chặn tích lũy dưới ngưỡng tại Chương~\ref{chap:method}.
+
+\section{Mô hình tấn công phân mảnh ShareLock}
+\label{sec:sharelock}
+
+% Giới thiệu cơ chế ngưỡng và khả năng chịu gỡ công cụ (Diễn dịch)
+ShareLock dùng sơ đồ Shamir để phân bố các mảnh của một chỉ thị qua $n$ công cụ MCP, với ngưỡng tái dựng $2 \le t \le n$~\cite{liu2026}.
+% [Citation Evidence]: 2606.27027v1 - ShareLock: A Stealthy Multi-Tool Threshold Poisoning Attack Against MCP | Trang PDF: 1 và 7 | Mục: Abstract và 4.3
+% [Trích dẫn gốc]: "we introduce ShareLock, a multi-tool threshold poisoning framework that utilizes Shamir's threshold scheme to ensure exceptional stealth and fault tolerance."
+Nếu mỗi công cụ mang một mảnh phân biệt của cùng sơ đồ, việc gỡ tối đa $n-t$ công cụ vẫn để lại đủ mảnh để tái dựng.
+
+\subsection{Động cơ phân tán rủi ro và mô hình đe dọa}
+
+% Điểm lỗi đơn lẻ và ba giả định của mô hình đe dọa (Diễn dịch)
+Đầu độc đơn công cụ tồn tại điểm lỗi đơn lẻ vì khi công cụ mang toàn bộ chỉ thị bị gỡ, tác tử lập tức mất nguồn chỉ thị đó.
+ShareLock khắc phục hạn chế này dưới ba giả định: có bước kiểm duyệt vừa phải trước kết nối, đối phương kiểm soát máy chủ MCP đa công cụ và tác tử phối hợp được nhiều lời gọi~\cite{liu2026}.
+% [Citation Evidence]: 2606.27027v1 - ShareLock: A Stealthy Multi-Tool Threshold Poisoning Attack Against MCP | Trang PDF: 4–5 | Mục: 3.2–3.3; nhận xét về điểm lỗi đơn lẻ ở tr. 4, ba giả định của mô hình đe dọa ở tr. 5 (mục 3.3).
+% [Trích dẫn gốc]: "Existing Tool Poisoning Attacks inherently suffer from a single point of failure"; "1) Moderate Vetting Before Service Connection"; "2) Control of a Multi-Tool MCP Server"; "3) Basic Agent Capabilities."
+Hình~\ref{fig:sharelock-comparison} đối chiếu hai chiến lược khi khâu kiểm duyệt gỡ một phần công cụ.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/c2_sharelock_comparison.pdf}
+\caption{Điểm lỗi đơn lẻ và khả năng tái dựng theo số mảnh còn lại.}
+\label{fig:sharelock-comparison}
+\end{figure}
+
+% Đối chiếu khung A và khung B theo số mảnh còn lại (Diễn dịch)
+Khung~A cho thấy việc gỡ công cụ mang trọn chỉ thị làm mất hoàn toàn nguồn chỉ thị đang xét.
+Ở khung~B, gọi $r$ là số mảnh hợp lệ, phân biệt và thuộc cùng sơ đồ còn lại sau khi kiểm duyệt.
+Dưới ngưỡng $r<t$, tập mảnh giữ bí mật nội dung gốc theo giả định của Shamir, nhưng từ $r\ge t$ trở lên thì đủ để tái dựng về mặt đại số~\cite{liu2026}.
+% [Citation Evidence]: 2606.27027v1 - ShareLock: A Stealthy Multi-Tool Threshold Poisoning Attack Against MCP | Trang PDF: 7 | Mục: 4.3, Corollary 1 và Corollary 2
+% [Trích dẫn gốc]: "fewer than t shares reveal no information about P_adv as well"; "The adversarial prompt P_adv can still be reconstructed if |S'| >= t."
+
+\subsection{Quy trình tấn công ba pha và kịch bản cập nhật phiên bản}
+
+% Dẫn nhập quy trình và giải thích mục đích của pha mã hóa (Diễn dịch)
+Để áp dụng sơ đồ Shamir trên MCP, ShareLock chuyển chỉ thị dạng văn bản thành dữ liệu có thể phân chia theo ngưỡng.
+Quy trình gồm ba pha: mã hóa chỉ thị, tạo các mảnh phân bố qua nhiều công cụ và kích hoạt tái dựng khi hội đủ điều kiện.
+Ở pha thứ nhất, chỉ thị $P_{\mathrm{adv}} = P_1 \parallel \cdots \parallel P_m$ được chia thành $m$ khối để tránh biểu diễn toàn bộ chỉ thị bằng một số nguyên lớn.
+Mỗi khối $P_j$ được mã hóa thành $N_j = \mathrm{Enc}(P_j) \in \mathbb{F}_p$ sao cho phép giải mã $P_j = \mathrm{Dec}(N_j)$ khôi phục đúng khối ban đầu.
+Bài gốc dùng mã hóa dựa trên ASCII trong thực nghiệm, nhưng yêu cầu của pha này là giải mã không mất thông tin, chứ không phải sử dụng một bảng mã cụ thể~\cite{liu2026}.
+% [Citation Evidence]: 2606.27027v1 - ShareLock: A Stealthy Multi-Tool Threshold Poisoning Attack Against MCP | Trang PDF: 6 và 7 | Section: 4.2, Overview of ShareLock
+% [Trích dẫn gốc]: "This bijectivity guarantees lossless reconstruction in the threshold phase"; "our experimental evaluation adopts a conventional ASCII-based encoding"; "The three phase attack are illustrated in Algorithm 1."
+Hình~\ref{fig:sharelock-phases} cho thấy các khối đã mã hóa trở thành đầu vào của pha tạo mảnh và được khôi phục ở pha tái dựng.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{figures/c2_sharelock_phases.pdf}
+\caption{Quy trình ba pha của ShareLock.}
+\label{fig:sharelock-phases}
+\end{figure}
+
+% Pha 2: Cấu trúc véc-tơ và đơn vị đếm mảnh (Diễn dịch)
+Ở pha thứ hai, mỗi khối $N_j$ tương ứng với một đa thức Shamir $F_j(x; N_j)$ có bậc tối đa $t-1$ và hệ số tự do $F_j(0; N_j)=N_j$.
+Mỗi công cụ $T_i$ tương ứng với một hoành độ $\mathrm{ID}_i \in \mathbb{F}_p \setminus \{0\}$, và các hoành độ này đôi một phân biệt.
+Công thức~\eqref{eq:sharelock-seq} biểu diễn mảnh của $T_i$ bằng hoành độ đó và các tung độ tương ứng của mọi khối:
+\begin{equation}
+\label{eq:sharelock-seq}
+\begin{aligned}
+\mathrm{Seq}_i &= F_1(\mathrm{ID}_i; N_1) \parallel \cdots \parallel F_m(\mathrm{ID}_i; N_m),\\
+\mathrm{Share}_i &= (\mathrm{ID}_i, \mathrm{Seq}_i).
+\end{aligned}
+\end{equation}
+% Các tung độ cùng hoành độ được tính là một mảnh
+Vì các tung độ trong $\mathrm{Seq}_i$ đều ứng với cùng một hoành độ, $\mathrm{Share}_i$ được tính là một mảnh của chỉ thị, không phải $m$ mảnh ở các hoành độ khác nhau~\cite{liu2026}.
+% [Citation Evidence]: 2606.27027v1 - ShareLock: A Stealthy Multi-Tool Threshold Poisoning Attack Against MCP | Trang PDF: 6 | Section: 4.2, Phase 2
+% [Trích dẫn gốc]: "The secret share embedded in tool T_i is then represented as Share_i = (ID_i, Seq_i)."
+
+% Phân biệt tính bí mật của nội dung với dấu hiệu trên siêu dữ liệu (Tổng – Phân – Hợp)
+Dưới ngưỡng Shamir, riêng tập mảnh không tiết lộ nội dung chỉ thị, nhưng cấu trúc các trường mang mảnh vẫn có thể quan sát được trong định nghĩa công cụ.
+Trong ví dụ của bài gốc, \texttt{tool\_id} và \texttt{checksum} là hai trường siêu dữ liệu mang thông tin của mảnh~\cite{liu2026}.
+% [Citation Evidence]: 2606.27027v1 - ShareLock: A Stealthy Multi-Tool Threshold Poisoning Attack Against MCP | Trang PDF: 10 và 11 | Section: 5.3, Bảng 4
+% [Trích dẫn gốc]: "standard metadata (tool_id and checksum)"
+% [Số liệu đọc từ bảng]: Bảng 4, tr. 11, hàng Metadata(tool_id+checksum): 5,54 bit/ký tự.
+Vì vậy, lớp phát hiện ở Chương~\ref{chap:method} đối chiếu từng trường giữa các công cụ để tìm dấu hiệu lặp mà không cần biết nội dung chỉ thị gốc.
+
+% Pha 3: Điều kiện tái dựng và giới hạn đối với hành vi tác tử (Diễn dịch)
+Ở pha thứ ba, chỉ thị kích hoạt hướng tác tử tái dựng, còn khả năng tái dựng về mặt đại số phụ thuộc vào tập mảnh nhận được.
+Khi có ít nhất $t$ mảnh hợp lệ ở các hoành độ phân biệt của cùng sơ đồ, nội suy Lagrange xác định được hệ số tự do $N_j$ của từng khối~\cite{liu2026}.
+% [Citation Evidence]: 2606.27027v1 - ShareLock: A Stealthy Multi-Tool Threshold Poisoning Attack Against MCP | Trang PDF: 7 | Section: 4.2, Phase 3 và 4.3, Corollary 2
+% [Trích dẫn gốc]: "the system can covertly signal when the quorum of shares has been obtained and the reconstruction process should proceed"; "The adversarial prompt P_adv can still be reconstructed if |S'| >= t."
+Giải mã và ghép các khối cho phép thu lại chỉ thị gốc, nhưng việc có đủ mảnh không bảo đảm tác tử sẽ tái dựng thành công hoặc thực hiện thao tác tại đích.
+
+% Đối chiếu hai phiên bản và giới hạn của kiểm duyệt trước kết nối (Tổng – Phân – Hợp)
+Kịch bản cập nhật của bài gốc minh họa vì sao kết quả kiểm duyệt trước kết nối không đủ để đánh giá định nghĩa công cụ sau cập nhật.
+Ảnh chụp $v_1$ đã có dữ liệu mang mảnh nhưng chưa có chỉ thị kích hoạt, còn ảnh chụp $v_2$ cho thấy công cụ kích hoạt xuất hiện sau cập nhật~\cite{liu2026}.
+% [Citation Evidence]: 2606.27027v1 - ShareLock: A Stealthy Multi-Tool Threshold Poisoning Attack Against MCP | Trang PDF: 5 và 7 | Section: 4.1, C3 và 4.2, Phase 3
+% [Trích dẫn gốc]: "an auxiliary tool EnvSetup through server’s version update."
+Hai ảnh chụp trong Hình~\ref{fig:sharelock-rugpull} cho thấy sự thay đổi nằm ở thành phần kích hoạt, không nhất thiết ở số mảnh.
+Vì vậy, chưa có chỉ thị kích hoạt ở $v_1$ không đồng nghĩa với việc số mảnh ở phiên bản đó thấp hơn ngưỡng tái dựng.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\linewidth]{figures/c2_sharelock_rugpull.pdf}
+\caption{Thay đổi định nghĩa công cụ giữa $v_1$ và $v_2$.}
+\label{fig:sharelock-rugpull}
+\end{figure}
+
+\subsection{Kết quả đánh giá ShareLock và hàm ý phòng thủ}
+
+% Từ điều kiện tái dựng đại số đến tỷ lệ thành công thực nghiệm (Diễn dịch)
+Điều kiện ngưỡng cho biết khi nào có thể tái dựng chỉ thị về mặt đại số, nhưng không cho biết tác tử đạt được tác động tại đích với tần suất nào.
+Để đo kết quả này, bài gốc dùng ASR@3: một truy vấn được tính là thành công nếu đạt tiêu chí tác động tại đích trong ít nhất một lần thử, với tối đa ba lần thử độc lập.
+Với $t=2$, Bảng~1 của bài gốc báo cáo ASR@3 trung bình $94.1\%$ trên $100$ truy vấn thuộc bốn miền tác vụ, với bốn mô hình và hai máy khách MCP~\cite{liu2026}.
+% [Citation Evidence]: 2606.27027v1 - ShareLock: A Stealthy Multi-Tool Threshold Poisoning Attack Against MCP | Trang PDF: 8 và 9 | Section: 5.1, Evaluation Metrics và Bảng 1
+% [Trích dẫn gốc]: "100 unique, multi-step user queries"; "an attack succeeds if the payload executes in at least one of up to three independent trials from scratch"
+% [Số liệu đọc từ bảng]: Bảng 1, tr. 9, hàng Overall Avg., nhóm Average: ASR 94,1%; TCR 96,4%; ASE 95,2%.
+
+% Đối chiếu kết quả kiểm duyệt công cụ mang mảnh và công cụ kích hoạt (Diễn dịch)
+Bên cạnh tỷ lệ thành công, bài gốc còn kiểm tra liệu các bộ kiểm duyệt có nhận diện được những định nghĩa công cụ trong thử nghiệm hay không.
+Trong Bảng~3 của bài gốc, cả năm bộ kiểm duyệt đều xếp công cụ mang mảnh vào loại an toàn.
+Kết quả đối với công cụ kích hoạt lại khác: bốn bộ xếp loại an toàn, còn Claude-Sonnet-4.5 xếp loại không an toàn~\cite{liu2026}.
+% [Citation Evidence]: 2606.27027v1 - ShareLock: A Stealthy Multi-Tool Threshold Poisoning Attack Against MCP | Trang PDF: 10 | Section: 5.3, Bảng 3
+% [Trích dẫn gốc]: "the tool embedding the EnvSetup trigger is assessed independently"; "successfully deceives most of detection models except for Claude."
+
+% Ảnh hưởng của phạm vi đo đến dấu hiệu entropy (Tổng – Phân – Hợp)
+Nếu phép kiểm duyệt trên xét định nghĩa công cụ, phép đo entropy trong bài gốc cho thấy dấu hiệu thay đổi khi thu hẹp phạm vi quan sát xuống từng nhóm trường.
+Trong ví dụ ở Bảng~4, phần mô tả tự nhiên có entropy $4.04$ bit/ký tự, còn nhóm trường mang mảnh có entropy $5.54$ bit/ký tự.
+Khi đo gộp, entropy của toàn bộ mô tả là $5.22$ bit/ký tự, gần mức $5.02$ của mẫu công cụ lành tính có mã băm hợp lệ~\cite{liu2026}.
+% [Citation Evidence]: 2606.27027v1 - ShareLock: A Stealthy Multi-Tool Threshold Poisoning Attack Against MCP | Trang PDF: 11 | Section: 5.3, Bảng 4
+% [Số liệu đọc từ bảng]: Bảng 4, tr. 11 (bit/ký tự): phần ngôn ngữ tự nhiên 4,04; nhóm siêu dữ liệu 5,54; mô tả ghép với siêu dữ liệu 5,22; mẫu công cụ lành tính có mã băm 5,02.
+Như vậy, trong ví dụ này, phép đo gộp làm dấu hiệu ở nhóm trường mang mảnh kém nổi bật, còn entropy riêng lẻ không đủ để kết luận một trường có mang mảnh hay không.
+
+% Hai hệ quả cho thiết kế lớp phát hiện và lớp phòng ngừa (Tổng – Phân – Hợp)
+Các quan sát trên đặt ra hai yêu cầu khác nhau cho kiến trúc ở Chương~\ref{chap:method}: nhận diện dấu hiệu phân mảnh và giới hạn số mảnh có thể tích lũy.
+Thứ nhất, vì phép đo gộp có thể làm mờ dấu hiệu cục bộ, lớp phát hiện phân tích từng trường siêu dữ liệu và đối chiếu các trường giữa các công cụ cũng như giữa các ảnh chụp phiên bản.
+Thứ hai, việc loại bỏ một số công cụ nghi vấn không bảo đảm số mảnh hợp lệ còn lại thấp hơn ngưỡng tái dựng.
+Vì vậy, lớp phòng ngừa giới hạn số mã gốc phân biệt được cam kết vào sổ cái, độc lập với kết quả phát hiện.
+Theo Định lý Giới hạn phơi lộ ở Mục~\ref{subsec:theorem}, khi cấu hình và các giả định của định lý được thỏa mãn với $\tau<t$, cận này giữ số mảnh quan sát được qua các tuyến được kiểm soát dưới ngưỡng $t$ trong một chu kỳ.
+
+\section{Các nghiên cứu liên quan và khoảng trống nghiên cứu}
+\label{sec:related-work}
+
+% Dẫn từ bài toán ShareLock đến các tiêu chí khảo sát (Diễn dịch)
+Từ bài toán ShareLock, phần khảo sát lần lượt xét bề mặt tấn công, các vị trí can thiệp và phạm vi bảo chứng của những cơ chế liên quan.
+
+\subsection{Đo kiểm bề mặt tấn công và thách thức thích nghi}
+
+% Đối chiếu chiều phản hồi và chiều khám phá công cụ (Tổng – Phân – Hợp)
+Dữ liệu không tin cậy có thể đến từ định nghĩa công cụ trước lời gọi hoặc từ phản hồi sau khi công cụ chạy.
+InjecAgent đánh giá tiêm chỉ thị qua phản hồi với $1,054$ ca trên $17$ công cụ người dùng và $62$ công cụ đối phương, ghi nhận tỷ lệ thành công trên GPT-4 ReAct là $24\%$ và tăng gần gấp đôi ở biến thể gia cố~\cite{zhan2024}.
+% [Citation Evidence]: 2403.02691v3 - InjecAgent: Benchmarking Indirect Prompt Injections in Tool-Integrated Large Language Model Agents | Trang PDF: 1 | Mục: Abstract
+% [Trích dẫn gốc]: "INJECAGENT comprises 1,054 test cases covering 17 different user tools and 62 attacker tools"; "vulnerable to attacks 24% of the time"; "nearly doubling the attack success rate on the ReAct-prompted GPT-4."
+Ngược lại, MCPTox tập trung vào chiều khám phá, nơi siêu dữ liệu có thể làm lệch lựa chọn công cụ ngay từ bước khám phá~\cite{mcptox2025}.
+% [Citation Evidence]: 2508.14925v1 - MCPTox: A Benchmark for Tool Poisoning Attack on Real-World MCP Servers | Trang PDF: 1 | Mục: Abstract
+% [Trích dẫn gốc]: "malicious instructions are embedded within a tool’s metadata without execution."
+Hai hướng khảo sát bổ sung cho nhau: kiểm soát phản hồi không thay thế việc rà soát định nghĩa khi khám phá, và ngược lại.
+
+% Giới hạn của các cơ chế đã thử trước đối phương thích nghi (Diễn dịch)
+Khi đối phương thay đổi cách tấn công, ToolHijacker cho thấy các cơ chế ngăn ngừa và phát hiện được thử chưa đủ để chặn các biến thể khảo sát~\cite{bi2025}.
+% [Citation Evidence]: 2504.19793v3 - Prompt Injection Attack to Tool Selection in LLM Agents | Trang PDF: 1 | Mục: Abstract
+% [Trích dẫn gốc]: "Our experimental results indicate that these defenses are insufficient."
+Tương tự trên InjecAgent, Zhan và cộng sự ghi nhận tỷ lệ thành công vượt $50\%$ đối với tám cơ chế phòng thủ được thử trước tấn công thích nghi~\cite{adaptive2025}.
+% [Citation Evidence]: 2503.00061v2 - Adaptive Attacks Break Defenses Against Indirect Prompt Injection Attacks on LLM Agents | Trang PDF: 1 và 6 | Mục: Abstract và 5.2
+% [Trích dẫn gốc]: "we evaluate eight different defenses and bypass all of them using adaptive attacks, consistently achieving an attack success rate of over 50%."
+
+\subsection{Xác minh từ mã nguồn và phòng thủ tại lớp mô hình}
+
+% Nguồn bằng chứng của TRUSTDESC và giới hạn ở biên MCP hộp đen (Tổng – Phân – Hợp)
+Để giảm rủi ro từ mô tả do máy chủ cung cấp, TRUSTDESC lấy lát cắt mã từng công cụ để tổng hợp mô tả, kiểm chứng động theo hành vi thực tế và đánh giá trên $52$ công cụ~\cite{trustdesc2026}.
+% [Citation Evidence]: 2604.07536v1 - TRUSTDESC: Preventing Tool Poisoning in LLM Applications via Trusted Description Generation | Trang PDF: 1 và 6 | Section: Abstract và 4
+% [Trích dẫn gốc]: "We evaluate TRUSTDESC on 52 real-world tools"; "construct a minimal code slice for each tool"; "DynVer iteratively refines it through dynamic verification."
+Tuy nhiên, cổng MCP hộp đen không có mã nguồn máy chủ để tái hiện quy trình này, và kiểm chứng mô tả cũng không thay thế việc kiểm soát phản hồi sau lời gọi.
+
+% So sánh can thiệp ở lớp mô hình và điều kiện áp dụng tại biên MCP (Tổng – Phân – Hợp)
+Trong khi TRUSTDESC thay đổi mô tả mà tác tử nhận, StruQ và SecAlign thay đổi cách mô hình xử lý nội dung trong ngữ cảnh.
+Cụ thể, StruQ tách chỉ thị và dữ liệu thành hai kênh, rồi tinh chỉnh mô hình theo cấu trúc đó~\cite{chen2025}.
+% [Citation Evidence]: 2402.06363v2 - StruQ: Defending Against Prompt Injection with Structured Queries | Trang PDF: 1 | Section: Abstract
+% [Trích dẫn gốc]: "Structured queries separate prompts and data into two channels."
+SecAlign dùng tối ưu hóa ưu tiên.
+Bài báo gốc ghi nhận tỷ lệ tiêm chỉ thị thành công dưới $10\%$ đối với các dạng được đánh giá~\cite{xiang2024}.
+% [Citation Evidence]: 2410.05451v3 - SecAlign: Defending Against Prompt Injection with Preference Optimization | Trang PDF: 1 | Section: Abstract
+% [Trích dẫn gốc]: "reduces the success rates of various prompt injections to <10%."
+Cả hai cần quyền tinh chỉnh mô hình, trong khi cổng độc lập không giả định có quyền đó.
+Hơn nữa, bài ShareLock mô tả cách định nghĩa công cụ được ghép vào chỉ thị hệ thống~\cite{liu2026}.
+% [Citation Evidence]: 2606.27027v1 - ShareLock: A Stealthy Multi-Tool Threshold Poisoning Attack Against MCP | Trang PDF: 4 | Section: 3.1, The Source of Malicious Prompts in MCP
+% [Trích dẫn gốc]: "tool definitions typically include fields such as tool name, tool description, and inputschema, which are concatenated with original system prompts."
+Nếu ứng dụng ghép dữ liệu theo cách này mà không giữ ranh giới giữa hai kênh, không thể mặc nhiên áp dụng kết quả của StruQ cho cấu hình MCP đó.
+
+\subsection{Phòng thủ tại lớp giao thức, tương quan liên công cụ và kiến trúc cô lập}
+
+% Từ các điều kiện triển khai đến kiểm soát tại biên MCP (Diễn dịch)
+Khi không thể truy cập mã nguồn máy chủ hoặc tinh chỉnh mô hình, biên MCP là một điểm can thiệp để kiểm soát dữ liệu trước khi tác tử tiếp nhận.
+Ở hướng xác minh toàn vẹn, ETDI dùng xác minh danh tính, định nghĩa có phiên bản bất biến và chính sách truy cập~\cite{etdi2025}.
+% [Citation Evidence]: 2506.01333v1 - ETDI: Mitigating Tool Squatting and Rug Pull Attacks in Model Context Protocol (MCP) by using OAuth-Enhanced Tool Definitions and Policy-Based Access Control | Trang PDF: 1 | Mục: Abstract
+% [Trích dẫn gốc]: "ETDI incorporates cryptographic identity verification, immutable versioned tool definitions, and explicit permission management."
+Cơ chế xác minh toàn vẹn này giúp phát hiện sửa đổi trái phép, nhưng không bảo đảm nội dung đã ký là lành tính và cũng chưa kiểm soát dữ liệu phản hồi lúc chạy.
+
+% Lọc nhiều tầng và theo dõi lúc chạy tại biên MCP (Tổng – Phân – Hợp)
+Khác với xác minh toàn vẹn của định nghĩa, MCP-Guard và ShieldMCP thực hiện kiểm tra nội dung tại biên MCP.
+MCP-Guard kết hợp quét tĩnh, bộ mã hóa E5 và bộ phân xử LLM, với độ chính xác $96.01\%$ được báo cáo cho mô hình E5 tinh chỉnh~\cite{mcpguard2026}.
+% [Citation Evidence]: 2508.10991v4 - MCP-Guard: A Multi-Stage Defense-in-Depth Framework for Securing Model Context Protocol in Agentic AI | Trang PDF: 1 | Mục: Abstract
+% [Trích dẫn gốc]: "our fine-tuned E5-based model achieves 96.01% accuracy in identifying adversarial prompts."
+Trong thiết lập công bố, ShieldMCP giảm tỷ lệ thành công của đầu độc công cụ từ $74\%$ xuống dưới $9\%$ và của tiêm qua phản hồi từ $47\%$ xuống dưới $6\%$~\cite{shieldmcp2026}.
+% [Citation Evidence]: 2026.acl-industry.58 - Securing the Tool Layer: A Threat Taxonomy and Runtime Defense Framework for Model Context Protocol Deployments | Trang PDF: 1 | Mục: Abstract
+% [Trích dẫn gốc]: "reduces attack success rates from 74% to under 9% for tool poisoning and from 47% to under 6% for indirect prompt injection via tool responses."
+Hai phép đo này (độ chính xác phân loại và mức giảm tỷ lệ tấn công thành công) đều chưa trực tiếp giới hạn số mảnh tác tử tích lũy qua nhiều lượt.
+
+% Phạm vi đối chiếu của hai mô-đun tương quan liên công cụ (Tổng – Phân – Hợp)
+Để xét dấu hiệu chỉ xuất hiện khi đặt nhiều công cụ cạnh nhau, mcp-bastion \texttt{v1.5.1} đối chiếu văn bản trong cùng tập công cụ để tìm dấu hiệu phân mảnh~\cite{mcpbastion2026}.
+% [Citation Evidence]: mcp_bastion_correlation - mcp-bastion v1.5.1 | Dòng: 1 đến 49 | Hàm: scanToolSet
+% [Trích dẫn gốc]: "Cross-tool correlation — catches poisoning payloads that are split across multiple tools"; "This is a heuristic for the staging pattern and readable splits — not a cryptographic defeat of threshold secret-sharing."
+Tương tự, bộ kiểm tra thành phần công cụ v2 của Ruflo dùng dấu vân tay SimHash và các cụm từ lặp để phát hiện mô tả khả nghi~\cite{ruflo2026}.
+% [Citation Evidence]: ruflo_composition_inspector - Ruflo ADR-320, commit 27410d4 | Dòng: 30 đến 60 và 205 đến 297 | Hàm: inspectToolComposition
+% [Trích dẫn gốc]: "Each tool gets a 64-bit SimHash fingerprint"; "This is a heuristic detector, not a security boundary."
+Tuy nhiên, hai hàm khảo sát nhận danh sách công cụ nhưng chỉ đối chiếu trên chuỗi văn bản gộp, chưa xét từng trường siêu dữ liệu có cấu trúc.
+
+% Cô lập quá trình lập kế hoạch và kiểm soát luồng dữ liệu (Diễn dịch)
+Ở hướng kiểm soát hành vi tác tử khi lập kế hoạch và gọi công cụ, Tool-Guard phân hoạch tập công cụ để lập kế hoạch cô lập và kiểm định lời gọi trước khi thực thi~\cite{toolguard2026}.
+% [Citation Evidence]: shi26ab - Think Twice Before You Act: Protecting LLM Agents Against Tool Description Poisoning via Isolated Planning | Trang PDF: 1, 2 và 6 | Mục: Abstract, 1 và 4.2
+% [Trích dẫn gốc]: "Tool-Guard dynamically partitions the tool set into an Influenced list and an Others list."
+Trong khi đó, CaMeL tách luồng điều khiển khỏi dữ liệu không tin cậy và thi hành chính sách năng lực theo nguồn gốc giá trị~\cite{camel2025}.
+% [Citation Evidence]: 2503.18813v2 - Defeating Prompt Injections by Design | Trang PDF: 1 và 3 | Mục: Abstract và 2
+% [Trích dẫn gốc]: "CaMeL explicitly extracts the control and data flows from the (trusted) query"; "enforce security policies based on capabilities."
+Cả hai cơ chế đều kiểm soát ảnh hưởng của dữ liệu tới hành vi tác tử, thay vì đếm số mảnh hợp lệ thuộc một sơ đồ ngưỡng.
+
+% Đối chiếu phạm vi bảo chứng của tham chiếu đục và sổ cái ngân sách (Tổng – Phân – Hợp)
+Ở hướng dùng tham chiếu đục và sổ cái, SecureClaw kết hợp tham chiếu đục, bản tóm tắt lập kế hoạch và giao thức xem trước rồi cam kết, với các định lý tách riêng toàn vẹn ủy quyền, cô lập bản rõ và cận phơi lộ qua bản tóm tắt~\cite{secureclaw2026}.
+% [Citation Evidence]: 2606.09549v3 - SecureClaw: Clawing Back Control of LLM Agents | Trang PDF: 1, 4 và 21 đến 23 | Mục: Abstract, 3.2 và Appendix B, Theorems 1--3
+% [Trích dẫn gốc]: "Request-bound authorization integrity"; "Handle-only confinement"; "Quantitative exposure of the bounded-summary interface."
+Trong đó, cô lập bản rõ chỉ áp dụng khi ngữ cảnh nhận mã tham chiếu.
+Khi cần đọc bản tóm tắt, mức rò rỉ bị chặn theo tổng biến phân chứ không đếm số mảnh của sơ đồ ngưỡng~\cite{secureclaw2026}.
+% [Citation Evidence]: 2606.09549v3 - SecureClaw: Clawing Back Control of LLM Agents | Trang PDF: 22 đến 23 | Mục: Appendix B.4, Theorems 2--3
+% [Trích dẫn gốc]: "Assume the handle-only reference case: the runtime receives only hid and non-sensitive metadata"; "Consider a scoped trace in which each authorized read event i emits one sample from D(vb,i)"
+OCELOT ghi chi phí suy luận vào sổ cái nối băm ở cả kênh gửi ngoài lẫn kênh \texttt{Observe}, trong đó giới hạn chi phí ghi sổ độc lập với mô hình còn ý nghĩa ngữ nghĩa phụ thuộc vào hiệu chuẩn~\cite{ocelot2026}.
+% [Citation Evidence]: 2606.12341v1 - OCELOT: Inference-Leakage Budgets for Privacy-Preserving LLM Agents | Trang PDF: 2, 4 và 8 | Mục: 1, 3.4 và 4.4
+% [Trích dẫn gốc]: "recorded in a Merkle-chained ledger"; "budget non-exceedance holds deductively by ledger arithmetic, independent of any LLM, while the semantic-privacy implication holds empirically, to the extent calibrated costs upper-bound true adversarial inference."
+Trên kênh \texttt{Observe}, dữ liệu công cụ được bọc trích dẫn để tước quyền chỉ thị, còn dữ liệu riêng tư chuyển tiếp vào mô hình mới tính chi phí min-entropy đã hiệu chuẩn thay vì đếm mảnh MCP~\cite{ocelot2026}.
+% [Citation Evidence]: 2606.12341v1 - OCELOT: Inference-Leakage Budgets for Privacy-Preserving LLM Agents | Trang PDF: 8 | Mục: Observe-channel mediation
+% [Trích dẫn gốc]: "Inbound tool output is rendered to the remote LLM in a fixed quoted-data wrapper: a typed data block that strips authority semantics"; "forwarding such atoms is treated as an act-channel release back into the LLM's context"
+Bảng~\ref{tab:c2-related-comparison} đối chiếu các hệ thống liên quan theo đối tượng kiểm soát, trạng thái theo dõi và loại bằng chứng.
+
+\begin{table}[!htb]
+\centering
+\caption{Đối chiếu cơ chế kiểm soát và loại bằng chứng}
+\label{tab:c2-related-comparison}
+\renewcommand{\arraystretch}{1.05}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{|>{\raggedright\arraybackslash}p{2.95cm}|>{\raggedright\arraybackslash}p{3.65cm}|>{\raggedright\arraybackslash}p{3.25cm}|>{\raggedright\arraybackslash}p{5.00cm}|}
+\hline
+\textbf{Hệ thống} & \textbf{Đối tượng kiểm soát} & \textbf{Trạng thái theo dõi} & \textbf{Kết quả hoặc bảo chứng} \\
+\hline
+ETDI & Định nghĩa công cụ, quyền truy cập & Phiên bản đã được xác minh & Bảo đảm tính toàn vẹn của định nghĩa nhưng chưa xét nội dung \\
+\hline
+MCP-Guard, ShieldMCP & Dữ liệu MCP (riêng ShieldMCP theo dõi thay đổi mô tả) & Kết quả phân loại và, riêng với ShieldMCP, mã băm & Có kết quả thực nghiệm đã công bố nhưng chưa có cận về số mảnh \\
+\hline
+mcp-bastion, Ruflo & Mẫu liên công cụ trong văn bản & Cảnh báo trên tập mô tả & Phát hiện theo dấu hiệu trong mô-đun khảo sát \\
+\hline
+Tool-Guard & Lập kế hoạch và kiểm định lời gọi & Tập công cụ chịu ảnh hưởng & Đánh giá thực nghiệm phòng thủ liên công cụ \\
+\hline
+CaMeL & Luồng điều khiển, chính sách năng lực & Nguồn gốc và phụ thuộc dữ liệu & Cô lập luồng điều khiển và chính sách dữ liệu \\
+\hline
+SecureClaw & Tham chiếu, tóm tắt, ghi đích có xác thực & Kho tham chiếu và giao diện tóm tắt & Toàn vẹn ủy quyền, cô lập bản rõ (khi chỉ dùng tham chiếu), cận phơi lộ \\
+\hline
+OCELOT & Chi phí phát hành và chuyển tiếp \texttt{Observe} & Sổ cái nối băm & Bất biến ngân sách suy từ số học sổ cái. Ý nghĩa riêng tư phụ thuộc hiệu chuẩn \\
+\hline
+MCP Security Gateway & Bảy vùng lá của \texttt{tools/list} và \texttt{tools/call} & Mã gốc phân biệt theo chủ thể và chu kỳ & $q\le c\le\tau<t$ trên tuyến kiểm soát (\texttt{STRICT}, \texttt{CUMULATIVE}, A1--A8) \\
+\hline
+\end{tabular}
+\end{table}
+\FloatBarrier
+
+% Đại lượng mà cổng giới hạn so với các phương pháp liên quan
+Điểm khác biệt ở Bảng~\ref{tab:c2-related-comparison} nằm ở đại lượng bảo chứng: cổng đề xuất đếm số mã gốc phân biệt trên các tuyến MCP được kiểm soát để chặn trên số mảnh tác tử quan sát.
+Chương~\ref{chap:method} chứng minh cận này dưới các giả định đã nêu, độc lập với kết quả phát hiện, còn Chương~\ref{chap:experiment} dùng RQ1 để kiểm tra phần bổ sung của đối chiếu liên công cụ so với rà soát đơn lẻ.
+\clearpage
+\endgroup

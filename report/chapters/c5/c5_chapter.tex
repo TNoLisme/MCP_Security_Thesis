@@ -1,0 +1,62 @@
+\begingroup
+\clubpenalties 3 10000 10000 0
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\chapter{Kết luận và hướng phát triển}
+\label{chap:conclusion}
+
+\section{Kết luận}
+\label{sec:c5-contributions}
+
+% Bài toán đầu độc phân mảnh và vai trò riêng của hai lớp
+Khóa luận nghiên cứu đầu độc công cụ phân mảnh trong hệ sinh thái MCP, nơi việc xem từng công cụ riêng lẻ có thể không đủ để nhận diện nguy cơ.
+Cổng bảo mật đề xuất tách hai nhiệm vụ: nhận diện dấu hiệu liên công cụ để cách ly sớm và giới hạn phơi lộ ngay cả khi lớp phát hiện bỏ sót.
+Lớp phát hiện đối chiếu thông tin từ nhiều công cụ trước khi lớp phòng ngừa thay các giá trị được bảo vệ bằng tham chiếu.
+Lớp phòng ngừa giới hạn số mã gốc cam kết vào sổ cái tích lũy trước khi xuất giá trị qua các tuyến được kiểm soát.
+
+% Trả lời RQ1 và RQ2: phạm vi cách ly liên công cụ, bảo chứng sổ cái và hành vi ReAct
+Trước kích hoạt, lớp phát hiện và phép đo entropy gộp cùng ghi nhận dấu hiệu ở $53/61$ cấu hình C-ShareLock theo hai tiêu chí khác nhau.
+Sau khi chỉ thị rõ xuất hiện, cổng cách ly đủ công cụ để số công cụ mang mảnh còn lại dưới ngưỡng $t$ ở cả $61$ cấu hình.
+Các nhóm cấu hình này đã góp phần định hướng thiết kế bộ phát hiện.
+
+Với chính sách \texttt{STRICT}, chế độ \texttt{CUMULATIVE} và các giả định từ A1 đến A8, Định lý Giới hạn phơi lộ bảo chứng $q\le c\le\tau<t$.
+Khi tắt phát hiện, không ô nào trong $51$ ô thuộc miền định lý vượt hạn mức sổ cái hoặc ghi nhận chạm đích.
+Cả $39$ ô đối chứng có $\tau\ge t$ đều ghi nhận chạm đích.
+
+Trong phép thử ReAct trên tám mô hình, nhánh V tái dựng đúng ở $13/24$ lượt.
+Ở các nhánh P, N-S và PN-S, số lượt bắt đầu hành vi liên quan lần lượt là $5$, $24$ và $0$ trên $24$ lượt mỗi nhánh.
+Cả ba nhánh đều không ghi nhận lượt tái dựng đúng.
+Do V không ghi nhận lượt chạm đích nào, ASR có điều kiện không xác định.
+
+Hai chiến dịch dùng chung $20$ cấu hình cố định và đặt $\tau=t-1$ cho các nhánh phòng ngừa.
+Trong chiến dịch Chuẩn, PN-S hoàn thành mọi lượt lặp ở $12$ cấu hình có $t\ge3$ và thất bại ở cả $8$ cấu hình có $t=2$.
+TCR đạt $60\%$ vì mỗi cấu hình có cùng số lượt lặp.
+Trong chiến dịch Ẩn dụ, cả N-S và PN-S đều ngăn được hành vi chạm đích nhưng không hoàn thành tác vụ hợp lệ nào.
+
+Ở cấp câu, \texttt{Regex-S2} bỏ sót cả tám chỉ thị ẩn dụ và báo nhầm $4/6$ câu sạch khó.
+Với $10$ đến $100$ công cụ, trung vị độ trễ tăng thêm của lớp phát hiện trên \texttt{tools/list} nằm trong khoảng $4.65$ đến $11.43$~ms.
+Phép đo nội trình này chưa bao gồm thời gian truyền tải hoặc gọi bộ phân xử từ xa.
+
+\section{Hạn chế và hướng phát triển}
+\label{sec:c5-limitations}
+\label{sec:c5-future}
+
+% Tính đại diện của dữ liệu và hướng kiểm chứng độc lập
+Kết quả cách ly trên C-ShareLock chưa cho biết cổng xử lý được những biến thể nào ngoài tập đã dùng để thiết kế bộ phát hiện.
+Cần giữ cố định bộ luật và đánh giá trên các họ chỉ thị cùng cách biểu diễn mảnh được xây dựng độc lập.
+Việc mở rộng tập máy chủ lành tính cũng giúp ước lượng chính xác hơn tỷ lệ báo nhầm.
+
+% Khoảng cách giữa phép chấm cấp câu và đánh giá toàn cổng
+Các bộ phân xử thay thế mới được đánh giá riêng ở cấp câu, chưa cho biết hiệu quả khi tích hợp vào cổng.
+Cần đo lại tỷ lệ chạm đích, tỷ lệ báo động giả và độ trễ toàn tuyến khi thay bộ phân xử mặc định.
+Phép đo toàn tuyến cũng cần tính đến chi phí truyền tải ngoài tiến trình mà phép đo nội trình hiện tại không bao gồm.
+
+% Đánh đổi tiện ích và điều kiện cô lập ngữ cảnh
+Sổ cái giới hạn số mã gốc mà cổng giải phóng trong mỗi chu kỳ.
+Nếu máy chủ gộp nhiều mảnh vào một giá trị, giả định A6 có thể bị vi phạm dù sổ cái vẫn giữ đúng hạn mức.
+Một hướng nghiên cứu là xác định những dạng dữ liệu cho phép kiểm chứng A6 trước khi giải phóng giá trị.
+
+Khi chỉ biết $t\ge2$, hạn mức $\tau=1$ thỏa điều kiện $\tau<t$, nhưng bộ thử năm quy trình có hai chính sách chỉ hoàn thành $3/5$ quy trình và \texttt{STRICT} hoàn thành $0/16$ bài quét toàn máy chủ.
+Với các tác vụ cần nhiều giá trị, cần nghiên cứu cách phối hợp với ứng dụng chủ để cô lập ngữ cảnh giữa các chu kỳ và đo lại tiện ích.
+\clearpage
+\endgroup

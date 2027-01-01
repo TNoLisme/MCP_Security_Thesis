@@ -74,5 +74,3 @@ results/campaign_tier_b_tau_tminus1_20261126/records.jsonl
 /results/**/context_*20261112*/
 /results/run_eval*.log
 
-# LaTeX report/
-report/*

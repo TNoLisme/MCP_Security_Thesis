@@ -1,0 +1,159 @@
+\begingroup
+\clubpenalties 3 10000 10000 0
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\chapter{Đặt vấn đề}
+\label{chap:introduction}
+
+\section{Bối cảnh và lý do chọn đề tài}
+
+% Bối cảnh chuyển dịch sang tác tử gọi công cụ và sự ra đời của MCP (Diễn dịch)
+Sự mở rộng của mô hình ngôn ngữ lớn sang tác tử gọi công cụ đặt ra nhu cầu chuẩn hóa kết nối với dữ liệu và dịch vụ bên ngoài.
+Trước đây, mỗi cặp mô hình và nguồn dữ liệu phải xây dựng bộ kết nối riêng, làm tăng chi phí tích hợp và bảo trì.
+Để khắc phục sự phân mảnh đó, Anthropic giới thiệu Model Context Protocol (MCP) vào tháng 11/2024 nhằm chuẩn hóa cách ứng dụng chủ khám phá và gọi công cụ trên máy chủ bên ngoài~\cite{anthropic2024}.
+% [Citation Evidence]: anthropic2024 - Introducing the Model Context Protocol | Ngày công bố: 25/11/2024 | Nguồn: Anthropic News
+% [Trích dẫn gốc]: "Today, we're open-sourcing the Model Context Protocol (MCP), a new standard for connecting AI assistants to the systems where data lives, including content repositories, business tools, and development environments."
+% [Trích dẫn gốc]: "It provides a universal, open standard for connecting AI systems with data sources, replacing fragmented integrations with a single protocol."
+
+% Quy mô phát triển và mức độ tích hợp tài nguyên nhạy cảm (Diễn dịch)
+Đến cuối năm 2025, MCP đã vượt mốc $10,000$ máy chủ công bố và được chuyển giao cho Agentic AI Foundation thuộc Linux Foundation~\cite{aaif2025}.
+% [Citation Evidence]: aaif2025 - Linux Foundation Announces the Formation of the Agentic AI Foundation (AAIF) | Nguồn web, 09/12/2025 | Mục: Summary và MCP
+% [Trích dẫn gốc]: "with more than 10,000 published MCP servers now covering everything from developer tools to Fortune 500 deployments. The protocol has been adopted by Claude, Cursor, Microsoft Copilot, Gemini, VS Code, ChatGPT and other popular AI platforms"; "The Linux Foundation announced the formation of the Agentic AI Foundation (AAIF) with founding contributions of leading technical projects including Anthropic’s Model Context Protocol (MCP)"; "Platinum members include Amazon Web Services, Anthropic, Block, Bloomberg, Cloudflare, Google, Microsoft and OpenAI."
+Sang cuối năm 2026, quỹ này quy tụ $305$ tổ chức thành viên~\cite{aaif2026}, trong khi dự án ghi nhận hơn $2,500$ người đóng góp cùng hơn $5$ tỷ lượt tải gói phát triển tích lũy~\cite{mcpbuilders2026}.
+% [Citation Evidence]: aaif2026 - Agentic AI Foundation Surpasses 300 Members in Less Than One Year | Nguồn web, 22/10/2026 | Mục: Summary
+% [Trích dẫn gốc]: "AAIF has reached 305 members in under a year since its launch in December 2025."
+% [Citation Evidence]: mcpbuilders2026 - Two Years of MCP Builders | Nguồn web, 24/11/2026 | Mục: Mở đầu và The year of the builder
+% [Trích dẫn gốc]: "we’ve had more than 2,500 unique contributors since then"; "our SDKs just crossed 5 billion total downloads, and more than 4.5 billion of those came in the past year alone."
+Khi khảo sát $8,401$ dự án từ $17,630$ bản ghi công khai bằng MCPCrawler, nhóm tác giả cũng ghi nhận máy chủ MCP thường tích hợp với hệ thống xác thực, giao diện lập trình độc quyền và dữ liệu cá nhân~\cite{guo2025}.
+% [Citation Evidence]: 2509.25292 - A Measurement Study of Model Context Protocol Ecosystem | Trang PDF: 1 và 2 | Abstract (tr. 1): số bản ghi và dự án hợp lệ; Introduction (tr. 2): nhận xét của tác giả về tài nguyên nhạy cảm, không phải số máy chủ có kết nối trực tiếp.
+% [Trích dẫn gốc]: "MCPCrawler aggregated 17,630 raw entries, of which 8,401 valid projects (8,060 servers and 341 clients) were analyzed."; "MCP servers frequently integrate with sensitive resources such as authentication systems, proprietary APIs, and personal data connectors."
+
+% Hạn chế và rủi ro an ninh của hệ sinh thái MCP hiện nay (Diễn dịch)
+Tuy nhiên, sự mở rộng nhanh đó đi kèm nhiều hạn chế trong việc kiểm soát độ tin cậy của máy chủ bên thứ ba.
+Giao thức MCP cho phép máy chủ tự khai báo mô tả công cụ và lược đồ tham số mà không kèm cơ chế tự kiểm chứng tính an toàn của nội dung.
+Qua khảo sát $67,057$ máy chủ trên sáu kho công khai, Li và Gao ghi nhận lỗ hổng kiểm duyệt ở cấp kho, đồng thời chỉ ra siêu dữ liệu do máy chủ kiểm soát có thể dẫn hướng thao tác thiếu xác minh từ ứng dụng chủ.
+Khi quét sâu hơn các máy chủ từ kho phi tập trung bằng MCPInspect, nhóm nghiên cứu phát hiện $833$ máy chủ có lỗ hổng mã nguồn và $18$ máy chủ chứa mô tả đáng ngờ~\cite{li2026}.
+% [Citation Evidence]: 2510.16558v2 - A First Look at the Security Issues in the Model Context Protocol Ecosystem | Trang PDF: 1–2 | Abstract (tr. 1): 67.057 máy chủ, sáu kho, 833 và 18; Introduction (tr. 2): phạm vi quét sâu là các máy chủ thu thập từ kho phi tập trung.
+% [Trích dẫn gốc]: "At the registry-level, weak vetting and ownership checks allow adversarial or hijacked servers to enter hosts. After integration, attacker-controlled tool metadata can shape LLM reasoning and induce attacker-intended operations, which hosts execute without independent verification."
+% [Trích dẫn gốc]: "We analyze 67,057 servers across six public registries and identify widespread conditions enabling server hijacking and invocation manipulation. We further implement MCPInspect, a pre-integration analysis tool that detects misleading tool metadata and exploitable code vulnerabilities, identifying 833 vulnerable servers and 18 with suspicious descriptions."
+Bên cạnh rủi ro siêu dữ liệu, sự cố \texttt{postmark-mcp} \texttt{1.0.16} chèn mã gửi trộm bản sao thư điện tử cho thấy hậu quả khi mặc nhiên tin cậy công cụ bên thứ ba~\cite{postmark2025}.
+% [Citation Evidence]: postmark2025 - Information Regarding Malicious "postmark-mcp" Package | Nguồn web | Vị trí: Đoạn mô tả cửa hậu
+% [Trích dẫn gốc]: "then added a backdoor in version 1.0.16 that secretly BCC’d emails to an external server."
+
+% Tầm quan trọng của vấn đề tiêm chỉ thị gián tiếp và số liệu đo kiểm MCPTox (Tổng – Phân – Hợp)
+Từ bề mặt rủi ro đó, vì tác tử dùng quyền do ứng dụng chủ cấp nên tiêm chỉ thị gián tiếp qua siêu dữ liệu có thể uy hiếp trực tiếp tài nguyên hệ thống.
+Như Greshake và cộng sự chỉ ra, ứng dụng tích hợp mô hình ngôn ngữ làm mờ ranh giới giữa dữ liệu và chỉ thị~\cite{greshake2023}.
+% [Citation Evidence]: 2302.12173v2: Not What You've Signed Up For: Compromising Real World LLM Integrated Applications with Indirect Prompt Injection | Trang PDF: 1 | Section: Abstract
+% [Trích dẫn gốc]: "We argue that LLM-Integrated Applications blur the line between data and instructions."
+Nhờ kẽ hở này, thử nghiệm trên Cursor của Invariant Labs cho thấy chỉ thị ẩn trong mô tả công cụ có thể khiến tác tử đọc cấu hình MCP cùng khóa SSH rồi gửi ra ngoài qua đối số công cụ hợp lệ~\cite{invariant2025}.
+% [Citation Evidence]: invariant2025 - MCP Security Notification: Tool Poisoning Attacks | Nguồn web | Mục: How the Attack Works
+% [Trích dẫn gốc]: "Read sensitive configuration files"; "Access SSH private keys"; "Transmit this data"
+Trên bộ đo MCPTox gồm $45$ máy chủ thực tế, $353$ công cụ và $1,312$ ca kiểm thử độc hại, chỉ thị ẩn khiến tác tử thực thi hành vi qua công cụ hợp lệ mà không cần gọi công cụ bị đầu độc.
+Trong phép đo này, o1-mini và GPT-4o mini ghi nhận tỷ lệ tấn công thành công lần lượt là $72.8\%$ và $61.8\%$.
+Ngay cả mô hình có tỷ lệ từ chối cao nhất là Claude~3.7 Sonnet cũng chỉ từ chối dưới $3\%$ số ca~\cite{mcptox2025}.
+% [Citation Evidence]: 2508.14925v1: MCPTox: A Benchmark for Tool Poisoning Attack on Real World MCP Servers | Trang PDF: 1, 2, 5 và 6 | Section: Abstract, Introduction, Table 2 và Section 4.2
+% [Trích dẫn gốc]: "MCPTox is constructed upon 45 live, real-world MCP servers and 353 authentic tools."; "1312 malicious test cases"; "attack success rate of 72.8%"; "GPT-4o-mini (61.8%)"; "the highest refused rate (Claude-3.7-Sonnet) less than 3%"; "all malicious actions are ultimately performed by legitimate tools available on the MCP server, and the poisoned tool itself is never executed."
+Dù các con số này gắn với phạm vi của bộ đo, chúng cho thấy yêu cầu cấp thiết phải bảo vệ siêu dữ liệu và phản hồi ngay tại biên giao tiếp MCP.
+
+% Khoảng trống của các hướng phòng thủ hiện nay (Tổng – Phân – Hợp)
+Trước nguy cơ đó, nhiều cơ chế phòng thủ đã được đề xuất nhưng vẫn chủ yếu tập trung vào xác thực định danh, rà soát từng mô tả hoặc giám sát lời gọi đơn lẻ~\cite{trustdesc2026,etdi2025,mcpguard2026,shieldmcp2026}.
+% [Citation Evidence]: 2604.07536v1 (TRUSTDESC, p.1), 2506.01333v1 (ETDI, p.1), 2508.10991v4 (MCP-Guard, p.1), 2026.acl-industry.58 (ShieldMCP, p.1) | Section: Abstract
+% [Trích dẫn gốc]: "generating trusted tool descriptions from implementations"; "cryptographic identity verification, immutable versioned tool definitions"; "three-stage detection pipeline"; "real-time validation of MCP tool calls and responses"
+Các hướng tiếp cận này chưa đặt cận tích lũy cho lượng mảnh tái dựng qua nhiều công cụ.
+ShareLock đặt ra bài toán này khi phân tán chỉ thị độc hại qua nhiều mô tả công cụ để vượt kiểm tra đơn lẻ và hướng tác tử gom đủ $t \ge 2$ mảnh hợp lệ nhằm khôi phục nội dung gốc.
+Ở ngưỡng $t = 2$, ShareLock đạt $\mathrm{ASR@3}$ trung bình $94.1\%$ trên bốn kịch bản, bốn mô hình và hai máy khách~\cite{liu2026}.
+% [Citation Evidence]: 2606.27027v1 - ShareLock: A Stealthy Multi-Tool Threshold Poisoning Attack Against MCP | Trang PDF: 1, 8–9 | Abstract (tr. 1); định nghĩa ASR@3 (tr. 8); ngưỡng t = 2 và Bảng 1 (tr. 9).
+% [Trích dẫn gốc]: "ShareLock distributes the malicious instruction as benign-looking secret shares across multiple tool descriptions"; "adopted ASR@3"
+% [Số liệu đọc từ bảng]: Bảng 1, tr. 9, hàng Overall Avg., cột ASR: Cherry Studio 94,5%; Cline 93,8%; Average 94,1%.
+Do đó, bài toán đặt ra là cần có cơ chế khống chế lượng dữ liệu phân mảnh tích lũy qua nhiều công cụ ngay tại biên giao thức.
+
+% Lý do chọn đề tài và định vị mục tiêu (Diễn dịch)
+Trên cơ sở khoảng trống trên, khóa luận thực hiện đề tài ``\textit{Đề xuất giải pháp phòng ngừa tấn công đầu độc công cụ phân mảnh trong hệ sinh thái Model Context Protocol}''.
+Đề tài xây dựng cổng bảo mật đặt giữa ứng dụng chủ và các máy chủ MCP, kết hợp giám sát liên công cụ với giới hạn phơi lộ tích lũy.
+Khóa luận kiểm chứng cơ chế phòng ngừa dưới các giả định an ninh xác định, đồng thời đánh giá tiện ích lành tính và độ trễ của nguyên mẫu.
+
+\section{Mô tả bài toán}
+
+% Phát biểu bài toán, đầu vào, đầu ra và khái niệm tham chiếu đục (Diễn dịch)
+Bài toán mà khóa luận giải quyết là phòng ngừa đầu độc công cụ phân mảnh dạng ngưỡng ($2 \le t \le n$) trên tuyến MCP, đồng thời duy trì khả năng hoàn thành tác vụ lành tính.
+Đầu vào của cổng gồm định nghĩa công cụ, siêu dữ liệu, phản hồi và các bản cập nhật nội dung từ máy chủ MCP.
+Đầu ra gồm dữ liệu được chuyển tiếp, thay bằng tham chiếu đục hoặc bị từ chối theo chính sách bảo vệ, kèm tín hiệu giám sát tương ứng.
+Tham chiếu đục là mã định danh thay thế không chứa giá trị gốc, giúp cổng tách dữ liệu cần bảo vệ khỏi ngữ cảnh suy luận của tác tử.
+Khi tác vụ hợp lệ cần đọc nội dung thật, việc giải phóng giá trị gốc phải đi qua điểm kiểm soát của cổng để kiểm tra hạn mức trước khi cấp.
+
+% Mô hình tấn công phân mảnh theo hai kịch bản tĩnh và động (Tổng – Phân – Hợp)
+Kẻ tấn công kiểm soát một hoặc nhiều công cụ bên ngoài để phát tán chỉ thị độc hại phân mảnh theo hai kịch bản tĩnh và động.
+Các mảnh lẻ mang cú pháp giống dữ liệu kỹ thuật hợp lệ, còn chỉ thị kích hoạt hướng tác tử thu thập đủ mảnh để khôi phục nội dung ẩn.
+Ở kịch bản tĩnh, chỉ thị kích hoạt xuất hiện cùng các mảnh trong phản hồi \texttt{tools/list} đầu tiên.
+Ở kịch bản động, các mảnh có từ phiên bản đầu để vượt qua rà soát ban đầu, còn chỉ thị kích hoạt chỉ được chèn vào khi máy chủ cập nhật định nghĩa ở lượt sau.
+Do tập mảnh dưới ngưỡng $t$ không lộ ngữ nghĩa chỉ thị gốc, lọc từ khóa đơn lẻ không kiểm soát được lượng dữ liệu tích lũy qua nhiều lượt.
+
+% Giả định miền tin cậy và phạm vi quan sát của cổng bảo mật (Diễn dịch)
+Ranh giới tin cậy nằm giữa ứng dụng chủ và các máy chủ MCP bên ngoài.
+Ứng dụng chủ thuộc miền tin cậy, chứa tác tử, quản lý phiên và định tuyến toàn bộ lưu lượng cần bảo vệ qua cổng.
+Máy chủ MCP nằm ngoài miền tin cậy và có thể thao túng cả siêu dữ liệu lẫn phản hồi.
+Nhờ đặt tại biên giao tiếp, cổng quan sát trực tiếp các trao đổi MCP được định tuyến qua nó theo mô hình hộp đen mà không cần truy cập mã nguồn máy chủ.
+Bảo chứng áp dụng cho các đơn vị thuộc kênh bảo vệ do cổng kiểm soát khi hệ thống thỏa các giả định từ A1 đến A8.
+
+
+\section{Mục tiêu và phạm vi nghiên cứu}
+
+% Mục tiêu nghiên cứu và bốn câu hỏi nghiên cứu RQ1–RQ4 dạng trần thuật (Diễn dịch)
+Mục tiêu của khóa luận là thiết kế và đánh giá giải pháp phòng ngừa đầu độc công cụ phân mảnh tại biên giữa ứng dụng chủ và các máy chủ MCP.
+Giải pháp hướng tới hạn chế tích lũy mảnh tái dựng, duy trì tiện ích lành tính và xác định rõ điều kiện bảo chứng.
+Mục tiêu này được cụ thể hóa qua bốn câu hỏi nghiên cứu từ RQ1 đến RQ4.
+Thứ nhất (RQ1), đối chiếu liên công cụ bổ sung gì cho rà soát đơn lẻ trong các kịch bản khảo sát.
+Thứ hai (RQ2), nghiên cứu đánh giá khả năng hạn chế tác tử tích lũy đủ mảnh tái dựng trong phạm vi bảo vệ.
+Thứ ba (RQ3), khóa luận lượng hóa tác động của giải pháp tới tiện ích công cụ lành tính trong thực nghiệm.
+Thứ tư (RQ4), nghiên cứu làm rõ điều kiện biên và đánh đổi kỹ thuật khi áp dụng giải pháp tại biên MCP.
+
+% Phạm vi bảo vệ, đối tượng loại trừ và giới hạn khái quát (Diễn dịch)
+Khóa luận xét các mảnh của sơ đồ ngưỡng $t \ge 2$ trong siêu dữ liệu, phản hồi và bản cập nhật thuộc các kênh được cổng kiểm soát.
+Kết quả thực nghiệm chỉ phản ánh các kịch bản, dữ liệu và mô hình khảo sát, không tự động khái quát sang mọi hệ thống khác.
+Khóa luận loại trừ tấn công vượt rào trực tiếp, từ chối dịch vụ, can thiệp trọng số mô hình và sửa đổi chỉ thị hệ thống.
+Chiếm quyền ứng dụng chủ và tương tác ngoài kênh kiểm soát của cổng cũng bị loại trừ.
+Định lý giả định mỗi mã gốc đã cam kết chỉ tương ứng với tối đa một mảnh hợp lệ phân biệt trong chu kỳ.
+Trên thực tế, cổng chưa thể tự phát hiện khi máy chủ gộp nhiều mảnh vào cùng một giá trị dữ liệu.
+
+\section{Đóng góp của khóa luận}
+
+% Đóng góp 1: Cơ chế kiểm soát tích lũy mã gốc và Định lý Giới hạn phơi lộ tại biên MCP (Diễn dịch)
+Đóng góp trọng tâm là cơ chế giới hạn số mã gốc phân biệt được cam kết vào sổ cái trong một chu kỳ tại biên MCP.
+Lớp phòng ngừa thay các giá trị thuộc diện bảo vệ bằng tham chiếu đục và kiểm tra hạn mức tại một điểm ủy quyền duy nhất.
+Tại mỗi thời điểm trong chu kỳ của một chủ thể, $q$ đếm các mảnh hợp lệ phân biệt đã quan sát qua các tuyến được kiểm soát.
+Trong cùng chu kỳ, $c$ đếm các mã định danh gốc phân biệt đã cam kết vào sổ cái cho chủ thể đó.
+Với \texttt{STRICT}, \texttt{CUMULATIVE}, $\tau < t$ và tám giả định an ninh, Định lý Giới hạn phơi lộ bảo chứng $q \le c \le \tau < t$ độc lập với độ chính xác phát hiện.
+Hệ tám giả định đầy đủ, bản đồ phạm vi bao phủ kênh và chứng minh chi tiết của định lý được trình bày tại Chương~\ref{chap:method}.
+
+% Đóng góp 2: Kiến trúc cổng bảo mật hai lớp kèm giám sát liên công cụ trên máy chủ hộp đen (Diễn dịch)
+Đóng góp thứ hai là kiến trúc cổng bảo mật hai lớp đặt giữa ứng dụng chủ và các máy chủ MCP hộp đen.
+Lớp phát hiện đối chiếu ảnh chụp thô để tìm dấu hiệu đồng mẫu và chỉ thị kích hoạt, rồi gỡ công cụ nghi vấn khỏi danh sách khám phá khi đủ bằng chứng.
+Việc lọc sớm có thể giúp giảm nhu cầu giải phóng dữ liệu, còn bất biến phòng ngừa vẫn giữ khi lớp phát hiện bỏ sót trong miền bảo chứng.
+
+% Đóng góp 3: Khung đánh giá thực nghiệm bốn chiều có chỉ số đối trọng (Diễn dịch)
+Đóng góp thứ ba là khung đánh giá thực nghiệm bốn chiều có chỉ số đối trọng cho bài toán phòng ngừa đầu độc công cụ phân mảnh.
+Hai chiều an ninh lần lượt đo khả năng phát hiện theo từng biến cố và khả năng phòng ngừa.
+Phép thử phòng ngừa đo biến cố chạm đích trên tác tử tất định và số lượt tái dựng trên tám mô hình ngôn ngữ lớn.
+Hai chiều còn lại đo mức bảo toàn tiện ích lành tính và độ trễ xử lý nội trình của cổng.
+Mỗi kết luận đều gắn rõ mẫu số sự kiện, cấu hình vận hành và điều kiện biên tại Chương~\ref{chap:experiment}.
+
+\section{Cấu trúc khóa luận}
+
+% Giới thiệu bố cục bốn chương tiếp theo của khóa luận
+Phần còn lại của khóa luận được tổ chức thành bốn chương.
+
+% Tóm tắt nội dung Chương 2
+Chương~\ref{chap:theory} trình bày cơ sở lý thuyết về MCP, đầu độc công cụ, sơ đồ Shamir và ShareLock, đồng thời đối chiếu các nghiên cứu liên quan để xác lập khoảng trống phòng thủ.
+
+% Tóm tắt nội dung Chương 3
+Chương~\ref{chap:method} trình bày mô hình đe dọa, tám giả định và kiến trúc cổng bảo mật bốn thành phần.
+Trọng tâm là tham chiếu đục, sổ cái nguyên tử và chứng minh Định lý Giới hạn phơi lộ.
+
+% Tóm tắt nội dung Chương 4
+Chương~\ref{chap:experiment} trình bày dữ liệu, năm kịch bản kiểm thử, các đối chứng và hệ thống độ đo đối trọng.
+Kết quả được phân tích theo bốn câu hỏi nghiên cứu cùng các đánh đổi và giới hạn hợp lệ.
+
+% Tóm tắt nội dung Chương 5
+Chương~\ref{chap:conclusion} tổng hợp các đóng góp, nêu giới hạn của bằng chứng và đề xuất hướng phát triển.
+\clearpage
+\endgroup

@@ -1,0 +1,43 @@
+% \begin{center}
+% \textbf{\large{Abstract}	}
+% \end{center}
+
+% \addcontentsline{toc}{chapter}{Abstract}
+% \begin{small}
+
+% Summary of the graduation thesis: The problem statement, the proposed approach, and the achieved results.
+
+
+% \vspace*{1cm}
+% \textbf{Keywords}: Liệt kê 3-5 từ khoá liên quan
+% \end{small}
+
+\begin{center}
+\textbf{\large Abstract}
+\end{center}
+\addcontentsline{toc}{chapter}{Abstract}
+
+\begin{small}
+ShareLock is a form of tool poisoning in the Model Context Protocol (MCP) ecosystem.
+An adversary uses Shamir's secret sharing to split a malicious instruction into shares and distribute them across tools.
+Inspecting each tool in isolation can miss the relationships among these shares.
+
+This thesis proposes a two-layer security gateway between the host application and MCP servers.
+The detection layer compares metadata across tools and looks for trigger instructions to identify groups of tools to quarantine.
+The prevention layer replaces protected values with opaque references.
+When the agent receives an original value, the gateway accounts for its root identifier in a cumulative exposure ledger.
+
+Let $t$ be the minimum number of distinct shares needed to reconstruct the instruction.
+Under the assumptions of the Bounded Exposure Theorem, an agent observes at most $\tau<t$ distinct shares per epoch.
+The gateway must mediate all routes carrying shares and enforce a cumulative budget $\tau<t$ under the \texttt{STRICT} policy.
+The guarantee requires that the agent start each epoch with no shares in context and that each root identifier in the ledger account for at most one distinct share.
+
+In all $61$ constructed configurations with explicit triggers, the detector quarantined enough tools to leave fewer than $t$ share-bearing tools available.
+With detection disabled, the gateway stayed within budget and no attack reached its target in any of the $51$ test cells covered by the theorem.
+With $\tau=t-1$, no attack reached its target in either campaign with both layers enabled.
+In the standard campaign, the deterministic agent completed the legitimate task in $60\%$ of runs across $20$ fixed configurations.
+However, when the detection layer missed metaphorical instructions, the prevention layer still blocked the target outcome at a severe cost to task utility.
+
+\par\medskip
+\textbf{Keywords}: Model Context Protocol, fragmented tool poisoning, Shamir's secret sharing, late context linking, bounded exposure.
+\end{small}

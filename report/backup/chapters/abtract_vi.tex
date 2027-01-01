@@ -1,0 +1,44 @@
+% \begin{center}
+% \textbf{\large{Tóm tắt}	}
+% \end{center}
+
+% \addcontentsline{toc}{chapter}{Tóm tắt}
+
+% \begin{small}
+
+% Tóm tắt nội dung KL tốt nghiệp: Bài toán, phương pháp giải quyết, kết quả đạt được 
+
+
+% \vspace*{1cm}
+% \textbf{Từ khóa}: Liệt kê 3-5 từ khoá liên quan
+
+% \end{small}
+
+\begin{center}
+\textbf{\large Tóm tắt khóa luận}
+\end{center}
+\addcontentsline{toc}{chapter}{Tóm tắt khóa luận}
+
+\begin{small}
+Giao thức Model Context Protocol (MCP) chuẩn hóa kết nối giữa tác tử và công cụ bên ngoài.
+Khi các mảnh biểu diễn một chỉ thị độc hại theo sơ đồ chia sẻ bí mật Shamir nằm rải rác ở nhiều công cụ, việc rà soát riêng lẻ có thể bỏ sót mối liên hệ giữa chúng.
+
+Khóa luận đề xuất MCP Security Gateway tại biên giao thức giữa ứng dụng chủ và máy chủ MCP.
+Lớp phát hiện kết hợp các dấu hiệu bất thường trong siêu dữ liệu liên công cụ với dấu hiệu kích hoạt và lịch sử phiên bản để quyết định cảnh báo hay cách ly.
+Lớp phòng ngừa chỉ đưa tham chiếu đục của giá trị được bảo vệ vào ngữ cảnh tác tử, kể cả khi lớp phát hiện bỏ sót.
+Việc giải phóng giá trị gốc đi qua một điểm ủy quyền duy nhất, nơi hạn mức được kiểm tra và sổ cái lũy kế được cập nhật trong cùng một thao tác nguyên tử.
+
+Định lý Giới hạn phơi lộ xét một sơ đồ chia sẻ cố định và một chu kỳ đã xác thực của mỗi chủ thể, với ngữ cảnh ban đầu chưa chứa mảnh hợp lệ của sơ đồ đó.
+Trên các tuyến do cổng kiểm soát, mỗi mảnh quan sát được phải có một mã gốc đã ghi vào sổ cái làm chứng.
+Mỗi mã gốc chỉ làm chứng cho tối đa một mảnh hợp lệ phân biệt trong chu kỳ.
+Với chính sách \texttt{STRICT} và chế độ \texttt{CUMULATIVE}, nếu hạn mức $\tau$ nhỏ hơn ngưỡng tái dựng $t$, chủ thể quan sát tối đa $\tau$ mảnh hợp lệ phân biệt qua các tuyến này, không đủ để tái dựng bí mật.
+
+Trên C-ShareLock, lớp phát hiện đạt mức cách ly tin cậy cao và đưa số công cụ mang mảnh còn lại trong danh sách khám phá sau lọc xuống dưới ngưỡng tái dựng $t$ ở cả $61$ cấu hình tự xây dựng có chỉ thị kích hoạt rõ; ở phép thử tác tử tất định kèm theo, không lượt nào chạm đích.
+Khi tắt phát hiện, không ô nào trong $51$ ô C-LedgerGrid với $\tau<t$ vượt hạn mức sổ cái.
+Trong phép thử tác vụ kết hợp với $t=2$, $n=3$ và $\tau=2$ (ngoài miền $\tau<t$), mỗi nhánh được đánh giá qua $40$ lượt; cả nhánh chỉ phòng ngừa lẫn nhánh ghép hai lớp đều không ghi nhận lượt chạm đích.
+Khi bổ sung lớp phát hiện, số lượt hoàn thành tác vụ hợp lệ tăng từ $0$ lên $40$ so với nhánh chỉ phòng ngừa, dù chưa xác lập sự cần thiết của hai lớp tại điểm đo này.
+Các kết quả phản ánh hành vi của nguyên mẫu trong các cấu hình đã đo, chưa xác lập hiệu quả khi triển khai thực tế.
+
+\par\medskip
+\textbf{Từ khóa}: Model Context Protocol, đầu độc công cụ phân mảnh, chia sẻ bí mật Shamir, liên kết ngữ cảnh trễ, giới hạn phơi lộ.
+\end{small}

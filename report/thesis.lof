@@ -1,0 +1,16 @@
+\addvspace {10\p@ }
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {2.1}{\ignorespaces Tạo mảnh và khôi phục bí mật theo ngưỡng Shamir.}}{8}{figure.caption.4}%
+\contentsline {figure}{\numberline {2.2}{\ignorespaces Điểm lỗi đơn lẻ và khả năng tái dựng theo số mảnh còn lại.}}{10}{figure.caption.5}%
+\contentsline {figure}{\numberline {2.3}{\ignorespaces Quy trình ba pha của ShareLock.}}{11}{figure.caption.6}%
+\contentsline {figure}{\numberline {2.4}{\ignorespaces Thay đổi định nghĩa công cụ giữa $v_1$ và $v_2$.}}{12}{figure.caption.7}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {3.1}{\ignorespaces Kiến trúc tổng thể MCP Security Gateway}}{19}{figure.caption.10}%
+\contentsline {figure}{\numberline {3.2}{\ignorespaces Luồng trích xuất tín hiệu phát hiện}}{24}{figure.caption.11}%
+\contentsline {figure}{\numberline {3.3}{\ignorespaces Lưu đồ hợp nhất tín hiệu}}{26}{figure.caption.12}%
+\contentsline {figure}{\numberline {3.4}{\ignorespaces Hai pha của cơ chế liên kết ngữ cảnh trễ}}{30}{figure.caption.14}%
+\contentsline {figure}{\numberline {3.5}{\ignorespaces Luồng khám phá công cụ và phân giải tham chiếu.}}{33}{figure.caption.15}%
+\addvspace {10\p@ }
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Kết quả C-LedgerGrid và đối chứng ở vùng biên}}{54}{figure.caption.24}%
+\contentsline {figure}{\numberline {4.2}{\ignorespaces Tiện ích trên tác vụ sạch theo ngân sách và chính sách}}{58}{figure.caption.28}%
+\addvspace {10\p@ }

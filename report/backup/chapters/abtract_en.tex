@@ -1,0 +1,41 @@
+% \begin{center}
+% \textbf{\large{Abstract}	}
+% \end{center}
+
+% \addcontentsline{toc}{chapter}{Abstract}
+% \begin{small}
+
+% Summary of the graduation thesis: The problem statement, the proposed approach, and the achieved results.
+
+
+% \vspace*{1cm}
+% \textbf{Keywords}: Liệt kê 3-5 từ khoá liên quan
+% \end{small}
+
+\begin{center}
+\textbf{\large Abstract}
+\end{center}
+\addcontentsline{toc}{chapter}{Abstract}
+
+\begin{small}
+The Model Context Protocol (MCP) standardizes how agents connect to external tools.
+When a malicious instruction is represented by Shamir secret shares spread across tools, inspecting each tool in isolation may miss evidence that only emerges across tools.
+
+This thesis proposes MCP Security Gateway at the protocol boundary between the host application and MCP servers.
+The detection layer combines cross-tool metadata anomalies with trigger evidence and version history to decide whether to issue a warning or quarantine tools.
+The prevention layer exposes only opaque references to protected values in the agent's context, even if detection fails.
+A single authorization point controls release of the original values, checking the budget and updating the cumulative ledger atomically.
+
+The Bounded Exposure Theorem applies to a fixed secret-sharing scheme within an authenticated subject's epoch that starts with no valid shares of that scheme in context.
+Each share observed over a controlled route must be accounted for by a committed root identifier, and each such identifier can account for at most one distinct valid share per epoch.
+Under the \texttt{STRICT} policy and \texttt{CUMULATIVE} mode, if the budget $\tau$ is below the reconstruction threshold $t$, the subject observes at most $\tau$ distinct valid shares over those routes, too few to reconstruct the secret.
+
+On C-ShareLock, the detection layer reached high-confidence quarantine and reduced the number of share-bearing tools remaining in the filtered discovery list below the reconstruction threshold $t$ across all 61 constructed configurations with explicit triggers, with no sink hits in the accompanying deterministic-agent runs.
+With detection disabled, none of the $51$ C-LedgerGrid cells with $\tau<t$ exceeded the ledger budget.
+In a mixed-task evaluation with $t=2$, $n=3$, and $\tau=2$ (outside the $\tau<t$ regime), no trial reached the attack objective in either configuration (40 trials each for prevention alone and for prevention with detection).
+Adding detection increased legitimate task completions from 0 to 40 compared with prevention alone, though this setting does not establish that both layers are required.
+These results describe the prototype under the tested conditions; they do not establish effectiveness in deployment.
+
+\par\medskip
+\textbf{Keywords}: Model Context Protocol, fragmented tool poisoning, Shamir's secret sharing, late context linking, bounded exposure.
+\end{small}
